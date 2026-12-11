@@ -15,6 +15,7 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 ### Added
 
 - `gito config` to change `lang`, `theme` and `commit_types` from a TUI and save them to the config file.
+- Custom key bindings for the launcher menu through a `keys` section in the config file. Conflicting keys are reported as an error.
 
 ## [1.4.0] - 2026-10-15
 
