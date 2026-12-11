@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"strings"
 	"time"
 
@@ -25,6 +26,7 @@ type hooksDeps struct {
 	untrust func() error
 	prepare func(hooks.LoadedHook) (hooks.Plan, error)
 	execute func(context.Context, hooks.Plan) (hooks.Result, error)
+	command func(hooks.Plan) (*exec.Cmd, error) // output "terminal" hooks
 }
 
 type hooksPane int
@@ -190,9 +192,6 @@ func (m hooksModel) refuse(msg string) hooksModel {
 }
 
 func prepareError(err error) string {
-	if errors.Is(err, hooks.ErrTerminalMode) {
-		return i18n.T("hooks.terminal_unsupported")
-	}
 	return i18n.Tf("hooks.not_runnable", hooks.SanitizeDisplay(err.Error()))
 }
 
@@ -250,6 +249,9 @@ func (m *hooksModel) reload() {
 }
 
 func (m hooksModel) run() (hooksModel, tea.Cmd) {
+	if m.plan.Terminal() {
+		return m.runTerminal()
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	m.cancel = cancel
 	m.pane = hooksPaneRunning
@@ -258,6 +260,22 @@ func (m hooksModel) run() (hooksModel, tea.Cmd) {
 		r, err := exec(ctx, plan)
 		return hookDoneMsg{r, err}
 	}
+}
+
+// runTerminal hands the terminal to the hook with tea.ExecProcess. There is
+// no timeout: the user interacts with the hook directly. The result screen
+// shows only the exit code because no output is captured.
+func (m hooksModel) runTerminal() (hooksModel, tea.Cmd) {
+	cmd, err := m.deps.command(m.plan)
+	if err != nil {
+		return m.refuse(prepareError(err)), nil
+	}
+	m.pane = hooksPaneRunning
+	start := time.Now()
+	return m, tea.ExecProcess(cmd, func(err error) tea.Msg {
+		r, err := hooks.TerminalResult(err, time.Since(start))
+		return hookDoneMsg{r, err}
+	})
 }
 
 func (m hooksModel) finish(msg hookDoneMsg) hooksModel {
@@ -467,6 +485,7 @@ func newHooksDeps() (hooksDeps, error) {
 		untrust: func() error { return hooks.UntrustRepo(s) },
 		prepare: func(h hooks.LoadedHook) (hooks.Plan, error) { return hooks.Prepare(h, s, os.Environ()) },
 		execute: hooks.Execute,
+		command: hooks.Command,
 	}, nil
 }
 

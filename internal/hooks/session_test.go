@@ -116,11 +116,6 @@ func TestPrepareRefusals(t *testing.T) {
 	if _, err := Prepare(h, s, nil); !errors.Is(err, ErrNotRunnable) {
 		t.Fatalf("untrusted repo hook: want ErrNotRunnable, got %v", err)
 	}
-	s, _ = newSession(t, `{"hooks":[{"name":"t","command":"x","output":"terminal"}]}`, `{}`)
-	h, _ = FindHook(s.Load(), "t")
-	if _, err := Prepare(h, s, nil); !errors.Is(err, ErrTerminalMode) {
-		t.Fatalf("want ErrTerminalMode, got %v", err)
-	}
 }
 
 func TestCommandLineQuoting(t *testing.T) {

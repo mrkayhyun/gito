@@ -2,6 +2,8 @@ package ui
 
 import (
 	"context"
+	"errors"
+	"os/exec"
 	"strings"
 	"testing"
 	"time"
@@ -20,6 +22,8 @@ type fakeHooks struct {
 	executed  int
 	execRes   hooks.Result
 	execErr   error
+	commands  int
+	cmdErr    error
 }
 
 func (f *fakeHooks) deps() hooksDeps {
@@ -33,6 +37,13 @@ func (f *fakeHooks) deps() hooksDeps {
 		prepare: func(h hooks.LoadedHook) (hooks.Plan, error) {
 			f.prepared = append(f.prepared, h.Hook.Name)
 			return hooks.Plan{Hook: h, CommandLine: "/bin/" + h.Hook.Command}, nil
+		},
+		command: func(hooks.Plan) (*exec.Cmd, error) {
+			f.commands++
+			if f.cmdErr != nil {
+				return nil, f.cmdErr
+			}
+			return exec.Command("true"), nil
 		},
 		execute: func(context.Context, hooks.Plan) (hooks.Result, error) {
 			f.executed++
@@ -260,5 +271,44 @@ func TestHooksResultScroll(t *testing.T) {
 	m, _ = step(t, m, keyMsg("k"))
 	if m.scroll != 0 {
 		t.Errorf("scroll = %d", m.scroll)
+	}
+}
+
+func terminalHook(name string) hooks.LoadedHook {
+	h := userHook(name)
+	h.Hook.Output = "terminal"
+	return h
+}
+
+// terminalDeps makes prepare return a terminal plan.
+func terminalDeps(f *fakeHooks) hooksDeps {
+	d := f.deps()
+	d.prepare = func(h hooks.LoadedHook) (hooks.Plan, error) {
+		f.prepared = append(f.prepared, h.Hook.Name)
+		return hooks.Plan{Hook: h, CommandLine: "/bin/" + h.Hook.Command}, nil
+	}
+	return d
+}
+
+func TestHooksTerminalUsesExecProcess(t *testing.T) {
+	f := &fakeHooks{res: hooks.LoadResult{Hooks: []hooks.LoadedHook{terminalHook("ed")}}}
+	m := newHooksModel(terminalDeps(f), false)
+	m, cmd := step(t, m, enterKey())
+	if m.pane != hooksPaneRunning || cmd == nil || f.commands != 1 || f.executed != 0 {
+		t.Fatalf("pane=%v cmd=%v commands=%d executed=%d", m.pane, cmd != nil, f.commands, f.executed)
+	}
+	// The ExecProcess callback reports through hookDoneMsg like capture hooks.
+	m, _ = step(t, m, hookDoneMsg{res: hooks.Result{ExitCode: 3}})
+	if m.pane != hooksPaneResult || m.result.ExitCode != 3 {
+		t.Fatalf("pane=%v result=%+v", m.pane, m.result)
+	}
+}
+
+func TestHooksTerminalCommandRefused(t *testing.T) {
+	f := &fakeHooks{res: hooks.LoadResult{Hooks: []hooks.LoadedHook{terminalHook("ed")}}, cmdErr: errors.New("nope")}
+	m := newHooksModel(terminalDeps(f), false)
+	m, cmd := step(t, m, enterKey())
+	if m.pane != hooksPaneList || cmd != nil || !m.noticeErr || m.notice == "" {
+		t.Fatalf("pane=%v cmd=%v notice=%q", m.pane, cmd != nil, m.notice)
 	}
 }
