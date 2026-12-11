@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -143,17 +144,45 @@ func EnsureRunnable(h LoadedHook) error {
 	return nil
 }
 
+// maxConfigSize caps how much of a config file is read.
+const maxConfigSize = 1 << 20 // 1 MiB
+
 func readConfig(path string) (config.Config, bool, error) {
 	if path == "" {
 		return config.Config{}, false, nil
 	}
-	// #nosec G304 -- path is the user config or <repo root>/gito.json chosen by the loader
-	data, err := os.ReadFile(path)
+	// Stat before open so a FIFO or device is never opened. Stat follows
+	// symlinks, so a link to a non-regular file is rejected too.
+	fi, err := os.Stat(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return config.Config{}, false, nil
 	}
 	if err != nil {
 		return config.Config{}, false, err
+	}
+	if !fi.Mode().IsRegular() {
+		return config.Config{}, false, fmt.Errorf("%s: not a regular file", path)
+	}
+	// #nosec G304 -- path is the user config or <repo root>/gito.json chosen by the loader
+	f, err := os.Open(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return config.Config{}, false, nil
+	}
+	if err != nil {
+		return config.Config{}, false, err
+	}
+	defer f.Close()
+	if fi, err = f.Stat(); err != nil {
+		return config.Config{}, false, err
+	} else if !fi.Mode().IsRegular() {
+		return config.Config{}, false, fmt.Errorf("%s: not a regular file", path)
+	}
+	data, err := io.ReadAll(io.LimitReader(f, maxConfigSize+1))
+	if err != nil {
+		return config.Config{}, false, err
+	}
+	if len(data) > maxConfigSize {
+		return config.Config{}, false, fmt.Errorf("%s: file larger than %d bytes", path, maxConfigSize)
 	}
 	var cfg config.Config
 	if err := json.Unmarshal(data, &cfg); err != nil {

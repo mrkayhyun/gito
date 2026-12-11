@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/mrkayhyun/gito/internal/config"
@@ -222,3 +223,43 @@ func TestNoRepoRoot(t *testing.T) {
 }
 
 func jsonUnmarshal(s string, v any) error { return json.Unmarshal([]byte(s), v) }
+
+func TestReadConfigRejectsNonRegular(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlinks and /dev/zero are POSIX-only")
+	}
+	d := t.TempDir()
+	link := filepath.Join(d, "gito.json")
+	if err := os.Symlink("/dev/zero", link); err != nil {
+		t.Skip("symlinks unavailable: " + err.Error())
+	}
+	if _, ok, err := readConfig(link); err == nil || ok {
+		t.Fatalf("symlink to /dev/zero accepted: ok=%v err=%v", ok, err)
+	}
+	if _, _, err := readConfig(d); err == nil {
+		t.Fatal("directory accepted")
+	}
+	// A symlink to a regular file is still fine.
+	real := filepath.Join(d, "real.json")
+	write(t, real, `{}`)
+	l2 := filepath.Join(d, "l2.json")
+	if err := os.Symlink(real, l2); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, err := readConfig(l2); err != nil || !ok {
+		t.Fatalf("regular symlink rejected: ok=%v err=%v", ok, err)
+	}
+}
+
+func TestReadConfigSizeCap(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "gito.json")
+	big := `{"x":"` + strings.Repeat("a", maxConfigSize) + `"}`
+	write(t, p, big)
+	if _, ok, err := readConfig(p); err == nil || ok {
+		t.Fatalf("oversized file accepted: ok=%v err=%v", ok, err)
+	}
+	write(t, p, `{}`)
+	if _, ok, err := readConfig(p); err != nil || !ok {
+		t.Fatalf("small file rejected: %v", err)
+	}
+}
