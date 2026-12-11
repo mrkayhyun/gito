@@ -22,7 +22,8 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 - CI(`.github/workflows/ci.yml`): gofmt, build, vet, `go test -race`(커버리지 요약 포함), gosec, 설치 스모크 테스트, shellcheck. windows-latest 러너는 Go 1.24로 build와 test(-race 제외)만 실행합니다. build-test는 ubuntu-latest와 macos-latest, Go 1.24와 최신 안정 버전의 조합 4개로 실행하고, gofmt, gosec, 커버리지 요약은 ubuntu-latest와 Go 1.24 조합에서만 실행합니다. Dependabot이 주간 단위로 의존성을 갱신합니다.
 - 테스트 커버리지: `internal/git` 약 84%, `internal/ai` 약 78%, `internal/i18n` 약 93%, `internal/config` 100%.
 - `internal/ui` 테스트가 있는 명령: 14개 명령 모두(blame, branch, cherry-pick, commit, diff, log, rebase, reflog, remote, stash, status(hunk 단위 스테이징), tag, undo, worktree)와 메뉴.
-- 아직 없는 것: CHANGELOG 파일(릴리스 노트는 GoReleaser가 GitHub 릴리스에 생성).
+- 변경 내역: `CHANGELOG.md`(Keep a Changelog 형식, v1.4.0까지 소급 작성)와 GitHub 릴리스 노트(GoReleaser 생성)를 함께 씁니다. 릴리스 주기는 4~6주이며 `CONTRIBUTING.md`에 적혀 있습니다.
+- 아직 없는 것: 릴리스 노트와 `CHANGELOG.md`를 자동으로 맞추는 도구. 지금은 릴리스 PR에서 손으로 옮깁니다.
 
 ## P0. 안정성과 품질
 
@@ -38,7 +39,7 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 
 사용자가 쉽게 찾고, 설치하고, 기여할 수 있게 만드는 단계입니다.
 
-- [ ] **CHANGELOG와 릴리스 주기 (S)**: `CHANGELOG.md`를 추가하고 릴리스 간격(예: 4~6주)을 정합니다. 완료 기준: 다음 릴리스부터 변경 내역이 파일과 GitHub 릴리스에 모두 있습니다.
+- [x] **CHANGELOG와 릴리스 주기 (S)**: `CHANGELOG.md`를 추가하고 릴리스 간격(예: 4~6주)을 정합니다. 완료 기준: 다음 릴리스부터 변경 내역이 파일과 GitHub 릴리스에 모두 있습니다.
 - [ ] **good first issue 정비와 이슈 분류 (S)**: 라벨(`good first issue`, `help wanted`)을 만들고 이 로드맵의 S 크기 항목을 이슈로 올립니다. 완료 기준: 열린 `good first issue`가 5개 이상입니다.
 - [ ] **패키지 채널 확대 (M)**: 현재는 Homebrew와 `install.sh`, `go install`을 쓸 수 있습니다. Scoop, winget, AUR, nix를 순서대로 추가합니다. 완료 기준: 채널마다 설치 방법이 README에 있습니다.
 - [ ] **데모 갱신 (S)**: `demo.tape`로 `docs/demo.gif`를 다시 만들어 최근 기능(hunk 스테이징, 로그 검색)을 보여 줍니다. 완료 기준: GIF가 현재 UI와 일치합니다.
