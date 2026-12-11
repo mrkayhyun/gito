@@ -8,6 +8,8 @@ vhs demo.tape   # run from the repo root; writes docs/demo.gif
 
 Commit the regenerated `demo.gif` whenever the UI changes.
 
+[`ROADMAP.en.md`](ROADMAP.en.md) is the English summary of the Korean [`ROADMAP.md`](ROADMAP.md).
+
 [`commands.md`](commands.md) lists the key bindings for every command. Update it when a screen's keys change.
 
 [`translation-guide.md`](translation-guide.md) explains how to add a UI language and check for missing translations.
