@@ -36,6 +36,7 @@ var MenuItems = []MenuItem{
 	{"blame", "◎", "menu.blame"},
 	{"rebase", "⤳", "menu.rebase"},
 	{"cherry-pick", "⊕", "menu.cherrypick"},
+	{"conflict", "≠", "menu.conflict"},
 	{"undo", "↩", "menu.undo"},
 	{"worktree", "⊞", "menu.worktree"},
 	{"config", "⚙", "menu.config"},
