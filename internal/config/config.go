@@ -39,6 +39,12 @@ type Config struct {
 	// Keys overrides key bindings per screen (see Keys). Save leaves this
 	// section untouched.
 	Keys Keys `json:"keys,omitempty"`
+	// Hooks are user-defined commands (see ValidateHooks). Save leaves this
+	// section untouched.
+	Hooks []Hook `json:"hooks,omitempty"`
+	// HooksPolicy is honored only from the user config. Save leaves it
+	// untouched.
+	HooksPolicy HooksPolicy `json:"hooks_policy,omitempty"`
 }
 
 // defaultCommitTypes builds the Conventional Commits default types with
