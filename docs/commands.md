@@ -251,3 +251,31 @@ At the confirmation prompt, `y` runs the undo and any other key returns to the p
 | `q`, `esc` | Quit |
 
 In the add form, `tab`/`↓` and `shift+tab`/`↑` switch between path and branch. `enter` on the path moves to the branch, and `enter` on the branch creates the worktree. `esc` cancels. On the result screen, any key exits.
+
+## config
+
+`gito config` edits `lang`, `theme` and `commit_types` without hand-editing JSON. It works outside a Git repository.
+
+It edits the file gito reads: `./gito.json` if it exists, otherwise `~/.config/gito/config.json` (created on first save). Keys gito does not manage are kept. The file is written atomically, and the changes apply the next time gito runs. If `GITO_THEME` is set, it still overrides the saved theme.
+
+| Key | Action |
+|-----|--------|
+| `↑`/`k`, `↓`/`j` | Move |
+| `←`/`h`, `→`/`l`, `space` | Change the selected language or theme |
+| `enter` | Change the language or theme, or open the commit types list |
+| `s` | Save to the config file |
+| `q`, `esc` | Quit (asks `y` to confirm when there are unsaved changes) |
+
+In the commit types list:
+
+| Key | Action |
+|-----|--------|
+| `↑`/`k`, `↓`/`j` | Move |
+| `K` / `J` | Move the selected type up / down |
+| `a` | Add a type |
+| `e`, `enter` | Edit the selected type |
+| `d` | Delete the selected type |
+| `r` | Reset to the localized defaults |
+| `q`, `esc` | Back to the settings list |
+
+In the add and edit form, `tab`/`↓` and `shift+tab`/`↑` switch between key and label. `enter` on the key moves to the label, and `enter` on the label applies the change. Keys must be unique and contain no spaces. `esc` cancels. Changes in the list are only written to disk when you press `s` on the settings list.
