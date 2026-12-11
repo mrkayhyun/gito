@@ -40,7 +40,7 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 사용자가 쉽게 찾고, 설치하고, 기여할 수 있게 만드는 단계입니다.
 
 - [x] **CHANGELOG와 릴리스 주기 (S)**: `CHANGELOG.md`를 추가하고 릴리스 간격(예: 4~6주)을 정합니다. 완료 기준: 다음 릴리스부터 변경 내역이 파일과 GitHub 릴리스에 모두 있습니다.
-- [ ] **good first issue 정비와 이슈 분류 (S)**: 라벨(`good first issue`, `help wanted`)을 만들고 이 로드맵의 S 크기 항목을 이슈로 올립니다. 완료 기준: 열린 `good first issue`가 5개 이상입니다.
+- [x] **good first issue 정비와 이슈 분류 (S)**: 라벨(`good first issue`, `help wanted`)을 만들고 이 로드맵의 S 크기 항목을 이슈로 올립니다. 완료 기준: 열린 `good first issue`가 5개 이상입니다. (이슈 #40~#47)
 - [ ] **패키지 채널 확대 (M)**: 현재는 Homebrew와 `install.sh`, `go install`을 쓸 수 있습니다. Scoop, winget, AUR, nix를 순서대로 추가합니다. 완료 기준: 채널마다 설치 방법이 README에 있습니다.
 - [ ] **데모 갱신 (S)**: `demo.tape`로 `docs/demo.gif`를 다시 만들어 최근 기능(hunk 스테이징, 로그 검색)을 보여 줍니다. 완료 기준: GIF가 현재 UI와 일치합니다.
 - [x] **문서 확장 (M)**: `docs/`에 명령별 사용 가이드와 키 바인딩 표를 추가합니다. 별도 문서 사이트는 문서량이 늘어난 뒤에 판단합니다. 완료 기준: 14개 명령 모두 키 바인딩이 문서화되어 있습니다.
