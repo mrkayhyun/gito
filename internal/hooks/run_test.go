@@ -44,7 +44,7 @@ func TestHelperProcess(t *testing.T) {
 		}
 	case "cwd":
 		wd, _ := os.Getwd()
-		fmt.Print(wd)
+		fmt.Printf("cwd=%s\n", wd)
 	case "exit":
 		os.Exit(7)
 	case "nap":
@@ -151,10 +151,19 @@ func TestRunCwd(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, _ := filepath.EvalSymlinks(string(res.Output))
+	// Coverage-instrumented helpers append a GOCOVERDIR warning to the merged
+	// output, so pick out the marked line instead of using all of it.
+	var line string
+	for _, l := range strings.Split(string(res.Output), "\n") {
+		if strings.HasPrefix(l, "cwd=") {
+			line = strings.TrimPrefix(l, "cwd=")
+			break
+		}
+	}
+	got, _ := filepath.EvalSymlinks(strings.TrimSpace(line))
 	want, _ := filepath.EvalSymlinks(spec.Dir)
 	if got != want {
-		t.Errorf("cwd = %q, want %q", got, want)
+		t.Errorf("cwd = %q, want %q (raw %q)", got, want, res.Output)
 	}
 }
 
