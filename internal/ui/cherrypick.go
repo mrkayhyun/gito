@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -8,6 +9,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/mrkayhyun/gito/internal/git"
+	"github.com/mrkayhyun/gito/internal/i18n"
 	"github.com/mrkayhyun/gito/internal/style"
 )
 
@@ -41,6 +43,9 @@ type cpModel struct {
 
 	resultMsg string
 	resultErr bool
+	// conflict is set when the cherry-pick stopped on a conflict and is still
+	// in progress; RunCherryPick then hands over to the conflict screen.
+	conflict bool
 
 	width, height int
 }
@@ -122,7 +127,11 @@ func (m cpModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case cpDoneMsg:
 		m.pane = cpPaneResult
-		if msg.err != nil {
+		if errors.Is(msg.err, git.ErrConflictInProgress) {
+			m.resultErr = true
+			m.conflict = true
+			m.resultMsg = i18n.T("conflict.handover")
+		} else if msg.err != nil {
 			m.resultErr = true
 			m.resultMsg = msg.err.Error()
 		} else {
@@ -351,7 +360,7 @@ func (m cpModel) viewConfirm() string {
 			cpDateStyle.Render(c.Date) + " " +
 			cpSubStyle.Render(c.Subject) + "\n")
 	}
-	sb.WriteString("\n" + style.Dimmed.Render("충돌 발생 시 자동으로 abort 하여 원래 상태로 돌아갑니다.") + "\n")
+	sb.WriteString("\n" + style.Dimmed.Render("충돌이 발생하면 충돌 해결 화면(gito conflict)으로 넘어갑니다.") + "\n")
 	sb.WriteString(style.Failure.Render("정말 실행하시겠습니까?") + "\n")
 	sb.WriteString(style.Label.Render("y: 실행   다른 키: 취소") + "\n")
 	return sb.String()
@@ -365,6 +374,10 @@ func (m cpModel) viewResult() string {
 	} else {
 		sb.WriteString(style.Success.Render("✓ "+m.resultMsg) + "\n")
 	}
+	if m.conflict {
+		sb.WriteString("\n" + style.Dimmed.Render(i18n.T("conflict.handover_hint")))
+		return sb.String()
+	}
 	sb.WriteString("\n" + style.Dimmed.Render("아무 키나 누르면 종료합니다."))
 	return sb.String()
 }
@@ -374,8 +387,12 @@ func (m cpModel) viewResult() string {
 func RunCherryPick() {
 	m := cpModel{}
 	p := tea.NewProgram(m, tea.WithAltScreen())
-	if _, err := p.Run(); err != nil {
+	final, err := p.Run()
+	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
+	}
+	if fm, ok := final.(cpModel); ok && fm.conflict {
+		RunConflict()
 	}
 }

@@ -2,11 +2,13 @@ package ui
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/mrkayhyun/gito/internal/git"
+	"github.com/mrkayhyun/gito/internal/i18n"
 )
 
 func newCpBranchTestModel() cpModel {
@@ -225,5 +227,24 @@ func TestCpResultAnyKeyQuits(t *testing.T) {
 	}
 	if _, ok := cmd().(tea.QuitMsg); !ok {
 		t.Error("expected tea.Quit")
+	}
+}
+
+func TestCpConflictHandsOverToConflictScreen(t *testing.T) {
+	err := fmt.Errorf("%w: cherry-pick stopped", git.ErrConflictInProgress)
+	m := cpStep(newCpCommitTestModel(), cpDoneMsg{err: err, count: 1})
+	if m.pane != cpPaneResult || !m.resultErr || !m.conflict {
+		t.Errorf("conflict result not recorded: %+v", m)
+	}
+	if m.resultMsg != i18n.T("conflict.handover") {
+		t.Errorf("resultMsg = %q, want the handover message", m.resultMsg)
+	}
+	if !strings.Contains(m.View(), i18n.T("conflict.handover_hint")) {
+		t.Error("result view should point to the conflict screen")
+	}
+
+	plain := cpStep(newCpCommitTestModel(), cpDoneMsg{err: errors.New("boom")})
+	if plain.conflict {
+		t.Error("a plain error must not hand over to the conflict screen")
 	}
 }

@@ -1,6 +1,7 @@
 package git
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"strings"
@@ -133,9 +134,9 @@ func TestGitFailureSurfacesAsError(t *testing.T) {
 	}
 }
 
-// A conflicting cherry-pick must be aborted automatically so the repository is
-// left clean.
-func TestCherryPickConflictAutoAborts(t *testing.T) {
+// A conflicting cherry-pick stops in progress and reports ErrConflictInProgress so the
+// conflict helper can take over.
+func TestCherryPickConflictStaysInProgress(t *testing.T) {
 	defer setupRepo(t)()
 	run(t, ".", "config", "user.email", "test@example.com")
 	run(t, ".", "config", "user.name", "Test User")
@@ -155,16 +156,11 @@ func TestCherryPickConflictAutoAborts(t *testing.T) {
 	run(t, ".", "commit", "-q", "-am", "main change")
 
 	err = RunCherryPick([]string{strings.TrimSpace(string(hash))})
-	if err == nil {
-		t.Fatal("expected conflict error")
+	if !errors.Is(err, ErrConflictInProgress) {
+		t.Fatalf("error = %v; want ErrConflictInProgress", err)
 	}
-	if !strings.Contains(err.Error(), "auto-aborted") {
-		t.Errorf("error = %v; want auto-aborted message", err)
+	if _, statErr := os.Stat(".git/CHERRY_PICK_HEAD"); statErr != nil {
+		t.Error("CHERRY_PICK_HEAD should remain while the conflict is unresolved")
 	}
-	if _, statErr := os.Stat(".git/CHERRY_PICK_HEAD"); statErr == nil {
-		t.Error("CHERRY_PICK_HEAD left behind after auto-abort")
-	}
-	if st, _ := GetStatus(); strings.TrimSpace(st) != "" {
-		t.Errorf("working tree not clean after abort: %q", st)
-	}
+	run(t, ".", "cherry-pick", "--abort")
 }
