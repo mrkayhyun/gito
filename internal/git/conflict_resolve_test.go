@@ -1,6 +1,7 @@
 package git
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -392,5 +393,54 @@ func TestCreateConflictBackupRef(t *testing.T) {
 	}
 	if revOut(t, "rev-parse", ref) != revOut(t, "rev-parse", "HEAD") {
 		t.Error("ref does not point at HEAD")
+	}
+}
+
+func TestResolveFileHunks(t *testing.T) {
+	defer setupRepo(t)()
+	mergeConflict(t)
+
+	if err := ResolveFileHunks("f.txt", []Choice{Unresolved}); err == nil {
+		t.Error("unresolved choice must be refused")
+	}
+	err := ResolveFileHunks("f.txt", []Choice{Ours, Theirs})
+	if !errors.Is(err, ErrHunkMismatch) {
+		t.Errorf("hunk count mismatch: got %v", err)
+	}
+	if raw, _ := os.ReadFile("f.txt"); !HasMarkers(raw, DefaultConflictMarkerSize) {
+		t.Fatal("file must be untouched after refused resolution")
+	}
+	if err := ResolveFileHunks("../f.txt", []Choice{Ours}); err == nil {
+		t.Error("path outside the repository must be refused")
+	}
+
+	if err := ResolveFileHunks("f.txt", []Choice{Theirs}); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile("f.txt"); string(got) != "one\ntheirs\nthree\n" {
+		t.Errorf("content = %q", got)
+	}
+	if st, _ := GetConflictState(); len(st.Files) != 0 {
+		t.Errorf("file should be staged as resolved: %+v", st.Files)
+	}
+}
+
+func TestResolveFileHunksPreservesCRLF(t *testing.T) {
+	defer setupRepo(t)()
+	run(t, ".", "config", "core.autocrlf", "false")
+	base := revOut(t, "rev-parse", "--abbrev-ref", "HEAD")
+	commitFile(t, "w.txt", "a\r\nbase\r\nz\r\n", "add")
+	run(t, ".", "checkout", "-q", "-b", "other")
+	commitFile(t, "w.txt", "a\r\ntheirs\r\nz\r\n", "theirs")
+	run(t, ".", "checkout", "-q", base)
+	commitFile(t, "w.txt", "a\r\nours\r\nz\r\n", "ours")
+	if err := exec.Command("git", "merge", "other").Run(); err == nil {
+		t.Fatal("expected conflict")
+	}
+	if err := ResolveFileHunks("w.txt", []Choice{Both}); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile("w.txt"); string(got) != "a\r\nours\r\ntheirs\r\nz\r\n" {
+		t.Errorf("content = %q", got)
 	}
 }

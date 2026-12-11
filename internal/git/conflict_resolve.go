@@ -301,3 +301,68 @@ func CreateConflictBackupRef() (string, error) {
 	}
 	return ref, nil
 }
+
+// ErrHunkMismatch is returned by ResolveFileHunks when the file on disk no
+// longer has the number of conflict hunks the caller saw.
+var ErrHunkMismatch = errors.New("conflict hunks changed on disk")
+
+// ResolveFileHunks applies one choice per conflict hunk of path (in file
+// order), writes the result atomically and stages it. Every choice must be
+// Ours, Theirs or Both; nothing is written otherwise. Line endings and
+// unrelated text are preserved byte for byte.
+func ResolveFileHunks(path string, choices []Choice) error {
+	root, err := repoRoot()
+	if err != nil {
+		return err
+	}
+	abs, err := resolveRepoPath(root, path)
+	if err != nil {
+		return err
+	}
+	info, err := os.Lstat(abs)
+	if err != nil {
+		return fmt.Errorf("stat %q: %w", path, err)
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("%q is not a regular file", path)
+	}
+	if info.Size() > MaxConflictViewBytes {
+		return fmt.Errorf("%q is too large to resolve here", path)
+	}
+	// #nosec G304 -- abs comes from resolveRepoPath, which confines it to the repository.
+	data, err := os.ReadFile(abs)
+	if err != nil {
+		return fmt.Errorf("read %q: %w", path, err)
+	}
+	segs, err := ParseConflicts(data, ConflictMarkerSize(path))
+	if err != nil {
+		return fmt.Errorf("%v: %w", err, ErrManualConflict)
+	}
+	n := 0
+	for _, s := range segs {
+		if s.Hunk != nil {
+			n++
+		}
+	}
+	if n != len(choices) {
+		return fmt.Errorf("%w: %q has %d hunks, expected %d", ErrHunkMismatch, path, n, len(choices))
+	}
+	i := 0
+	for _, s := range segs {
+		if s.Hunk == nil {
+			continue
+		}
+		switch choices[i] {
+		case Ours, Theirs, Both:
+			s.Hunk.Choice = choices[i]
+		default:
+			return fmt.Errorf("%w: hunk %d of %q", ErrUnresolved, i+1, path)
+		}
+		i++
+	}
+	out, err := RenderResolved(segs)
+	if err != nil {
+		return err
+	}
+	return ResolveFile(path, out)
+}

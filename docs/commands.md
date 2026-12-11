@@ -265,16 +265,26 @@ In the add form, `tab`/`↓` and `shift+tab`/`↑` switch between path and branc
 
 ## conflict
 
-`gito conflict` shows the conflicted files of an in-progress merge, rebase or cherry-pick, and the hunks of each file. This screen is read-only for now: resolving, continuing and aborting are done with git. See [the design](design/conflict-helper.md).
+`gito conflict` shows the conflicted files of an in-progress merge, rebase or cherry-pick, and the hunks of each file. You resolve each hunk with one key, write the file, and continue or abort the operation without leaving the screen. See [the design](design/conflict-helper.md).
 
-Each side of a hunk is labelled by what it means for the current operation. In a rebase, "Base side" is the branch you rebase onto and "My commit" is the commit being replayed. Binary files, files without readable markers and delete/modify conflicts are marked `!` and need manual resolution.
+Each side of a hunk is labelled by what it means for the current operation. In a rebase, "Base side" is the branch you rebase onto and "My commit" is the commit being replayed. Binary files, files without readable markers and delete/modify conflicts are marked `!`: they have no hunks, so resolve them for the whole file (`O`/`T`, `K`/`x`).
+
+Choices stay in memory until you press `w`, which writes the file atomically (keeping line endings and permissions) and stages it. A file with unresolved hunks is never written. Before the first change gito records `HEAD` under `refs/gito/conflict-backup/`; the ref is shown on screen. Whole-file choices, deleting, continuing and aborting ask for confirmation (`y` confirms, any other key cancels). `continue` is available once no conflicted file is left; a rebase can stop again on the next commit.
 
 | Key | Action |
 |-----|--------|
 | `↑`/`k`, `↓`/`j` | Move between files (or hunks when the hunk pane is focused) |
 | `tab` | Switch between the file and hunk panes |
 | `n` / `p` | Next / previous hunk |
-| `q`, `esc` | Quit |
+| `o` / `t` / `b` | Resolve the current hunk with the first side, the second side, or both (first side, then second) |
+| `u` | Clear the choice of the current hunk |
+| `w` | Write the file and stage it (all hunks must be resolved) |
+| `O` / `T` | Use the first / second side for the whole file (asks first) |
+| `K` | Keep the file of a delete/modify or one-sided add conflict |
+| `x` | Delete the file of such a conflict (asks first) |
+| `c` | Continue the operation when no conflicted file is left (asks first) |
+| `A` | Abort the operation (asks first) |
+| `q`, `esc` | Quit and leave the operation as it is |
 
 ## config
 
