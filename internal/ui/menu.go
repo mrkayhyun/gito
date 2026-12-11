@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/mrkayhyun/gito/internal/config"
 	"github.com/mrkayhyun/gito/internal/i18n"
 	"github.com/mrkayhyun/gito/internal/style"
 )
@@ -37,9 +38,11 @@ var MenuItems = []MenuItem{
 	{"cherry-pick", "⊕", "menu.cherrypick"},
 	{"undo", "↩", "menu.undo"},
 	{"worktree", "⊞", "menu.worktree"},
+	{"config", "⚙", "menu.config"},
 }
 
 type menuModel struct {
+	keys   *config.Keymap // nil means the default bindings
 	cursor int
 	chosen string
 	quit   bool
@@ -49,23 +52,28 @@ func (m menuModel) Init() tea.Cmd { return nil }
 
 func (m menuModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if key, ok := msg.(tea.KeyMsg); ok {
-		switch key.String() {
-		case "ctrl+c", "q", "esc":
+		keys := m.keys
+		if keys == nil {
+			keys = config.DefaultKeymap()
+		}
+		k := key.String()
+		switch {
+		case k == "ctrl+c" || keys.Matches(config.ScreenMenu, "quit", k):
 			m.quit = true
 			return m, tea.Quit
-		case "up", "k", "ctrl+p":
+		case keys.Matches(config.ScreenMenu, "up", k):
 			if m.cursor > 0 {
 				m.cursor--
 			}
-		case "down", "j", "ctrl+n":
+		case keys.Matches(config.ScreenMenu, "down", k):
 			if m.cursor < len(MenuItems)-1 {
 				m.cursor++
 			}
-		case "g":
+		case keys.Matches(config.ScreenMenu, "top", k):
 			m.cursor = 0
-		case "G":
+		case keys.Matches(config.ScreenMenu, "bottom", k):
 			m.cursor = len(MenuItems) - 1
-		case "enter", "l", "right":
+		case keys.Matches(config.ScreenMenu, "select", k):
 			m.chosen = MenuItems[m.cursor].Key
 			return m, tea.Quit
 		}
@@ -111,7 +119,12 @@ func (m menuModel) View() string {
 // RunMenu shows the interactive launcher and returns the chosen subcommand key,
 // or "" if the user quit without choosing.
 func RunMenu() string {
-	result, err := tea.NewProgram(menuModel{}).Run()
+	keys, err := config.LoadKeymap()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		os.Exit(1)
+	}
+	result, err := tea.NewProgram(menuModel{keys: keys}).Run()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)

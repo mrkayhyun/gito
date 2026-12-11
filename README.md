@@ -59,7 +59,7 @@ gito commit    Interactive commit wizard (5-step, config-driven types)
 gito log       Scrollable log viewer  (/ search, enter: detail; optional [path...])
 gito branch    Fuzzy branch switcher / create / rename / delete
 gito status    Interactive stage / unstage / diff / discard
-gito stash     Stash list  (pop / apply / show diff / drop)
+gito stash     Stash list  (pop / apply / show diff / push / drop)
 gito tag       Tag manager (create / delete / push / show diff)
 gito remote    Remote list (fetch / ahead-behind status)
 gito diff      Compare two refs (branch/tag) and view the diff
@@ -69,6 +69,7 @@ gito rebase    Safe interactive rebase (reorder / squash / drop / reword)
 gito cherry-pick  Cherry-pick commits from another branch (auto-abort on conflict)
 gito undo      Safely undo the last git operation (soft/hard)
 gito worktree  Manage git worktrees (list / add / remove)
+gito config    Change language, theme and commit types
 ```
 
 | Command | What it does | Key bindings |
@@ -77,7 +78,7 @@ gito worktree  Manage git worktrees (list / add / remove)
 | `log` | Scrollable commit log with detail diff; filter by subject, author or hash (enter searches the full history); `gito log <path>...` limits to commits touching those paths | `↑/↓` move, `/` search, `enter` detail, `g/G` top/bottom |
 | `branch` | Fuzzy-filter switch + create / rename / delete | `enter` switch, `^b` create, `^r` rename, `^d` delete, `^x` force-delete |
 | `status` | Stage / unstage files or individual text hunks, diff / discard | `space` toggle, `a` stage all, `d` diff, `D` discard; in diff: `n/p` select hunk, `space` stage/unstage |
-| `stash` | Manage the stash list | `p` pop, `a` apply, `d` diff, `D` drop |
+| `stash` | Manage the stash list | `p` pop, `a` apply, `d` diff, `s` push, `D` drop |
 | `tag` | Create (lightweight/annotated) / delete / push tags | `c` create, `p` push, `P` delete remote, `D` delete |
 | `remote` | Remote list, fetch, upstream ahead/behind | `f` fetch, `F` fetch all, `r` refresh |
 | `diff` | Pick two refs (branch/tag) and compare | `enter` select (base → target) |
@@ -87,6 +88,7 @@ gito worktree  Manage git worktrees (list / add / remove)
 | `cherry-pick` | Visually select commits from another branch and cherry-pick them (auto-abort on conflict) | `space` select, `a` all, `y` run |
 | `undo` | Safely undo the last git operation (soft/hard) | `s` soft, `h` hard, `y` confirm |
 | `worktree` | List / add (existing or new branch) / remove worktrees | `a` add, `n` new branch, `D` delete |
+| `config` | Edit `lang`, `theme` and `commit_types` and save them to the config file (works outside a repo) | `←/→` change, `enter` open, `s` save |
 
 Per-command key binding tables are in [docs/commands.md](docs/commands.md).
 
@@ -219,6 +221,11 @@ Define commit types to match your team's conventions. Config is resolved in this
   ]
 }
 ```
+
+The launcher menu keys can be changed with a `keys` section, for example `"keys": {"menu": {"quit": ["q"]}}`. Conflicting keys are reported as an error. See [docs/commands.md](docs/commands.md#launcher-menu).
+
+Run `gito config` to change `lang`, `theme` and `commit_types` from a TUI instead of editing the file by hand.
+It saves to the file above (creating `~/.config/gito/config.json` if none exists), keeps other keys, and the changes apply on the next run.
 
 Without config, gito uses Conventional Commits defaults (feat/fix/docs/style/refactor/test/chore).
 The `lang` field (`en` / `ko` / `ja` / `zh`) overrides locale auto-detection; you can also set `GITO_LANG`.
