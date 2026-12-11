@@ -81,9 +81,9 @@ func Title(h config.Hook) string {
 	return SanitizeDisplay(t)
 }
 
-// ErrTerminalMode is returned by Prepare for output "terminal" hooks, which
-// are not supported yet.
-var ErrTerminalMode = errors.New("output \"terminal\" is not supported yet")
+// ErrTerminalMode is returned by Execute for output "terminal" hooks. They
+// need the terminal handed over by the UI, so they run through Command.
+var ErrTerminalMode = errors.New("output \"terminal\" hooks must run through Command")
 
 // Plan is a fully resolved run: what the confirmation screen shows is exactly
 // what Execute runs.
@@ -95,15 +95,15 @@ type Plan struct {
 	CommandLine string
 }
 
+// Terminal reports whether the plan is an output "terminal" hook.
+func (p Plan) Terminal() bool { return p.Hook.Hook.Output == "terminal" }
+
 // Prepare resolves the executable, working directory, arguments and
 // environment for h. parent is the environment to filter (normally
 // os.Environ()).
 func Prepare(h LoadedHook, s Session, parent []string) (Plan, error) {
 	if err := EnsureRunnable(h); err != nil {
 		return Plan{}, err
-	}
-	if h.Hook.Output == "terminal" {
-		return Plan{}, ErrTerminalMode
 	}
 	path, err := ResolveCommand(h.Hook, h.Source, s.RepoRoot)
 	if err != nil {
@@ -132,6 +132,9 @@ func Prepare(h LoadedHook, s Session, parent []string) (Plan, error) {
 // Execute runs the plan. Run re-checks EnsureRunnable, so a stale approval is
 // refused even if the UI already showed the confirmation.
 func Execute(ctx context.Context, p Plan) (Result, error) {
+	if p.Terminal() {
+		return Result{}, ErrTerminalMode
+	}
 	return Run(ctx, p.Hook, p.Spec, Options{Timeout: p.Timeout})
 }
 

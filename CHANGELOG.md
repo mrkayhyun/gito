@@ -26,6 +26,7 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 - The hooks trust store is now safe against concurrent gito processes: `Trust` and `Untrust` take a lock file next to `trusted-hooks.json` so updates are not lost.
 - Registered hooks appear below the built-in commands in the launcher menu, and `gito run <name>` completes hook names in bash, zsh and fish (reads configuration only, never runs a hook).
 - `gito hooks` lists custom hooks and manages repository hook trust, and `gito run <name>` runs a hook after a confirmation screen with a result viewer. The trust screen states that approval covers only the hooks section, not the files hooks point to. Texts are available in en, ko, ja and zh.
+- Hooks with `output: "terminal"` run with the terminal handed over to the hook (editors, interactive tools) and return to gito afterwards. They have no timeout and show only the exit code.
 - `gito stash` can push selected files or hunks (`s`); unselected changes stay in the working tree.
 
 ## [1.4.0] - 2026-10-15
