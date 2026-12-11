@@ -19,17 +19,17 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 - AI 커밋 메시지: OrcaRouter 연동 (`internal/ai`, `docs/ai-commit.md`).
 - 설정 파일: `./gito.json` 또는 `~/.config/gito/config.json`에서 `lang`, `theme`, `commit_types`를 읽습니다 (`internal/config`).
 - 릴리스: 태그 기반 GoReleaser, linux/darwin/windows 및 amd64/arm64 빌드, Homebrew tap 배포 (`.goreleaser.yaml`, `.github/workflows/release.yml`). 최신 태그는 v1.4.0입니다.
-- CI(`.github/workflows/ci.yml`): gofmt, build, vet, `go test -race`, gosec, 설치 스모크 테스트, shellcheck. 러너는 ubuntu-latest 하나이고 Go 버전도 1.24 하나입니다. Dependabot이 주간 단위로 의존성을 갱신합니다.
+- CI(`.github/workflows/ci.yml`): gofmt, build, vet, `go test -race`(커버리지 요약 포함), gosec, 설치 스모크 테스트, shellcheck. 러너는 ubuntu-latest 하나이고 Go 버전도 1.24 하나입니다. Dependabot이 주간 단위로 의존성을 갱신합니다.
 - 테스트 커버리지: `internal/git` 약 84%, `internal/ai` 약 78%, `internal/i18n` 약 93%, `internal/config` 100%.
 - `internal/ui` 테스트가 있는 명령: blame, commit, log, reflog, status(hunk 단위 스테이징), tag, 그리고 메뉴. 나머지 명령은 UI 테스트가 없습니다.
-- 아직 없는 것: CHANGELOG 파일(릴리스 노트는 GoReleaser가 GitHub 릴리스에 생성), CI 커버리지 리포트, Windows 러너.
+- 아직 없는 것: CHANGELOG 파일(릴리스 노트는 GoReleaser가 GitHub 릴리스에 생성), Windows 러너.
 
 ## P0. 안정성과 품질
 
 기존 기능을 믿고 쓸 수 있게 만드는 단계입니다.
 
 - [ ] **UI 테스트 확대 (L)**: branch, stash, remote, diff, rebase, cherry-pick, undo, worktree. `internal/ui/uitest_test.go`의 헬퍼를 재사용합니다. 완료 기준: 명령마다 이동, 선택, 취소, 오류 표시를 검증하는 테스트가 최소 하나씩 있습니다.
-- [ ] **CI 커버리지 리포트 (S)**: `go test -coverprofile`을 실행하고 요약을 job summary나 아티팩트로 남깁니다. 완료 기준: PR마다 패키지별 커버리지를 확인할 수 있습니다.
+- [x] **CI 커버리지 리포트 (S)**: `go test -coverprofile`을 실행하고 요약을 job summary나 아티팩트로 남깁니다. 완료 기준: PR마다 패키지별 커버리지를 확인할 수 있습니다.
 - [ ] **Windows CI (M)**: GoReleaser가 windows 빌드를 배포하므로 CI에서도 `windows-latest`로 build와 test를 돌립니다. 완료 기준: git 래퍼 테스트가 Windows에서 통과하거나, 건너뛰는 테스트에 사유가 적혀 있습니다.
 - [ ] **macOS CI와 Go 버전 매트릭스 (S)**: `macos-latest`와 Go 1.24 및 최신 안정 버전을 매트릭스로 구성합니다. 완료 기준: 모든 조합이 초록색입니다.
 - [ ] **오류 경로 점검 (M)**: git 실행 실패, 충돌, 빈 저장소에서 각 명령이 멈추거나 패닉하지 않는지 확인합니다. 완료 기준: 재현 가능한 케이스가 테스트로 고정됩니다.

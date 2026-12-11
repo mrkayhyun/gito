@@ -43,7 +43,32 @@ jobs:
         run: go vet ./...
 
       - name: Test
-        run: go test -race ./...
+        run: |
+          set -o pipefail
+          go test -race -coverprofile=coverage.out ./... | tee test.out
+
+      - name: Coverage summary
+        if: always()
+        run: |
+          {
+            echo "## Test coverage"
+            echo
+            echo "| Package | Coverage |"
+            echo "| --- | --- |"
+            awk '/coverage:/ { for (i = 1; i <= NF; i++) if ($i == "coverage:") print "| " ($1 == "ok" ? $2 : $1) " | " $(i+1) " |" }' test.out
+            echo
+            if [ -f coverage.out ]; then
+              echo "Total: $(go tool cover -func=coverage.out | awk '/^total:/ { print $NF }')"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage profile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.out
+          if-no-files-found: ignore
 
       # G204 (subprocess launched with variable args) is excluded because gito is a
       # git-wrapper CLI that execs `git` with internally-constructed, ref-validated
