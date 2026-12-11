@@ -10,7 +10,16 @@ permissions:
 
 jobs:
   build-test:
-    runs-on: ubuntu-latest
+    name: build-test (${{ matrix.os }}, Go ${{ matrix.go-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        go-version: ['1.24', 'stable']
+    env:
+      # Formatting, gosec and the coverage summary run once, on the baseline leg.
+      PRIMARY: ${{ matrix.os == 'ubuntu-latest' && matrix.go-version == '1.24' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -18,7 +27,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: '1.24'
+          go-version: ${{ matrix.go-version }}
           cache: true
 
       - name: Configure git (for tests)
@@ -28,6 +37,7 @@ jobs:
           git config --global init.defaultBranch main
 
       - name: Verify formatting
+        if: env.PRIMARY == 'true'
         run: |
           fmt_out=$(gofmt -l .)
           if [ -n "$fmt_out" ]; then
@@ -48,7 +58,7 @@ jobs:
           go test -race -coverprofile=coverage.out ./... | tee test.out
 
       - name: Coverage summary
-        if: always()
+        if: always() && env.PRIMARY == 'true'
         run: |
           {
             echo "## Test coverage"
@@ -66,7 +76,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coverage
+          name: coverage-${{ matrix.os }}-go${{ matrix.go-version }}
           path: coverage.out
           if-no-files-found: ignore
 
@@ -76,6 +86,7 @@ jobs:
       # so the rule is a systemic false positive here; all other rules stay active.
       # The exclusion and its reasoning are also documented in SECURITY.md.
       - name: Security scan (gosec)
+        if: env.PRIMARY == 'true'
         uses: securego/gosec@v2.29.0
         with:
           args: '-exclude=G204 ./...'
