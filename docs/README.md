@@ -10,6 +10,8 @@ Commit the regenerated `demo.gif` whenever the UI changes.
 
 [`commands.md`](commands.md) lists the key bindings for every command. Update it when a screen's keys change.
 
+[`translation-guide.md`](translation-guide.md) explains how to add a UI language and check for missing translations.
+
 ## Design documents
 
 Design proposals for large roadmap items (written in Korean, to match [`ROADMAP.md`](ROADMAP.md)):
