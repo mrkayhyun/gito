@@ -197,7 +197,7 @@ In the branch name prompt, `enter` creates the branch and `esc` cancels.
 
 ## rebase
 
-`gito rebase` is a safe interactive rebase. A backup ref is created before it runs.
+`gito rebase` is a safe interactive rebase. A backup ref is created before it runs. If the rebase stops on a conflict it is not aborted: gito opens the conflict screen (`gito conflict`) so you can resolve and continue, or abort from there.
 
 | Key | Action |
 |-----|--------|
@@ -217,7 +217,7 @@ In the reword prompt, `enter` saves and `esc` cancels. At the confirmation promp
 
 ## cherry-pick
 
-`gito cherry-pick` picks commits from another branch. It aborts automatically on conflict.
+`gito cherry-pick` picks commits from another branch. If a pick stops on a conflict it is not aborted: gito opens the conflict screen (`gito conflict`) so you can resolve and continue, or abort from there.
 
 | Screen | Key | Action |
 |--------|-----|--------|

@@ -1,6 +1,7 @@
 package git
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -393,7 +394,7 @@ func TestRebaseUntrackedFileAllowed(t *testing.T) {
 	}
 }
 
-func TestRebaseConflictAutoAbort(t *testing.T) {
+func TestRebaseConflictHandsOver(t *testing.T) {
 	skipRebaseOnWindows(t)
 	cleanup := setupRepo(t)
 	defer cleanup()
@@ -422,20 +423,33 @@ func TestRebaseConflictAutoAbort(t *testing.T) {
 		{Hash: commits[1].Hash, Action: ActionPick},
 		{Hash: commits[0].Hash, Action: ActionPick},
 	}
-	if _, err := RunInteractiveRebase(base, steps); err == nil {
-		t.Fatalf("expected the conflicting rebase to fail")
+	backupRef, err := RunInteractiveRebase(base, steps)
+	if !errors.Is(err, ErrConflictInProgress) {
+		t.Fatalf("expected ErrConflictInProgress, got %v", err)
+	}
+	if backupRef == "" {
+		t.Errorf("backup ref should be returned on conflict")
 	}
 
-	// HEAD must be unchanged and no rebase may be left in progress.
+	// The rebase must be left in progress with unmerged files, not aborted.
+	if !rebaseInProgress(t) {
+		t.Errorf("rebase should still be in progress after a conflict")
+	}
+	if !hasUnmergedFiles() {
+		t.Errorf("expected unmerged files")
+	}
+	_ = origHead
+
+	// The user can abort afterwards and HEAD is restored.
+	if err := AbortRebase(); err != nil {
+		t.Fatalf("AbortRebase: %v", err)
+	}
 	after, err := revParse(t, "HEAD")
 	if err != nil {
 		t.Fatalf("rev-parse HEAD after: %v", err)
 	}
 	if after != origHead {
-		t.Errorf("HEAD changed after auto-abort: %s -> %s", origHead, after)
-	}
-	if rebaseInProgress(t) {
-		t.Errorf("a rebase is still in progress after auto-abort")
+		t.Errorf("HEAD changed after abort: %s -> %s", origHead, after)
 	}
 }
 

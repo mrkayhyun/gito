@@ -12,6 +12,10 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 
 ## [Unreleased]
 
+### Changed
+
+- **Behavior change:** `gito rebase` and `gito cherry-pick` no longer abort automatically when a conflict occurs. The operation stays in progress and gito opens the `gito conflict` screen, where you resolve the hunks and continue, or abort. There is no option to restore the old behavior. Failures that are not conflicts are still rolled back.
+
 ### Added
 
 - `gito conflict`: screen listing conflicted files and their hunks during a merge, rebase or cherry-pick, with side labels that match the operation. Resolve hunks with ours, theirs or both, resolve whole files or delete/modify conflicts, then continue or abort after a confirmation. A backup ref is created under `refs/gito/conflict-backup/` before the first change.
