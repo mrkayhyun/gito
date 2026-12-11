@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -92,7 +93,9 @@ func TestSave_PreservesUnknownKeysAndRoundTrips(t *testing.T) {
 	if got.Lang != "ko" || got.Theme != "dark" || len(got.CommitTypes) != 1 || got.CommitTypes[0] != types[0] {
 		t.Errorf("round trip mismatch: %+v", got)
 	}
-	if info, _ := os.Stat(p); info.Mode().Perm() != 0o644 {
+	if runtime.GOOS == "windows" {
+		t.Log("skipping file mode check: Windows does not support Unix permission bits")
+	} else if info, _ := os.Stat(p); info.Mode().Perm() != 0o644 {
 		t.Errorf("mode = %v, want 0644 preserved", info.Mode().Perm())
 	}
 }
@@ -122,7 +125,9 @@ func TestSave_CreatesFileAndDirsPrivate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode().Perm() != 0o600 {
+	if runtime.GOOS == "windows" {
+		t.Log("skipping file mode check: Windows does not support Unix permission bits")
+	} else if info.Mode().Perm() != 0o600 {
 		t.Errorf("new file mode = %v, want 0600", info.Mode().Perm())
 	}
 }
