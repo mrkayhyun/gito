@@ -91,6 +91,12 @@ delete) must go through a confirmation step, and the confirm UI must accept
 `esc` to cancel. A new destructive command without a confirm will be asked to
 add one in review.
 
+## Roadmap
+
+Looking for something to work on? See the [roadmap](docs/ROADMAP.md) (written in
+Korean) for prioritized items with rough sizes and acceptance hints. Open an
+issue to agree on the approach before starting a larger item.
+
 ## Commits and pull requests
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/)

@@ -254,6 +254,8 @@ go test ./...      # tests (the git layer is verified against real temp repos)
 
 Issues and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
+Planned work and priorities are in the [roadmap](docs/ROADMAP.md) (written in Korean).
+
 Security problems should be reported privately; see [SECURITY.md](SECURITY.md).
 
 ## License
