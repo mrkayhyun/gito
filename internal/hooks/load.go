@@ -37,6 +37,10 @@ type LoadResult struct {
 	RepoHash string
 }
 
+// ReasonTrustRequired is the Reason of a repo hook that is allowed by policy
+// but whose hooks section has not been approved at its current hash.
+const ReasonTrustRequired = "trust required"
+
 // ErrNotRunnable is returned by EnsureRunnable for hooks that must not run.
 var ErrNotRunnable = errors.New("hook is not runnable")
 
@@ -98,7 +102,7 @@ func LoadHooks(repoRoot, userCfgPath, trustPath string) LoadResult {
 	case !allow:
 		reason = "repository hooks are disabled (hooks_policy.allow_repo_hooks is false)"
 	case !trusted:
-		reason = "trust required"
+		reason = ReasonTrustRequired
 	}
 
 	seen := map[string]bool{}
