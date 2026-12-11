@@ -18,6 +18,7 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 - `gito config` to change `lang`, `theme` and `commit_types` from a TUI and save them to the config file.
 - Custom key bindings for the launcher menu through a `keys` section in the config file. Conflicting keys are reported as an error.
 - Trust store and loader for repository hooks (`internal/hooks`): repository hooks stay disabled unless `hooks_policy.allow_repo_hooks` is set in the user config and the SHA-256 of the hooks section is trusted. Not yet reachable from the UI.
+- The hooks trust store is now safe against concurrent gito processes: `Trust` and `Untrust` take a lock file next to `trusted-hooks.json` so updates are not lost.
 - `gito stash` can push selected files or hunks (`s`); unselected changes stay in the working tree.
 
 ## [1.4.0] - 2026-10-15
