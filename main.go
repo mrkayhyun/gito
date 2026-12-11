@@ -80,12 +80,7 @@ func dispatch(cmd string, args []string) {
 	}
 
 	// config edits user settings and works outside a git repository.
-	if cmd == "config" {
-		ui.RunConfig()
-		return
-	}
-
-	if !git.IsRepo() {
+	if cmd != "config" && !git.IsRepo() {
 		fmt.Fprintln(os.Stderr, style.Failure.Render(i18n.T("err.not_a_repo")))
 		fmt.Fprintln(os.Stderr, style.Dimmed.Render(i18n.T("err.not_a_repo_hint")))
 		os.Exit(1)
@@ -120,6 +115,8 @@ func dispatch(cmd string, args []string) {
 		ui.RunUndo()
 	case "worktree":
 		ui.RunWorktree()
+	case "config":
+		ui.RunConfig()
 	}
 }
 
