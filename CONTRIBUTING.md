@@ -134,8 +134,9 @@ add one in review.
 
 ## Roadmap
 
-Looking for something to work on? See the [roadmap](docs/ROADMAP.md) (written in
-Korean) for prioritized items with rough sizes and acceptance hints. Open an
+Looking for something to work on? See the [roadmap](docs/ROADMAP.en.md)
+(English summary; the full roadmap is in [Korean](docs/ROADMAP.md)) for
+prioritized items with rough sizes and acceptance hints. Open an
 issue to agree on the approach before starting a larger item.
 
 ## Commits and pull requests
