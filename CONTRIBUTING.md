@@ -155,3 +155,14 @@ Maintainers only. Releases are tag-driven: pushing a `vX.Y.Z` tag triggers
 `.github/workflows/release.yml`, which runs GoReleaser to build the
 cross-platform archives, publish the GitHub release, and push the Homebrew
 formula to `mrkayhyun/homebrew-tap`.
+
+### Release cadence and changelog
+
+We aim for a release every 4 to 6 weeks, or sooner for a security fix. User-facing
+changes are recorded in [CHANGELOG.md](CHANGELOG.md) under `## [Unreleased]` in
+the same PR that makes the change (`feat:` and `fix:` changes; `docs:`, `test:`,
+`chore:` and `ci:` are skipped, matching the filters in `.goreleaser.yaml`). To
+cut a release, a maintainer renames `Unreleased` to the new version and date,
+adds a fresh empty `Unreleased` section, updates the compare links at the bottom,
+and then pushes the tag. GoReleaser generates the GitHub release notes from the
+same commits.

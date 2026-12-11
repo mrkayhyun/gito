@@ -1,0 +1,92 @@
+# Changelog
+
+All notable changes to gito are documented in this file. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+Entries are written from the Conventional Commit history, using the same rule as
+the GitHub release notes in `.goreleaser.yaml`: `feat:` and `fix:` changes are
+listed, while `docs:`, `test:`, `chore:` and `ci:` changes are left out unless
+they affect users. Releases are planned every 4 to 6 weeks (see
+[CONTRIBUTING.md](CONTRIBUTING.md#releases)).
+
+## [Unreleased]
+
+## [1.4.0] - 2026-10-15
+
+### Added
+
+- Log search, path arguments, shell completion and a light-terminal theme (#25).
+
+## [1.3.0] - 2026-09-22
+
+### Added
+
+- Safe hunk staging and unstaging in `gito status`.
+
+## [1.2.1] - 2026-09-17
+
+### Fixed
+
+- `gito tag` validates the ref target of `CreateTag` against option injection (#22).
+- `install.sh` rejects an `INSTALL_DIR` that contains shell-injecting characters (#23).
+
+## [1.2.0] - 2026-09-10
+
+### Added
+
+- `gito rebase`, `gito cherry-pick`, `gito undo` and `gito worktree` (#18).
+- Optional AI commit message suggestions through OrcaRouter (#15). See
+  [docs/ai-commit.md](docs/ai-commit.md).
+
+### Fixed
+
+- The Homebrew formula is published into the `Formula/` directory of the tap.
+
+## [1.1.1] - 2026-08-11
+
+### Added
+
+- English README, MIT license, VHS demo and the GoReleaser release pipeline.
+- SECURITY, CONTRIBUTING and CODE_OF_CONDUCT documents, issue and PR templates.
+
+### Fixed
+
+- The Go module path is declared as `github.com/mrkayhyun/gito`, so
+  `go install github.com/mrkayhyun/gito@latest` works.
+
+## [1.1.0] - 2026-07-23
+
+### Added
+
+- Multi-language UI (en, ko, ja, zh) with locale auto-detection.
+- Menu shortcut for the 10th command and an `esc` key to go back in commit confirmation.
+- Remote tag deletion asks for confirmation, and the commit form shows a subject length hint.
+
+### Security
+
+- Ref and remote arguments passed to `git` are guarded against option injection.
+
+## [1.0.0] - 2026-07-09
+
+### Added
+
+- `gito commit`, `log`, `branch`, `status`, `stash`, `tag`, `remote`, `diff`,
+  `reflog` and `blame` commands.
+- Interactive launcher menu.
+
+## [0.2.0] - 2026-07-22
+
+The `v0.2.0` tag sits on a side branch of the history that was never merged
+into the `v1.1.x` line. Its `rebase`, `cherry-pick`, `undo` and `worktree`
+commands first shipped in 1.2.0.
+
+[Unreleased]: https://github.com/mrkayhyun/gito/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/mrkayhyun/gito/compare/v1.3.0...v1.4.0
+[1.3.0]: https://github.com/mrkayhyun/gito/compare/v1.2.1...v1.3.0
+[1.2.1]: https://github.com/mrkayhyun/gito/compare/v1.2.0...v1.2.1
+[1.2.0]: https://github.com/mrkayhyun/gito/compare/v1.1.1...v1.2.0
+[1.1.1]: https://github.com/mrkayhyun/gito/compare/v1.1.0...v1.1.1
+[1.1.0]: https://github.com/mrkayhyun/gito/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/mrkayhyun/gito/releases/tag/v1.0.0
+[0.2.0]: https://github.com/mrkayhyun/gito/releases/tag/v0.2.0
