@@ -286,6 +286,41 @@ Choices stay in memory until you press `w`, which writes the file atomically (ke
 | `A` | Abort the operation (asks first) |
 | `q`, `esc` | Quit and leave the operation as it is |
 
+## hooks
+
+`gito hooks` lists the custom hooks from your user config and, if enabled, the repository's `gito.json`. Each row shows the hook name, its source and its state (runnable, needs trust, or disabled with a reason). Hooks also appear below the built-in commands in the launcher menu, where `enter` runs the selected one. See [Custom hooks](../README.md#custom-hooks) for the config format and [SECURITY.md](../SECURITY.md) for the trust model.
+
+| Key | Action |
+|-----|--------|
+| `↑`/`k`, `↓`/`j` | Move |
+| `enter` | Run the selected hook (shows the trust screen first if it needs trust) |
+| `t` | Trust the repository hooks (needs `hooks_policy.allow_repo_hooks` in the user config) |
+| `u` | Remove trust for this repository |
+| `q`, `esc` | Quit |
+
+Confirmation screen (shows the exact command line, working directory and source):
+
+| Key | Action |
+|-----|--------|
+| `y`, `enter` | Run |
+| `esc`, `n`, `q` | Cancel |
+
+Trust screen: `y` trusts the repository's hooks section, `esc`, `n` or `q` cancels. Trust covers only the `hooks` section, not the files a hook calls.
+
+While a `capture` hook runs, `esc` or `ctrl+c` cancels it and kills its process tree. `terminal` hooks own the terminal until they exit and cannot be cancelled by gito.
+
+Result screen:
+
+| Key | Action |
+|-----|--------|
+| `↑`/`k`, `↓`/`j` | Scroll |
+| `PgUp`, `PgDn` | Scroll one page |
+| `q`, `esc`, `enter` | Back to the list |
+
+## run
+
+`gito run <name>` runs one hook without opening the list. It goes through the same confirmation (or trust) screen, runs the hook, and shows the result. `q`, `esc` or `enter` on the result screen exits gito, and `esc` on the confirmation screen exits as well. Hook names complete in bash, zsh and fish. Hooks are never run by the launcher or completion on their own.
+
 ## config
 
 `gito config` edits `lang`, `theme` and `commit_types` without hand-editing JSON. It works outside a Git repository.

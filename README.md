@@ -70,6 +70,8 @@ gito cherry-pick  Cherry-pick commits from another branch (opens the conflict sc
 gito undo      Safely undo the last git operation (soft/hard)
 gito worktree  Manage git worktrees (list / add / remove)
 gito config    Change language, theme and commit types
+gito hooks     List custom hooks and manage repository hook trust
+gito run NAME  Run a custom hook
 ```
 
 | Command | What it does | Key bindings |
@@ -89,6 +91,8 @@ gito config    Change language, theme and commit types
 | `undo` | Safely undo the last git operation (soft/hard) | `s` soft, `h` hard, `y` confirm |
 | `worktree` | List / add (existing or new branch) / remove worktrees | `a` add, `n` new branch, `D` delete |
 | `config` | Edit `lang`, `theme` and `commit_types` and save them to the config file (works outside a repo) | `←/→` change, `enter` open, `s` save |
+| `hooks` | List custom hooks with their source and trust state; trust or untrust repository hooks | `enter` run, `t` trust, `u` untrust |
+| `run <name>` | Run one custom hook after a confirmation screen | `y`/`enter` run, `esc` cancel |
 
 Per-command key binding tables are in [docs/commands.md](docs/commands.md).
 
@@ -233,6 +237,26 @@ The `lang` field (`en` / `ko` / `ja` / `zh`) overrides locale auto-detection; yo
 Colors adapt to light and dark terminal backgrounds automatically. If your terminal does not report its
 background (some SSH/tmux setups), force it with `"theme": "light"` / `"dark"` or `GITO_THEME=light|dark`
 (the environment variable wins). `NO_COLOR=1` disables colors entirely.
+
+## Custom hooks
+
+Register your own commands and run them from gito. Hooks are listed below the built-in commands in the launcher menu (no number shortcuts), and `gito run <name>` runs one directly. A hook never runs on its own: only when you select it.
+
+```json
+{
+  "hooks_policy": {"allow_repo_hooks": false},
+  "hooks": [
+    {"name": "lint", "title": "Run lint", "command": "make", "args": ["lint"], "timeout_sec": 120},
+    {"name": "pr", "command": "gh", "args": ["pr", "create", "--head", "{branch}", "--fill"], "output": "terminal"}
+  ]
+}
+```
+
+- `command` and `args` are an argument list, never a shell string. Placeholders: `{repo}`, `{branch}`, `{head}`.
+- `output` is `capture` (default: output shown in a scrollable viewer, 60 s timeout by default, at most 600, 1 MiB output cap, `esc` cancels) or `terminal` (the terminal is handed to the hook, no timeout).
+- The hook gets a minimal environment. Secret-looking variables are not passed unless a user hook lists them in `env_passthrough`.
+- A confirmation screen shows the exact command line before it runs.
+- Hooks in `~/.config/gito/config.json` are yours. Hooks in a repository's `gito.json` stay disabled unless you set `hooks_policy.allow_repo_hooks` to `true` in your user config and trust the repository from `gito hooks` (`t`). Trust is tied to the `hooks` section only, so it does not cover changes to scripts a hook calls. See [SECURITY.md](SECURITY.md) and [docs/commands.md](docs/commands.md#hooks).
 
 ## Architecture
 
