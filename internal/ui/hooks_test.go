@@ -293,7 +293,12 @@ func terminalDeps(f *fakeHooks) hooksDeps {
 func TestHooksTerminalUsesExecProcess(t *testing.T) {
 	f := &fakeHooks{res: hooks.LoadResult{Hooks: []hooks.LoadedHook{terminalHook("ed")}}}
 	m := newHooksModel(terminalDeps(f), false)
+	// A terminal hook still goes through the confirmation pane first.
 	m, cmd := step(t, m, enterKey())
+	if m.pane != hooksPaneConfirm || cmd != nil || f.commands != 0 || f.executed != 0 {
+		t.Fatalf("enter must only open the confirmation: pane=%v cmd=%v commands=%d", m.pane, cmd != nil, f.commands)
+	}
+	m, cmd = step(t, m, keyMsg("y"))
 	if m.pane != hooksPaneRunning || cmd == nil || f.commands != 1 || f.executed != 0 {
 		t.Fatalf("pane=%v cmd=%v commands=%d executed=%d", m.pane, cmd != nil, f.commands, f.executed)
 	}
@@ -307,8 +312,9 @@ func TestHooksTerminalUsesExecProcess(t *testing.T) {
 func TestHooksTerminalCommandRefused(t *testing.T) {
 	f := &fakeHooks{res: hooks.LoadResult{Hooks: []hooks.LoadedHook{terminalHook("ed")}}, cmdErr: errors.New("nope")}
 	m := newHooksModel(terminalDeps(f), false)
-	m, cmd := step(t, m, enterKey())
-	if m.pane != hooksPaneList || cmd != nil || !m.noticeErr || m.notice == "" {
-		t.Fatalf("pane=%v cmd=%v notice=%q", m.pane, cmd != nil, m.notice)
+	m, _ = step(t, m, enterKey())
+	m, cmd := step(t, m, keyMsg("y"))
+	if m.pane != hooksPaneList || cmd != nil || !m.noticeErr || m.notice == "" || f.commands != 1 {
+		t.Fatalf("pane=%v cmd=%v notice=%q commands=%d", m.pane, cmd != nil, m.notice, f.commands)
 	}
 }
