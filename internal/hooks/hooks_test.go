@@ -267,3 +267,13 @@ func TestSanitizeDisplay(t *testing.T) {
 		}
 	}
 }
+
+func TestCompletionNames(t *testing.T) {
+	mk := func(n string) LoadedHook { return LoadedHook{Hook: config.Hook{Name: n}} }
+	res := LoadResult{Hooks: []LoadedHook{mk("lint"), mk("lint"), mk("a b"), mk("x;rm"), mk(""), mk("test-1")}}
+	got := CompletionNames(res)
+	want := []string{"lint", "test-1"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %q want %q", got, want)
+	}
+}

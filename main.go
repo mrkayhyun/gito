@@ -35,11 +35,11 @@ func main() {
 
 	// No arguments → launch the interactive command picker.
 	if len(os.Args) < 2 {
-		cmd := ui.RunMenu()
+		cmd, args := ui.RunMenu()
 		if cmd == "" {
 			return // user quit the menu
 		}
-		dispatch(cmd, nil)
+		dispatch(cmd, args)
 		return
 	}
 
@@ -49,9 +49,11 @@ func main() {
 	case "version", "--version", "-v":
 		fmt.Printf("gito %s\n", version)
 	case "menu":
-		if cmd := ui.RunMenu(); cmd != "" {
-			dispatch(cmd, nil)
+		if cmd, args := ui.RunMenu(); cmd != "" {
+			dispatch(cmd, args)
 		}
+	case hookNamesCommand:
+		writeHookNames(os.Stdout)
 	case "completion":
 		if err := writeCompletion(os.Stdout, os.Args[2:]); err != nil {
 			fmt.Fprintln(os.Stderr, style.Failure.Render(i18n.T("completion.usage")))
@@ -66,8 +68,8 @@ func main() {
 // other command rejects them rather than silently ignoring them.
 var argCommands = map[string]bool{"log": true, "blame": true, "run": true}
 
-// hookCommands are dispatched like launcher commands but are not menu items
-// yet (menu integration is a later step), so isKnown accepts them explicitly.
+// hookCommands are dispatched like launcher commands but are not MenuItems
+// (hooks are listed dynamically by the menu), so isKnown accepts them.
 var hookCommands = map[string]bool{"hooks": true, "run": true}
 
 // dispatch runs a subcommand by name. All subcommands require a git repository,
