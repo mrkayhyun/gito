@@ -65,3 +65,39 @@ func TestCompletionScriptsParse(t *testing.T) {
 		}
 	}
 }
+
+func TestCompletionRunHookNames(t *testing.T) {
+	for _, shell := range []string{"bash", "zsh", "fish"} {
+		var buf bytes.Buffer
+		if err := writeCompletion(&buf, []string{shell}); err != nil {
+			t.Fatal(err)
+		}
+		out := buf.String()
+		if !strings.Contains(out, hookNamesCommand) {
+			t.Errorf("%s completion does not call %s for `run`", shell, hookNamesCommand)
+		}
+		for _, want := range []string{"run", "hooks"} {
+			if !strings.Contains(out, want) {
+				t.Errorf("%s completion is missing %q", shell, want)
+			}
+		}
+	}
+}
+
+func TestWriteHookNamesQuietOutsideRepo(t *testing.T) {
+	dir := t.TempDir()
+	old, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(dir); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = os.Chdir(old) }()
+	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(dir))
+	var buf bytes.Buffer
+	writeHookNames(&buf)
+	if buf.Len() != 0 {
+		t.Errorf("expected no output outside a repository, got %q", buf.String())
+	}
+}

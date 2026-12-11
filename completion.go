@@ -6,6 +6,8 @@ import (
 	"io"
 	"strings"
 
+	"github.com/mrkayhyun/gito/internal/git"
+	"github.com/mrkayhyun/gito/internal/hooks"
 	"github.com/mrkayhyun/gito/internal/i18n"
 	"github.com/mrkayhyun/gito/internal/ui"
 )
@@ -13,6 +15,8 @@ import (
 // extraCommands are top-level commands handled in main() rather than
 // dispatch(), so they are not in ui.MenuItems but still deserve completion.
 var extraCommands = []struct{ name, descKey string }{
+	{"hooks", "help.hooks"},
+	{"run", "help.run"},
 	{"completion", "help.completion"},
 	{"menu", "help.menu"},
 	{"version", "help.version"},
@@ -41,6 +45,28 @@ func writeCompletion(w io.Writer, args []string) error {
 	}
 	_, err := io.WriteString(w, script)
 	return err
+}
+
+// hookNamesCommand is the hidden subcommand the completion scripts call to list
+// hook names for `gito run <name>`.
+const hookNamesCommand = "__hooknames"
+
+// writeHookNames prints one hook name per line. It only reads configuration,
+// never runs a hook, and prints nothing outside a repository or when no hooks
+// are configured, so completion fails quietly.
+func writeHookNames(w io.Writer) {
+	root, err := git.RepoRoot()
+	if err != nil {
+		return
+	}
+	trustPath, err := hooks.TrustPath()
+	if err != nil {
+		return
+	}
+	res := hooks.LoadHooks(root, hooks.UserConfigPath(), trustPath)
+	for _, n := range hooks.CompletionNames(res) {
+		fmt.Fprintln(w, n)
+	}
 }
 
 type completionCmd struct{ name, desc string }
@@ -76,10 +102,13 @@ _gito() {
         log|blame)
             COMPREPLY=( $(compgen -f -- "$cur") )
             ;;
+        run)
+            [ "$COMP_CWORD" -eq 2 ] && COMPREPLY=( $(compgen -W "$(gito %s 2>/dev/null)" -- "$cur") )
+            ;;
     esac
 }
 complete -o filenames -F _gito gito
-`, strings.Join(names, " "))
+`, strings.Join(names, " "), hookNamesCommand)
 }
 
 func zshCompletion() string {
@@ -104,6 +133,7 @@ _gito() {
     case $words[2] in
         completion) (( CURRENT == 3 )) && _values 'shell' bash zsh fish ;;
         log|blame) _files ;;
+        run) (( CURRENT == 3 )) && _values 'hook' ${(f)"$(gito %s 2>/dev/null)"} ;;
     esac
 }
 if [ "$funcstack[1]" = "_gito" ]; then
@@ -111,7 +141,7 @@ if [ "$funcstack[1]" = "_gito" ]; then
 else
     compdef _gito gito
 fi
-`, sb.String())
+`, sb.String(), hookNamesCommand)
 }
 
 func fishCompletion() string {
@@ -125,6 +155,7 @@ func fishCompletion() string {
 	}
 	sb.WriteString("complete -c gito -n '__fish_seen_subcommand_from completion' -a 'bash zsh fish'\n")
 	sb.WriteString("complete -c gito -n '__fish_seen_subcommand_from log blame' -F\n")
+	fmt.Fprintf(&sb, "complete -c gito -n '__fish_seen_subcommand_from run; and test (count (commandline -opc)) -eq 2' -a '(gito %s 2>/dev/null)'\n", hookNamesCommand)
 	return sb.String()
 }
 

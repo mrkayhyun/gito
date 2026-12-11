@@ -224,3 +224,32 @@ func UserConfigPath() string {
 	}
 	return filepath.Join(home, ".config", "gito", "config.json")
 }
+
+// CompletionNames returns the distinct hook names in res that are safe to
+// offer to a shell: no whitespace, control characters or shell metacharacters.
+// It reads configuration only and never runs a hook.
+func CompletionNames(res LoadResult) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, h := range res.Hooks {
+		n := h.Hook.Name
+		if n == "" || seen[n] || !completionSafe(n) {
+			continue
+		}
+		seen[n] = true
+		out = append(out, n)
+	}
+	return out
+}
+
+func completionSafe(s string) bool {
+	for _, r := range s {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
+		case r == '-' || r == '_' || r == '.' || r == ':' || r == '+' || r == '@':
+		default:
+			return false
+		}
+	}
+	return true
+}
