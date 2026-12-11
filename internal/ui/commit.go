@@ -159,7 +159,7 @@ func generateAISuggestion() tea.Cmd {
 			return aiErrorMsg{err: fmt.Errorf("no staged diff to send to AI")}
 		}
 
-		client, err := ai.NewOrcaRouterFromEnv()
+		client, err := ai.NewProviderFromEnv()
 		if err != nil {
 			return aiErrorMsg{err: err}
 		}
