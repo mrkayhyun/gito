@@ -270,3 +270,47 @@ func TestDefaultCommitTypes(t *testing.T) {
 		t.Errorf("DefaultCommitTypes = %v", got)
 	}
 }
+
+func TestSave_PreservesHooksAndPolicy(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config.json")
+	orig := `{
+  "lang": "en",
+  "hooks_policy": {"allow_repo_hooks": true},
+  "hooks": [{"name": "lint", "command": "make", "args": ["lint", "{branch}"], "timeout_sec": 30}]
+}`
+	if err := os.WriteFile(p, []byte(orig), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	before, err := Read(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The editor's Config has no hooks; Save must still keep them on disk.
+	if err := Save(p, Config{Lang: "ko", Theme: "dark"}); err != nil {
+		t.Fatal(err)
+	}
+	after, err := Read(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if after.Lang != "ko" || after.Theme != "dark" {
+		t.Errorf("edited fields not saved: %+v", after)
+	}
+	if !after.HooksPolicy.AllowRepoHooks {
+		t.Error("hooks_policy lost")
+	}
+	if len(after.Hooks) != 1 || after.Hooks[0].Name != before.Hooks[0].Name ||
+		after.Hooks[0].Command != "make" || len(after.Hooks[0].Args) != 2 || after.Hooks[0].TimeoutSec != 30 {
+		t.Errorf("hooks changed: %+v", after.Hooks)
+	}
+
+	// Saving a config that carries hooks in memory does not rewrite them either.
+	if err := Save(p, Config{Lang: "en", Hooks: []Hook{{Name: "other", Command: "x"}}}); err != nil {
+		t.Fatal(err)
+	}
+	again, _ := Read(p)
+	if len(again.Hooks) != 1 || again.Hooks[0].Name != "lint" {
+		t.Errorf("Save rewrote hooks: %+v", again.Hooks)
+	}
+}
