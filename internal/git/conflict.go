@@ -195,12 +195,17 @@ func conflictKindFromXY(xy string) (ConflictKind, bool) {
 // using a NUL byte in the first 8000 bytes (git's own heuristic), or git
 // diff --numstat reporting "-\t-".
 func isBinaryConflict(path string) bool {
-	if f, err := os.Open(path); err == nil {
-		buf := make([]byte, 8000)
-		n, _ := f.Read(buf)
-		_ = f.Close()
-		if bytes.IndexByte(buf[:n], 0) >= 0 {
-			return true
+	// Only regular files are read: a symlink in the repo must not make gito
+	// open its target.
+	if fi, err := os.Lstat(path); err == nil && fi.Mode().IsRegular() {
+		// #nosec G304 -- path is a regular file (Lstat) named by git status in the current repository
+		if f, err := os.Open(path); err == nil {
+			buf := make([]byte, 8000)
+			n, _ := f.Read(buf)
+			_ = f.Close()
+			if bytes.IndexByte(buf[:n], 0) >= 0 {
+				return true
+			}
 		}
 	}
 	out, err := exec.Command("git", "diff", "--numstat", "--", path).Output()
@@ -236,6 +241,7 @@ func readGitPathInt(name string) int {
 	if !ok {
 		return 0
 	}
+	// #nosec G304 -- path is a git-internal file located by `git rev-parse --git-path`
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return 0

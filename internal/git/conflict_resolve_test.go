@@ -19,8 +19,36 @@ func TestResolveRepoPath(t *testing.T) {
 			t.Errorf("resolveRepoPath(%q) should fail", p)
 		}
 	}
-	if got, err := resolveRepoPath(root, "sub/file.go"); err != nil || got != filepath.Join(root, "sub", "file.go") {
+	realRoot, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := resolveRepoPath(root, "sub/file.go"); err != nil || got != filepath.Join(realRoot, "sub", "file.go") {
 		t.Errorf("got %q, %v", got, err)
+	}
+}
+
+func TestResolveRepoPathSymlinkedRoot(t *testing.T) {
+	real := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(real, "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	realEval, err := filepath.EvalSymlinks(real)
+	if err != nil {
+		t.Fatal(err)
+	}
+	linkRoot := filepath.Join(t.TempDir(), "repo-link")
+	if err := os.Symlink(real, linkRoot); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	for _, root := range []string{linkRoot, realEval} {
+		got, err := resolveRepoPath(root, "sub/file.go")
+		if err != nil || got != filepath.Join(realEval, "sub", "file.go") {
+			t.Errorf("root %q: got %q, %v", root, got, err)
+		}
+		if _, err := resolveRepoPath(root, "../x"); err == nil {
+			t.Errorf("root %q: ../x should fail", root)
+		}
 	}
 }
 
