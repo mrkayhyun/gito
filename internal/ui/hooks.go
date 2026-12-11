@@ -182,11 +182,14 @@ func (m hooksModel) activate() (hooksModel, tea.Cmd) {
 }
 
 // refuse reports why a hook cannot run: as a result screen for `gito run`,
-// as a notice line in the list otherwise.
+// as a notice line in the list otherwise. The prepared plan is dropped and the
+// model leaves the confirmation pane, so a second "y" cannot run the hook.
 func (m hooksModel) refuse(msg string) hooksModel {
+	m.plan = hooks.Plan{}
 	if m.direct {
 		return m.fail(msg)
 	}
+	m.pane = hooksPaneList
 	m.notice, m.noticeErr = msg, true
 	return m
 }
