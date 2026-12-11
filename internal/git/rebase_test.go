@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -174,9 +175,23 @@ func revParse(t *testing.T, ref string) (string, error) {
 	return strings.TrimSpace(string(out)), err
 }
 
+// skipRebaseOnWindows skips tests that run a real interactive rebase.
+// RunInteractiveRebase sets GIT_SEQUENCE_EDITOR to the POSIX command
+// `cp '<todo path>'`, which git runs through its bundled sh. Whether that
+// handles native Windows temp paths (C:\Users\...) is not verified, so these
+// tests are skipped on Windows until it is. The todo generation tests above
+// are pure string logic and still run there.
+func skipRebaseOnWindows(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("real interactive rebase relies on a POSIX sh `cp` sequence editor; not verified on Windows")
+	}
+}
+
 // ── RebasePlan + RunInteractiveRebase integration tests ─────────────────────────
 
 func TestRebaseSquash(t *testing.T) {
+	skipRebaseOnWindows(t)
 	cleanup := setupRepo(t)
 	defer cleanup()
 
@@ -219,6 +234,7 @@ func TestRebaseSquash(t *testing.T) {
 }
 
 func TestRebaseDrop(t *testing.T) {
+	skipRebaseOnWindows(t)
 	cleanup := setupRepo(t)
 	defer cleanup()
 
@@ -251,6 +267,7 @@ func TestRebaseDrop(t *testing.T) {
 }
 
 func TestRebaseReorder(t *testing.T) {
+	skipRebaseOnWindows(t)
 	cleanup := setupRepo(t)
 	defer cleanup()
 
@@ -280,6 +297,7 @@ func TestRebaseReorder(t *testing.T) {
 }
 
 func TestRebaseReword(t *testing.T) {
+	skipRebaseOnWindows(t)
 	cleanup := setupRepo(t)
 	defer cleanup()
 
@@ -308,6 +326,7 @@ func TestRebaseReword(t *testing.T) {
 }
 
 func TestRebaseBackupRef(t *testing.T) {
+	skipRebaseOnWindows(t)
 	cleanup := setupRepo(t)
 	defer cleanup()
 
@@ -344,6 +363,7 @@ func TestRebaseBackupRef(t *testing.T) {
 }
 
 func TestRebaseUntrackedFileAllowed(t *testing.T) {
+	skipRebaseOnWindows(t)
 	cleanup := setupRepo(t)
 	defer cleanup()
 
@@ -374,6 +394,7 @@ func TestRebaseUntrackedFileAllowed(t *testing.T) {
 }
 
 func TestRebaseConflictAutoAbort(t *testing.T) {
+	skipRebaseOnWindows(t)
 	cleanup := setupRepo(t)
 	defer cleanup()
 
@@ -493,6 +514,7 @@ func rebaseInProgress(t *testing.T) bool {
 }
 
 func TestRebasePlanUpstreamScope(t *testing.T) {
+	skipRebaseOnWindows(t)
 	cleanup := setupRepo(t)
 	defer cleanup()
 

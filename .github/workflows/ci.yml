@@ -91,6 +91,33 @@ jobs:
         with:
           args: '-exclude=G204 ./...'
 
+  # GoReleaser ships windows binaries, so build and test there too. -race is left
+  # out: it needs cgo and a C toolchain, which the Linux job already covers. Tests
+  # that cannot run on Windows call t.Skip with a stated reason.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.24'
+          cache: true
+
+      - name: Configure git (for tests)
+        run: |
+          git config --global user.email "ci@example.com"
+          git config --global user.name "CI"
+          git config --global init.defaultBranch main
+
+      - name: Build
+        run: go build ./...
+
+      - name: Test
+        run: go test ./...
+
   # `go install github.com/mrkayhyun/gito@latest` is the headline install command in
   # the README, and it silently broke once already: go.mod declared the module as
   # bare `gito`, so the install failed with a path mismatch and pkg.go.dev could not
