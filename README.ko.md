@@ -230,6 +230,8 @@ go test ./...      # 테스트 (git 계층은 임시 저장소로 검증)
 
 이슈와 풀 리퀘스트를 환영합니다. 자세한 내용은 [CONTRIBUTING.md](CONTRIBUTING.md)를 참고하세요.
 
+앞으로의 계획과 우선순위는 [로드맵](docs/ROADMAP.md)에서 확인할 수 있습니다.
+
 보안 문제는 공개 이슈 대신 비공개로 제보해 주세요. [SECURITY.md](SECURITY.md)에 절차가 있습니다.
 
 ## 라이선스
