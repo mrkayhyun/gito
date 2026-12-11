@@ -88,6 +88,8 @@ gito worktree  Manage git worktrees (list / add / remove)
 | `undo` | Safely undo the last git operation (soft/hard) | `s` soft, `h` hard, `y` confirm |
 | `worktree` | List / add (existing or new branch) / remove worktrees | `a` add, `n` new branch, `D` delete |
 
+Per-command key binding tables are in [docs/commands.md](docs/commands.md).
+
 `gito undo` refuses to reset immediately after a branch switch, since resetting
 to the previous HEAD would move the current branch to the other branch's commit.
 Use `git switch -` to switch back, or `gito reflog` to choose a recovery point.

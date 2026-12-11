@@ -81,6 +81,8 @@ main.go                 // 서브커맨드 라우팅 + help
 | `blame` | 파일 선택 후 라인별 blame, `gito blame <파일>`로 바로 열기 | `enter` blame 보기 |
 | `undo` | 이전 HEAD로 되돌리기(soft/hard), 브랜치 전환 직후에는 차단 | `s` soft, `h` hard, `y` 확인 |
 
+명령별 키 바인딩 표는 [docs/commands.md](docs/commands.md)(영어)에 있습니다.
+
 `gito undo`는 브랜치 전환 직후의 reset을 차단합니다. 이때 이전 HEAD로 reset하면
 현재 브랜치가 다른 브랜치의 커밋으로 이동하기 때문입니다. 이전 브랜치로 돌아가려면
 `git switch -`를 사용하고, 복구 지점을 직접 고르려면 `gito reflog`를 사용하세요.
