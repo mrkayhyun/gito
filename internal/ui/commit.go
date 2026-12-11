@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/mrkayhyun/gito/internal/ai"
+	"github.com/mrkayhyun/gito/internal/commitlint"
 	"github.com/mrkayhyun/gito/internal/config"
 	"github.com/mrkayhyun/gito/internal/git"
 	"github.com/mrkayhyun/gito/internal/i18n"
@@ -63,6 +64,25 @@ type commitModel struct {
 	aiAvailable bool
 	aiLoading   bool
 	aiErr       error
+	lint        bool // config commit_lint: warn about non Conventional Commits messages
+}
+
+// commitLintWarnings returns localized warnings for msg, or nil when the check
+// is disabled or the message conforms. It never blocks the commit.
+func commitLintWarnings(enabled bool, msg string, validTypes []string) []string {
+	if !enabled {
+		return nil
+	}
+	var out []string
+	for _, is := range commitlint.Check(msg, validTypes) {
+		key := "commitlint." + is.Code
+		if is.Code == commitlint.CodeUnknownType {
+			out = append(out, i18n.Tf(key, is.Detail))
+		} else {
+			out = append(out, i18n.T(key))
+		}
+	}
+	return out
 }
 
 func newCommitModel() commitModel {
@@ -90,6 +110,7 @@ func newCommitModel() commitModel {
 		step:        stepType,
 		typeKeys:    keys,
 		typeLabels:  labels,
+		lint:        cfg.CommitLint,
 		scope:       scope,
 		subject:     subject,
 		body:        body,
@@ -395,6 +416,9 @@ func (m commitModel) View() string {
 	case stepConfirm:
 		sb.WriteString(style.Label.Render(i18n.T("commit.confirm_msg")) + "\n\n")
 		sb.WriteString(style.Border.Render(m.buildMessage()) + "\n\n")
+		for _, w := range commitLintWarnings(m.lint, m.buildMessage(), m.typeKeys) {
+			sb.WriteString(style.Failure.Render(i18n.T("commitlint.warn")+w) + "\n")
+		}
 		sb.WriteString(style.Label.Render(i18n.T("commit.commit_q")))
 		sb.WriteString(style.Selected.Render(" y ") + style.Normal.Render(" "+i18n.T("commit.yes")+"   "))
 		sb.WriteString(style.Selected.Render(" n ") + style.Normal.Render(" "+i18n.T("commit.no")+"   "))

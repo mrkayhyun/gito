@@ -7,6 +7,7 @@
 //	{
 //	  "lang": "en",
 //	  "theme": "auto",
+//	  "commit_lint": false,
 //	  "commit_types": [
 //	    {"key": "feat",  "label": "feat   New feature"},
 //	    {"key": "fix",   "label": "fix    Bug fix"}
@@ -36,6 +37,10 @@ type Config struct {
 	// background), "light" or "dark". GITO_THEME in the environment wins.
 	Theme       string       `json:"theme"`
 	CommitTypes []CommitType `json:"commit_types"`
+	// CommitLint turns on the Conventional Commits check in the commit
+	// wizard. It only warns and never blocks. Default off. Save leaves it
+	// untouched.
+	CommitLint bool `json:"commit_lint,omitempty"`
 	// Keys overrides key bindings per screen (see Keys). Save leaves this
 	// section untouched.
 	Keys Keys `json:"keys,omitempty"`
