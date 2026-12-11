@@ -42,12 +42,18 @@ func resolveRepoPath(root, path string) (string, error) {
 	if clean == "." || clean == ".." || strings.HasPrefix(clean, ".."+string(filepath.Separator)) {
 		return "", fmt.Errorf("path %q escapes the repository", path)
 	}
-	abs := filepath.Join(root, clean)
+	// Evaluate both sides so a root reached through a symlink (macOS /var ->
+	// /private/var) or an 8.3 short name (Windows) compares consistently.
+	realRoot, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return "", fmt.Errorf("resolve repository root: %w", err)
+	}
+	abs := filepath.Join(realRoot, clean)
 	parent, err := filepath.EvalSymlinks(filepath.Dir(abs))
 	if err != nil {
 		return "", fmt.Errorf("resolve %q: %w", path, err)
 	}
-	rel, err := filepath.Rel(root, parent)
+	rel, err := filepath.Rel(realRoot, parent)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return "", fmt.Errorf("path %q escapes the repository", path)
 	}
