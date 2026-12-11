@@ -114,6 +114,8 @@ If you only speak one of the four locales, add English text for the rest and
 say so in the PR. A native speaker can follow up, and that is much better than
 a missing key.
 
+To add a whole new language, see the [translation guide](docs/translation-guide.md).
+
 ### Working with git arguments
 
 This is the one area where a careless change has security consequences, so it
