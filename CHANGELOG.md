@@ -14,6 +14,7 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 
 ### Added
 
+- `gito conflict`: read-only screen listing conflicted files and their hunks during a merge, rebase or cherry-pick, with side labels that match the operation.
 - AI provider abstraction: `internal/ai.Provider` interface and `GITO_AI_PROVIDER=openai` for OpenAI-compatible endpoints such as Ollama. OrcaRouter stays the default.
 - `gito config` to change `lang`, `theme` and `commit_types` from a TUI and save them to the config file.
 - Custom key bindings for the launcher menu through a `keys` section in the config file. Conflicting keys are reported as an error.

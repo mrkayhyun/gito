@@ -111,6 +111,8 @@ func dispatch(cmd string, args []string) {
 		ui.RunRebase()
 	case "cherry-pick":
 		ui.RunCherryPick()
+	case "conflict":
+		ui.RunConflict()
 	case "undo":
 		ui.RunUndo()
 	case "worktree":

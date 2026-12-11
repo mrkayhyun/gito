@@ -263,6 +263,19 @@ At the confirmation prompt, `y` runs the undo and any other key returns to the p
 
 In the add form, `tab`/`↓` and `shift+tab`/`↑` switch between path and branch. `enter` on the path moves to the branch, and `enter` on the branch creates the worktree. `esc` cancels. On the result screen, any key exits.
 
+## conflict
+
+`gito conflict` shows the conflicted files of an in-progress merge, rebase or cherry-pick, and the hunks of each file. This screen is read-only for now: resolving, continuing and aborting are done with git. See [the design](design/conflict-helper.md).
+
+Each side of a hunk is labelled by what it means for the current operation. In a rebase, "Base side" is the branch you rebase onto and "My commit" is the commit being replayed. Binary files, files without readable markers and delete/modify conflicts are marked `!` and need manual resolution.
+
+| Key | Action |
+|-----|--------|
+| `↑`/`k`, `↓`/`j` | Move between files (or hunks when the hunk pane is focused) |
+| `tab` | Switch between the file and hunk panes |
+| `n` / `p` | Next / previous hunk |
+| `q`, `esc` | Quit |
+
 ## config
 
 `gito config` edits `lang`, `theme` and `commit_types` without hand-editing JSON. It works outside a Git repository.
