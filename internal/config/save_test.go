@@ -314,3 +314,45 @@ func TestSave_PreservesHooksAndPolicy(t *testing.T) {
 		t.Errorf("Save rewrote hooks: %+v", again.Hooks)
 	}
 }
+
+func TestSave_PreservesCommitLintKeysAndHooks(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config.json")
+	orig := `{
+  "lang": "en",
+  "commit_lint": true,
+  "keys": {"commit": {"quit": ["x"]}},
+  "hooks": [{"name": "lint", "command": "make"}]
+}`
+	if err := os.WriteFile(p, []byte(orig), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// The config editor's Config does not carry these sections.
+	if err := Save(p, Config{Lang: "ko"}); err != nil {
+		t.Fatal(err)
+	}
+	after, err := Read(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !after.CommitLint {
+		t.Error("commit_lint was dropped by Save")
+	}
+	if len(after.Hooks) != 1 || after.Hooks[0].Name != "lint" {
+		t.Errorf("hooks changed: %+v", after.Hooks)
+	}
+	data, _ := os.ReadFile(p)
+	if !strings.Contains(string(data), `"quit"`) {
+		t.Errorf("keys section lost: %s", data)
+	}
+}
+
+func TestRead_CommitLintDefaultsOff(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(p, []byte(`{"lang":"en"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Read(p)
+	if err != nil || cfg.CommitLint {
+		t.Fatalf("commit_lint should default to off: %+v, %v", cfg, err)
+	}
+}

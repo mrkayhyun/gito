@@ -52,6 +52,10 @@ If a key is bound to two actions on the same screen, or is reserved (`ctrl+c` an
 
 While an AI suggestion is loading, only `ctrl+c` is accepted.
 
+### Conventional Commits check
+
+Set `"commit_lint": true` in `gito.json` (or `~/.config/gito/config.json`) to check the message on the confirm step. gito warns when the header is not `type(scope): description`, the type is not in `commit_types`, the description or scope is malformed, or the body is not separated by a blank line. The warning never blocks the commit. The default is off, and `gito config` keeps the key as it is.
+
 ## log
 
 `gito log [path...]`. With paths, only commits touching those paths are shown.
