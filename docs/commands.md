@@ -118,10 +118,13 @@ See [Stage part of a file](../README.md#stage-part-of-a-file) for what hunk stag
 | `enter`, `p` | Pop the selected stash |
 | `a` | Apply the selected stash and keep it |
 | `d` | Show the stash diff |
+| `s` | Stash selected files or hunks (see below) |
 | `D` | Drop the selected stash (asks `y` to confirm) |
 | `q`, `esc` | Quit |
 
 In the diff view, `q` or `esc` goes back.
+
+Push view (`s`): `space` marks a file, `h` lists its hunks, `enter` stashes the marked files (or the current one). In the hunk list, `space` marks hunks and `enter` stashes them. Unselected changes stay in the working tree. New (untracked) files are not listed.
 
 ## tag
 
