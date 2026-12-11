@@ -80,6 +80,7 @@ main.go                 // 서브커맨드 라우팅 + help
 | `reflog` | reflog 탐색 및 커밋 복구(비파괴적: 새 브랜치 생성) | `b` 이 지점으로 브랜치 생성 |
 | `blame` | 파일 선택 후 라인별 blame, `gito blame <파일>`로 바로 열기 | `enter` blame 보기 |
 | `undo` | 이전 HEAD로 되돌리기(soft/hard), 브랜치 전환 직후에는 차단 | `s` soft, `h` hard, `y` 확인 |
+| `config` | `lang`, `theme`, `commit_types`를 TUI로 바꿔 설정 파일에 저장(저장소 밖에서도 실행 가능) | `←/→` 변경, `enter` 열기, `s` 저장 |
 
 명령별 키 바인딩 표는 [docs/commands.md](docs/commands.md)(영어)에 있습니다.
 
@@ -211,6 +212,9 @@ git 저장소가 아닌 곳에서 명령을 실행하면 친절한 안내 메시
   ]
 }
 ```
+
+설정 파일을 직접 편집하는 대신 `gito config`로 `lang`, `theme`, `commit_types`를 TUI에서 바꿀 수 있습니다.
+위 파일에 저장하며(없으면 `~/.config/gito/config.json`을 만듭니다) 다른 키는 그대로 두고, 변경 내용은 다음 실행부터 적용됩니다.
 
 설정이 없으면 Conventional Commits 기반 기본값(feat/fix/docs/style/refactor/test/chore)을 사용합니다.
 

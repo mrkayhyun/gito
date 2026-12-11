@@ -37,6 +37,7 @@ var MenuItems = []MenuItem{
 	{"cherry-pick", "⊕", "menu.cherrypick"},
 	{"undo", "↩", "menu.undo"},
 	{"worktree", "⊞", "menu.worktree"},
+	{"config", "⚙", "menu.config"},
 }
 
 type menuModel struct {

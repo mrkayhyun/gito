@@ -69,6 +69,7 @@ gito rebase    Safe interactive rebase (reorder / squash / drop / reword)
 gito cherry-pick  Cherry-pick commits from another branch (auto-abort on conflict)
 gito undo      Safely undo the last git operation (soft/hard)
 gito worktree  Manage git worktrees (list / add / remove)
+gito config    Change language, theme and commit types
 ```
 
 | Command | What it does | Key bindings |
@@ -87,6 +88,7 @@ gito worktree  Manage git worktrees (list / add / remove)
 | `cherry-pick` | Visually select commits from another branch and cherry-pick them (auto-abort on conflict) | `space` select, `a` all, `y` run |
 | `undo` | Safely undo the last git operation (soft/hard) | `s` soft, `h` hard, `y` confirm |
 | `worktree` | List / add (existing or new branch) / remove worktrees | `a` add, `n` new branch, `D` delete |
+| `config` | Edit `lang`, `theme` and `commit_types` and save them to the config file (works outside a repo) | `←/→` change, `enter` open, `s` save |
 
 Per-command key binding tables are in [docs/commands.md](docs/commands.md).
 
@@ -219,6 +221,9 @@ Define commit types to match your team's conventions. Config is resolved in this
   ]
 }
 ```
+
+Run `gito config` to change `lang`, `theme` and `commit_types` from a TUI instead of editing the file by hand.
+It saves to the file above (creating `~/.config/gito/config.json` if none exists), keeps other keys, and the changes apply on the next run.
 
 Without config, gito uses Conventional Commits defaults (feat/fix/docs/style/refactor/test/chore).
 The `lang` field (`en` / `ko` / `ja` / `zh`) overrides locale auto-detection; you can also set `GITO_LANG`.
