@@ -102,24 +102,84 @@ func (s *TrustStore) write(tf trustFile) error {
 	return atomicWrite0600(s.path, append(data, '\n'))
 }
 
+const (
+	lockStaleAfter = 10 * time.Second
+	lockTimeout    = 15 * time.Second
+	lockRetryEvery = 5 * time.Millisecond
+)
+
+// lock takes an exclusive advisory lock next to the store by creating
+// <path>.lock with O_EXCL, which is atomic on every supported platform. A lock
+// file older than lockStaleAfter is assumed to belong to a crashed process and
+// is removed. The returned func releases the lock.
+func (s *TrustStore) lock() (func(), error) {
+	if err := os.MkdirAll(filepath.Dir(s.path), 0o750); err != nil {
+		return nil, err
+	}
+	lp := s.path + ".lock"
+	deadline := time.Now().Add(lockTimeout)
+	for {
+		// #nosec G304 -- lp is the trust store path chosen by the caller plus a fixed suffix
+		f, err := os.OpenFile(lp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+		if err == nil {
+			_ = f.Close()
+			return func() { _ = os.Remove(lp) }, nil
+		}
+		if !errors.Is(err, os.ErrExist) && !errors.Is(err, os.ErrPermission) {
+			return nil, err
+		}
+		// Windows reports a pending delete as ErrPermission; treat it as busy.
+		if fi, serr := os.Stat(lp); serr == nil && time.Since(fi.ModTime()) > lockStaleAfter {
+			_ = os.Remove(lp)
+			continue
+		}
+		if time.Now().After(deadline) {
+			return nil, fmt.Errorf("trust store %s: timed out waiting for lock %s", s.path, lp)
+		}
+		time.Sleep(lockRetryEvery)
+	}
+}
+
+// update runs a locked read-modify-write cycle so concurrent gito processes
+// cannot lose each other's changes. fn returns the new entries and whether
+// they need to be written.
+func (s *TrustStore) update(fn func([]TrustEntry) ([]TrustEntry, bool)) error {
+	unlock, err := s.lock()
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	tf, err := s.read()
+	if err != nil {
+		return err
+	}
+	out, changed := fn(tf.Entries)
+	if !changed {
+		return nil
+	}
+	return s.write(trustFile{Entries: out})
+}
+
+func without(entries []TrustEntry, key string) []TrustEntry {
+	out := entries[:0:0]
+	for _, e := range entries {
+		if e.Repo != key {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
 // Trust records hash for repo, replacing any earlier entry for that repo.
 func (s *TrustStore) Trust(repo, hash string) error {
 	key, err := NormalizeRepo(repo)
 	if err != nil {
 		return err
 	}
-	tf, err := s.read()
-	if err != nil {
-		return err
-	}
-	out := tf.Entries[:0:0]
-	for _, e := range tf.Entries {
-		if e.Repo != key {
-			out = append(out, e)
-		}
-	}
-	out = append(out, TrustEntry{Repo: key, SHA256: hash, TrustedAt: time.Now().UTC().Format(time.RFC3339)})
-	return s.write(trustFile{Entries: out})
+	return s.update(func(entries []TrustEntry) ([]TrustEntry, bool) {
+		out := append(without(entries, key), TrustEntry{Repo: key, SHA256: hash, TrustedAt: time.Now().UTC().Format(time.RFC3339)})
+		return out, true
+	})
 }
 
 // Untrust removes the entry for repo. Missing entries are not an error.
@@ -128,20 +188,10 @@ func (s *TrustStore) Untrust(repo string) error {
 	if err != nil {
 		return err
 	}
-	tf, err := s.read()
-	if err != nil {
-		return err
-	}
-	out := tf.Entries[:0:0]
-	for _, e := range tf.Entries {
-		if e.Repo != key {
-			out = append(out, e)
-		}
-	}
-	if len(out) == len(tf.Entries) {
-		return nil
-	}
-	return s.write(trustFile{Entries: out})
+	return s.update(func(entries []TrustEntry) ([]TrustEntry, bool) {
+		out := without(entries, key)
+		return out, len(out) != len(entries)
+	})
 }
 
 // IsTrusted reports whether repo is approved at exactly hash. Any read error
