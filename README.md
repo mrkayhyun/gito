@@ -59,7 +59,7 @@ gito commit    Interactive commit wizard (5-step, config-driven types)
 gito log       Scrollable log viewer  (/ search, enter: detail; optional [path...])
 gito branch    Fuzzy branch switcher / create / rename / delete
 gito status    Interactive stage / unstage / diff / discard
-gito stash     Stash list  (pop / apply / show diff / drop)
+gito stash     Stash list  (pop / apply / show diff / push / drop)
 gito tag       Tag manager (create / delete / push / show diff)
 gito remote    Remote list (fetch / ahead-behind status)
 gito diff      Compare two refs (branch/tag) and view the diff
@@ -78,7 +78,7 @@ gito config    Change language, theme and commit types
 | `log` | Scrollable commit log with detail diff; filter by subject, author or hash (enter searches the full history); `gito log <path>...` limits to commits touching those paths | `↑/↓` move, `/` search, `enter` detail, `g/G` top/bottom |
 | `branch` | Fuzzy-filter switch + create / rename / delete | `enter` switch, `^b` create, `^r` rename, `^d` delete, `^x` force-delete |
 | `status` | Stage / unstage files or individual text hunks, diff / discard | `space` toggle, `a` stage all, `d` diff, `D` discard; in diff: `n/p` select hunk, `space` stage/unstage |
-| `stash` | Manage the stash list | `p` pop, `a` apply, `d` diff, `D` drop |
+| `stash` | Manage the stash list | `p` pop, `a` apply, `d` diff, `s` push, `D` drop |
 | `tag` | Create (lightweight/annotated) / delete / push tags | `c` create, `p` push, `P` delete remote, `D` delete |
 | `remote` | Remote list, fetch, upstream ahead/behind | `f` fetch, `F` fetch all, `r` refresh |
 | `diff` | Pick two refs (branch/tag) and compare | `enter` select (base → target) |
