@@ -27,6 +27,8 @@ type Suggestion struct {
 	Body    string `json:"body"`
 }
 
+var _ Provider = (*OrcaRouterClient)(nil)
+
 // OrcaRouterClient calls OrcaRouter's OpenAI-compatible chat completions API.
 type OrcaRouterClient struct {
 	APIKey     string
@@ -100,16 +102,11 @@ func (c *OrcaRouterClient) GenerateCommitSuggestion(ctx context.Context, diff st
 		diff = diff[:maxDiffBytes] + "\n\n[diff truncated by gito]"
 	}
 
-	prompt := `Analyze the staged git diff and propose one Conventional Commit message.
-Return ONLY a JSON object with exactly these string fields:
-{"type":"feat|fix|docs|style|refactor|test|chore","scope":"optional short scope","subject":"imperative subject, max 50 chars","body":"optional concise body"}
-Do not use markdown fences. Do not include commentary. Base the answer only on the diff.`
-
 	payload := chatRequest{
 		Model: c.Model,
 		Messages: []chatMessage{
 			{Role: "system", Content: "You write precise Conventional Commit messages for software changes."},
-			{Role: "user", Content: prompt + "\n\nSTAGED DIFF:\n" + diff},
+			{Role: "user", Content: commitPrompt + "\n\nSTAGED DIFF:\n" + diff},
 		},
 		Temperature: 0.2,
 		MaxTokens:   300,

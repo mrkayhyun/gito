@@ -36,6 +36,9 @@ type Config struct {
 	// background), "light" or "dark". GITO_THEME in the environment wins.
 	Theme       string       `json:"theme"`
 	CommitTypes []CommitType `json:"commit_types"`
+	// Keys overrides key bindings per screen (see Keys). Save leaves this
+	// section untouched.
+	Keys Keys `json:"keys,omitempty"`
 }
 
 // defaultCommitTypes builds the Conventional Commits default types with

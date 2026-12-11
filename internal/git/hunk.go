@@ -36,12 +36,21 @@ func GetFilePatch(path string, staged bool) (FilePatch, error) {
 }
 
 func getFilePatchAt(root, path string, staged bool) (FilePatch, error) {
+	return getFilePatchRev(root, path, staged, false)
+}
+
+// getFilePatchRev is getFilePatchAt, or when againstHead is set the diff of the
+// working tree against HEAD (index changes included).
+func getFilePatchRev(root, path string, staged, againstHead bool) (FilePatch, error) {
 	args := []string{"--literal-pathspecs", "diff", "--no-ext-diff", "--no-textconv", "--no-color",
 		"--no-renames", "--src-prefix=a/", "--dst-prefix=b/", "--line-prefix=",
 		"--unified=3", "--inter-hunk-context=0", "--diff-algorithm=myers", "--no-indent-heuristic",
 		"--output-indicator-new=+", "--output-indicator-old=-", "--output-indicator-context= "}
 	if staged {
 		args = append(args, "--cached")
+	}
+	if againstHead {
+		args = append(args, "HEAD")
 	}
 	args = append(args, "--", path)
 	cmd := exec.Command("git", args...)

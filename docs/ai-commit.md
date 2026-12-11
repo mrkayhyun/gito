@@ -17,6 +17,19 @@ export GITO_AI_MODEL="orcarouter/auto"
 export ORCAROUTER_BASE_URL="https://api.orcarouter.ai/v1"
 ```
 
+## Other providers
+
+OrcaRouter is the default. To use any OpenAI-compatible endpoint (OpenAI, Ollama, LM Studio), set:
+
+```bash
+export GITO_AI_PROVIDER="openai"
+export GITO_AI_BASE_URL="http://localhost:11434/v1"
+export GITO_AI_MODEL="llama3"
+export GITO_AI_API_KEY="..."   # optional for local servers
+```
+
+New providers implement the `ai.Provider` interface in `internal/ai`.
+
 ## Usage
 
 Stage the exact changes you want the model to inspect, then run:
