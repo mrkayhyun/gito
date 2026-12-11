@@ -2,6 +2,7 @@ package hooks
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -11,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/mrkayhyun/gito/internal/config"
 )
 
 // TestHelperProcess is re-executed by the tests below; it is not a real test.
@@ -44,6 +47,15 @@ func TestHelperProcess(t *testing.T) {
 		fmt.Print(wd)
 	case "exit":
 		os.Exit(7)
+	case "nap":
+		time.Sleep(5 * time.Second)
+	case "background":
+		// leave a grandchild holding stdout open, then exit 0
+		c := exec.Command(os.Args[0], "-test.run=TestHelperProcess")
+		c.Env = append(os.Environ(), "GITO_HELPER_MODE=nap")
+		c.Stdout = os.Stdout
+		_ = c.Start()
+		fmt.Println("done")
 	case "spawn":
 		// start a grandchild that records its pid, then wait
 		c := exec.Command(os.Args[0], "-test.run=TestHelperProcess")
@@ -69,7 +81,7 @@ func helperSpec(t *testing.T, mode string, extra ...string) Spec {
 func TestRunArgsVerbatim(t *testing.T) {
 	want := []string{"$(touch x)", ";", "&&", "a b", "`id`"}
 	spec := helperSpec(t, "args", want...)
-	res, err := Run(context.Background(), spec, Options{})
+	res, err := run(context.Background(), spec, Options{})
 	if err != nil || res.ExitCode != 0 {
 		t.Fatalf("err=%v res=%+v out=%s", err, res, res.Output)
 	}
@@ -85,7 +97,7 @@ func TestRunArgsVerbatim(t *testing.T) {
 
 func TestRunParentEnvNotInherited(t *testing.T) {
 	t.Setenv("GITO_TEST_SECRET", "hunter2")
-	res, err := Run(context.Background(), helperSpec(t, "env"), Options{})
+	res, err := run(context.Background(), helperSpec(t, "env"), Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +108,7 @@ func TestRunParentEnvNotInherited(t *testing.T) {
 
 func TestRunTimeout(t *testing.T) {
 	start := time.Now()
-	res, err := Run(context.Background(), helperSpec(t, "sleep"), Options{Timeout: 300 * time.Millisecond})
+	res, err := run(context.Background(), helperSpec(t, "sleep"), Options{Timeout: 300 * time.Millisecond})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +123,7 @@ func TestRunTimeout(t *testing.T) {
 func TestRunCanceled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	time.AfterFunc(300*time.Millisecond, cancel)
-	res, err := Run(ctx, helperSpec(t, "sleep"), Options{})
+	res, err := run(ctx, helperSpec(t, "sleep"), Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +133,7 @@ func TestRunCanceled(t *testing.T) {
 }
 
 func TestRunOutputCap(t *testing.T) {
-	res, err := Run(context.Background(), helperSpec(t, "flood"), Options{MaxOutput: 1024, Timeout: 30 * time.Second})
+	res, err := run(context.Background(), helperSpec(t, "flood"), Options{MaxOutput: 1024, Timeout: 30 * time.Second})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,7 +147,7 @@ func TestRunOutputCap(t *testing.T) {
 
 func TestRunCwd(t *testing.T) {
 	spec := helperSpec(t, "cwd")
-	res, err := Run(context.Background(), spec, Options{})
+	res, err := run(context.Background(), spec, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +159,7 @@ func TestRunCwd(t *testing.T) {
 }
 
 func TestRunExitCode(t *testing.T) {
-	res, err := Run(context.Background(), helperSpec(t, "exit"), Options{})
+	res, err := run(context.Background(), helperSpec(t, "exit"), Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,7 +169,7 @@ func TestRunExitCode(t *testing.T) {
 }
 
 func TestRunStartFailure(t *testing.T) {
-	_, err := Run(context.Background(), Spec{Path: filepath.Join(t.TempDir(), "nope")}, Options{})
+	_, err := run(context.Background(), Spec{Path: filepath.Join(t.TempDir(), "nope")}, Options{})
 	if err == nil {
 		t.Error("want start error")
 	}
@@ -169,7 +181,7 @@ func TestRunBusy(t *testing.T) {
 	go func() {
 		defer close(done)
 		for {
-			if _, err := Run(context.Background(), spec, Options{Timeout: 1500 * time.Millisecond}); err != ErrBusy {
+			if _, err := run(context.Background(), spec, Options{Timeout: 1500 * time.Millisecond}); err != ErrBusy {
 				return
 			}
 			time.Sleep(5 * time.Millisecond)
@@ -177,7 +189,7 @@ func TestRunBusy(t *testing.T) {
 	}()
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
-		_, err := Run(context.Background(), helperSpec(t, "exit"), Options{})
+		_, err := run(context.Background(), helperSpec(t, "exit"), Options{})
 		if err == ErrBusy {
 			<-done
 			return
@@ -192,7 +204,7 @@ func TestRunKillsProcessGroup(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("process group pid probing is POSIX-only; Windows uses taskkill /T best effort")
 	}
-	res, err := Run(context.Background(), helperSpec(t, "spawn"), Options{Timeout: 700 * time.Millisecond})
+	res, err := run(context.Background(), helperSpec(t, "spawn"), Options{Timeout: 700 * time.Millisecond})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,4 +220,38 @@ func TestRunKillsProcessGroup(t *testing.T) {
 		time.Sleep(100 * time.Millisecond)
 	}
 	t.Error("grandchild survived")
+}
+
+func TestRunBackgroundedProcessIsSuccess(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("relies on a grandchild inheriting the output pipe; POSIX only")
+	}
+	res, err := run(context.Background(), helperSpec(t, "background"), Options{Timeout: 30 * time.Second})
+	if err != nil {
+		t.Fatalf("ErrWaitDelay leaked as error: %v", err)
+	}
+	if res.ExitCode != 0 || !strings.Contains(string(res.Output), "done") {
+		t.Errorf("res=%+v out=%q", res, res.Output)
+	}
+}
+
+func TestRunEnforcesApproval(t *testing.T) {
+	spec := helperSpec(t, "exit")
+	// Disabled hook never runs.
+	_, err := Run(context.Background(), LoadedHook{Hook: config.Hook{Name: "x", Command: "x"}, Source: config.SourceUser, Disabled: true, Reason: "trust required"}, spec, Options{})
+	if !errors.Is(err, ErrNotRunnable) {
+		t.Fatalf("want ErrNotRunnable, got %v", err)
+	}
+	// Untrusted repo hook never runs.
+	e := setup(t, "", repoHooks)
+	h, _ := find(LoadHooks(e.repo, e.user, e.trust), "build", config.SourceRepo)
+	if _, err := Run(context.Background(), h, spec, Options{}); !errors.Is(err, ErrNotRunnable) {
+		t.Fatalf("want ErrNotRunnable, got %v", err)
+	}
+	// Valid user hook runs.
+	ok := LoadedHook{Hook: config.Hook{Name: "x", Command: "x"}, Source: config.SourceUser, Trusted: true}
+	res, err := Run(context.Background(), ok, spec, Options{})
+	if err != nil || res.ExitCode != 7 {
+		t.Fatalf("err=%v res=%+v", err, res)
+	}
 }

@@ -78,10 +78,20 @@ func (c *cappedBuffer) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// Run executes spec with stdout and stderr merged into a capped buffer. A
+// Run checks that h may run (EnsureRunnable) right before executing spec, so
+// the approval gate does not depend on the caller. spec must have been built
+// from h. It returns ErrNotRunnable (wrapped) when the check fails.
+func Run(ctx context.Context, h LoadedHook, spec Spec, opts Options) (Result, error) {
+	if err := EnsureRunnable(h); err != nil {
+		return Result{}, err
+	}
+	return run(ctx, spec, opts)
+}
+
+// run executes spec with stdout and stderr merged into a capped buffer. A
 // non-zero exit code is reported in Result, not as an error. Timeout and
 // cancellation kill the whole process tree.
-func Run(ctx context.Context, spec Spec, opts Options) (Result, error) {
+func run(ctx context.Context, spec Spec, opts Options) (Result, error) {
 	if !running.TryLock() {
 		return Result{}, ErrBusy
 	}
@@ -136,6 +146,11 @@ func Run(ctx context.Context, spec Spec, opts Options) (Result, error) {
 	}
 
 	var ee *exec.ExitError
+	// A hook that backgrounds a process can leave the output pipe open past
+	// WaitDelay; that is not a failure when the hook itself exited 0.
+	if errors.Is(err, exec.ErrWaitDelay) && res.ExitCode == 0 {
+		err = nil
+	}
 	if err != nil && !errors.As(err, &ee) && !res.TimedOut && !res.Canceled {
 		return res, err
 	}
