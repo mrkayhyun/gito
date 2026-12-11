@@ -78,9 +78,9 @@ func newConflictTestModel() conflictModel {
 	return newConflictModel(sampleConflictState(), (&conflictCalls{}).ops())
 }
 
-// press feeds keys one by one and runs any returned command to completion,
+// pressConflict feeds keys one by one and runs any returned command to completion,
 // feeding its result message back, like the Bubble Tea runtime would.
-func press(t *testing.T, m conflictModel, keys ...string) conflictModel {
+func pressConflict(t *testing.T, m conflictModel, keys ...string) conflictModel {
 	t.Helper()
 	for _, k := range keys {
 		updated, cmd := m.Update(keyMsg(k))
@@ -100,26 +100,26 @@ func TestConflictChooseAndWrite(t *testing.T) {
 	calls := &conflictCalls{state: git.ConflictState{Op: git.OpRebase, Files: sampleConflictState().Files[1:]}}
 	m := newConflictModel(sampleConflictState(), calls.ops())
 
-	m = press(t, m, "w")
+	m = pressConflict(t, m, "w")
 	if m.errMsg == "" || len(calls.log) != 0 {
 		t.Fatalf("write with unresolved hunks must be refused: err=%q calls=%v", m.errMsg, calls.log)
 	}
-	m = press(t, m, "o")
+	m = pressConflict(t, m, "o")
 	if m.hunk != 1 || m.files[0].hunks[0].Choice != git.Ours {
 		t.Fatalf("o should choose ours and advance: hunk=%d", m.hunk)
 	}
-	m = press(t, m, "b")
+	m = pressConflict(t, m, "b")
 	if m.files[0].hunks[1].Choice != git.Both {
 		t.Fatal("b should choose both")
 	}
 	if !strings.Contains(m.View(), "2/2") {
 		t.Errorf("file row should show 2/2 resolved:\n%s", m.View())
 	}
-	m = press(t, m, "u")
+	m = pressConflict(t, m, "u")
 	if m.files[0].hunks[1].Choice != git.Unresolved {
 		t.Fatal("u should clear the choice")
 	}
-	m = press(t, m, "t", "p", "t", "w")
+	m = pressConflict(t, m, "t", "p", "t", "w")
 	if got := strings.Join(calls.log, ","); got != "backup,hunks:a.go" {
 		t.Fatalf("calls = %s", got)
 	}
@@ -137,7 +137,7 @@ func TestConflictChooseAndWrite(t *testing.T) {
 func TestConflictWriteErrorShown(t *testing.T) {
 	calls := &conflictCalls{failOn: "hunks:a.go"}
 	m := newConflictModel(sampleConflictState(), calls.ops())
-	m = press(t, m, "o", "o", "w")
+	m = pressConflict(t, m, "o", "o", "w")
 	if !strings.Contains(m.errMsg, "failed") || m.busy {
 		t.Errorf("error should be shown and busy cleared: %q busy=%v", m.errMsg, m.busy)
 	}
@@ -146,7 +146,7 @@ func TestConflictWriteErrorShown(t *testing.T) {
 func TestConflictBackupFailureStopsAction(t *testing.T) {
 	calls := &conflictCalls{failOn: "backup"}
 	m := newConflictModel(sampleConflictState(), calls.ops())
-	m = press(t, m, "o", "o", "w")
+	m = pressConflict(t, m, "o", "o", "w")
 	if got := strings.Join(calls.log, ","); got != "backup" {
 		t.Errorf("nothing may be written when the backup fails: %s", got)
 	}
@@ -158,18 +158,18 @@ func TestConflictBackupFailureStopsAction(t *testing.T) {
 func TestConflictFileSideNeedsConfirmation(t *testing.T) {
 	calls := &conflictCalls{state: git.ConflictState{Op: git.OpRebase}}
 	m := newConflictModel(sampleConflictState(), calls.ops())
-	m = press(t, m, "T")
+	m = pressConflict(t, m, "T")
 	if m.confirm != conflictConfirmTheirs || len(calls.log) != 0 {
 		t.Fatalf("T must only ask: confirm=%v calls=%v", m.confirm, calls.log)
 	}
 	if !strings.Contains(m.View(), "a.go") {
 		t.Error("prompt should name the file")
 	}
-	m = press(t, m, "n")
+	m = pressConflict(t, m, "n")
 	if m.confirm != conflictConfirmNone || len(calls.log) != 0 {
 		t.Fatalf("other key must cancel: %v", calls.log)
 	}
-	m = press(t, m, "O", "y")
+	m = pressConflict(t, m, "O", "y")
 	if got := strings.Join(calls.log, ","); got != "backup,side:a.go:1" {
 		t.Errorf("calls = %s", got)
 	}
@@ -178,17 +178,17 @@ func TestConflictFileSideNeedsConfirmation(t *testing.T) {
 func TestConflictDeleteModify(t *testing.T) {
 	calls := &conflictCalls{state: git.ConflictState{Op: git.OpRebase}}
 	m := newConflictModel(sampleConflictState(), calls.ops())
-	m = press(t, m, "j", "j", "K")
+	m = pressConflict(t, m, "j", "j", "K")
 	if got := strings.Join(calls.log, ","); got != "backup,deleted:gone.txt:true" {
 		t.Fatalf("keep: %s", got)
 	}
 	m = newConflictModel(sampleConflictState(), calls.ops())
 	calls.log = nil
-	m = press(t, m, "j", "j", "x")
+	m = pressConflict(t, m, "j", "j", "x")
 	if m.confirm != conflictConfirmDelete || len(calls.log) != 0 {
 		t.Fatalf("x must ask first: %v", calls.log)
 	}
-	m = press(t, m, "y")
+	m = pressConflict(t, m, "y")
 	if got := strings.Join(calls.log, ","); got != "backup,deleted:gone.txt:false" {
 		t.Errorf("delete: %s", got)
 	}
@@ -196,10 +196,10 @@ func TestConflictDeleteModify(t *testing.T) {
 
 func TestConflictActionNotApplicable(t *testing.T) {
 	m := newConflictTestModel()
-	m = press(t, m, "j") // binary file
+	m = pressConflict(t, m, "j") // binary file
 	for _, k := range []string{"o", "w", "x", "K"} {
 		m.errMsg = ""
-		m = press(t, m, k)
+		m = pressConflict(t, m, k)
 		if m.errMsg == "" {
 			t.Errorf("%s on a binary file should report not applicable", k)
 		}
@@ -208,7 +208,7 @@ func TestConflictActionNotApplicable(t *testing.T) {
 		t.Error("no confirmation expected")
 	}
 	// O/T are allowed on a binary both-modified file.
-	m = press(t, m, "O")
+	m = pressConflict(t, m, "O")
 	if m.confirm != conflictConfirmOurs {
 		t.Error("O should be allowed on a binary file")
 	}
@@ -217,7 +217,7 @@ func TestConflictActionNotApplicable(t *testing.T) {
 func TestConflictContinue(t *testing.T) {
 	calls := &conflictCalls{}
 	m := newConflictModel(sampleConflictState(), calls.ops())
-	m = press(t, m, "c")
+	m = pressConflict(t, m, "c")
 	if m.confirm != conflictConfirmNone || m.errMsg == "" {
 		t.Fatal("continue must be refused while files remain")
 	}
@@ -225,11 +225,11 @@ func TestConflictContinue(t *testing.T) {
 	// Rebase stops again on the next commit.
 	calls.state = git.ConflictState{Op: git.OpRebase, Files: sampleConflictState().Files[:1]}
 	m = newConflictModel(git.ConflictState{Op: git.OpRebase}, calls.ops())
-	m = press(t, m, "c")
+	m = pressConflict(t, m, "c")
 	if m.confirm != conflictConfirmContinue || len(calls.log) != 0 {
 		t.Fatalf("c must ask first: %v", calls.log)
 	}
-	m = press(t, m, "y")
+	m = pressConflict(t, m, "y")
 	if len(m.files) != 1 || m.finished != "" || strings.Join(calls.log, ",") != "continue" {
 		t.Errorf("rebase should show the next conflict: files=%d finished=%q calls=%v", len(m.files), m.finished, calls.log)
 	}
@@ -251,7 +251,7 @@ func TestConflictContinue(t *testing.T) {
 func TestConflictContinueErrorKeepsScreen(t *testing.T) {
 	calls := &conflictCalls{failOn: "continue"}
 	m := newConflictModel(git.ConflictState{Op: git.OpMerge}, calls.ops())
-	m = press(t, m, "c", "y")
+	m = pressConflict(t, m, "c", "y")
 	if m.finished != "" || !strings.Contains(m.errMsg, "continue failed") {
 		t.Errorf("error expected: finished=%q err=%q", m.finished, m.errMsg)
 	}
@@ -260,15 +260,15 @@ func TestConflictContinueErrorKeepsScreen(t *testing.T) {
 func TestConflictAbort(t *testing.T) {
 	calls := &conflictCalls{}
 	m := newConflictModel(sampleConflictState(), calls.ops())
-	m = press(t, m, "A")
+	m = pressConflict(t, m, "A")
 	if m.confirm != conflictConfirmAbort || len(calls.log) != 0 {
 		t.Fatalf("A must ask first: %v", calls.log)
 	}
-	m = press(t, m, "x") // any other key cancels
+	m = pressConflict(t, m, "x") // any other key cancels
 	if m.confirm != conflictConfirmNone || len(calls.log) != 0 {
 		t.Fatalf("cancel failed: %v", calls.log)
 	}
-	m = press(t, m, "A")
+	m = pressConflict(t, m, "A")
 	updated, cmd := m.Update(keyMsg("y"))
 	m = updated.(conflictModel)
 	updated, quit := m.Update(cmd())
@@ -289,8 +289,8 @@ func TestConflictBusyIgnoresKeys(t *testing.T) {
 func TestConflictKeepsChoicesAcrossRefresh(t *testing.T) {
 	calls := &conflictCalls{state: sampleConflictState()}
 	m := newConflictModel(sampleConflictState(), calls.ops())
-	m = press(t, m, "t") // a.go hunk 0 chosen, then another file written
-	m = press(t, m, "j", "j", "K")
+	m = pressConflict(t, m, "t") // a.go hunk 0 chosen, then another file written
+	m = pressConflict(t, m, "j", "j", "K")
 	if m.files[0].hunks[0].Choice != git.Theirs {
 		t.Error("unwritten choice of a.go must survive a refresh")
 	}
