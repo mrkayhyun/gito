@@ -1,6 +1,6 @@
 # gito 로드맵
 
-이 문서는 gito를 앞으로 어떻게 발전시킬지 정리한 계획입니다. 최신 릴리스는 v1.4.0이며, 모든 항목은 이슈와 PR로 논의하고 바꿀 수 있습니다. 항목 크기는 대략적인 작업량입니다: S(하루 이내), M(며칠), L(1주 이상).
+이 문서는 gito를 앞으로 어떻게 발전시킬지 정리한 계획입니다. 최신 릴리스는 v1.5.0이며, 모든 항목은 이슈와 PR로 논의하고 바꿀 수 있습니다. 항목 크기는 대략적인 작업량입니다: S(하루 이내), M(며칠), L(1주 이상).
 
 ## 비전과 원칙
 
@@ -14,15 +14,15 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 
 저장소에서 확인한 내용입니다.
 
-- 서브커맨드 14개: commit, log, branch, status, stash, tag, remote, diff, reflog, blame, rebase, cherry-pick, undo, worktree (`main.go`의 `dispatch`).
+- 서브커맨드 18개: commit, log, branch, status, stash, tag, remote, diff, reflog, blame, rebase, cherry-pick, conflict, undo, worktree, config, hooks, run (`main.go`의 `dispatch`). 이 중 메뉴 항목은 16개이며 hooks와 run은 메뉴에 없습니다(`internal/ui/menu.go`의 `MenuItems`).
 - 다국어 메시지: en, ko, ja, zh (`internal/i18n/messages.go`).
-- AI 커밋 메시지: OrcaRouter 연동 (`internal/ai`, `docs/ai-commit.md`).
-- 설정 파일: `./gito.json` 또는 `~/.config/gito/config.json`에서 `lang`, `theme`, `commit_types`를 읽습니다 (`internal/config`).
-- 릴리스: 태그 기반 GoReleaser, linux/darwin/windows 및 amd64/arm64 빌드, Homebrew tap 배포 (`.goreleaser.yaml`, `.github/workflows/release.yml`). 최신 태그는 v1.4.0입니다.
+- AI 커밋 메시지: OrcaRouter 기본, OpenAI 호환 제공자 선택 가능 (`internal/ai`, `docs/ai-commit.md`).
+- 설정 파일: `./gito.json` 또는 `~/.config/gito/config.json`에서 `lang`, `theme`, `commit_types`, `keys`, `hooks`, `hooks_policy`를 읽습니다 (`internal/config`).
+- 릴리스: 태그 기반 GoReleaser, linux/darwin/windows 및 amd64/arm64 빌드, Homebrew tap 배포 (`.goreleaser.yaml`, `.github/workflows/release.yml`). 최신 태그는 v1.5.0입니다.
 - CI(`.github/workflows/ci.yml`): gofmt, build, vet, `go test -race`(커버리지 요약 포함), gosec, 설치 스모크 테스트, shellcheck. windows-latest 러너는 Go 1.24로 build와 test(-race 제외)만 실행합니다. build-test는 ubuntu-latest와 macos-latest, Go 1.24와 최신 안정 버전의 조합 4개로 실행하고, gofmt, gosec, 커버리지 요약은 ubuntu-latest와 Go 1.24 조합에서만 실행합니다. Dependabot이 주간 단위로 의존성을 갱신합니다.
-- 테스트 커버리지: `internal/git` 약 84%, `internal/ai` 약 78%, `internal/i18n` 약 93%, `internal/config` 100%.
-- `internal/ui` 테스트가 있는 명령: 14개 명령 모두(blame, branch, cherry-pick, commit, diff, log, rebase, reflog, remote, stash, status(hunk 단위 스테이징), tag, undo, worktree)와 메뉴.
-- 변경 내역: `CHANGELOG.md`(Keep a Changelog 형식, v1.4.0까지 소급 작성)와 GitHub 릴리스 노트(GoReleaser 생성)를 함께 씁니다. 릴리스 주기는 4~6주이며 `CONTRIBUTING.md`에 적혀 있습니다.
+- 테스트 커버리지: `internal/git` 약 84%, `internal/ai` 약 80%, `internal/i18n` 약 93%, `internal/config` 약 89%, `internal/hooks` 약 87%.
+- `internal/ui` 테스트가 있는 명령: 서브커맨드 화면 모두(blame, branch, cherry-pick, commit, config, conflict, diff, hooks(run 포함), log, rebase, reflog, remote, stash(push 포함), status(hunk 단위 스테이징), tag, undo, worktree)와 메뉴.
+- 변경 내역: `CHANGELOG.md`(Keep a Changelog 형식, v1.5.0까지 작성)와 GitHub 릴리스 노트(GoReleaser 생성)를 함께 씁니다. 릴리스 주기는 4~6주이며 `CONTRIBUTING.md`에 적혀 있습니다.
 - 아직 없는 것: 릴리스 노트와 `CHANGELOG.md`를 자동으로 맞추는 도구. 지금은 릴리스 PR에서 손으로 옮깁니다.
 
 ## P0. 안정성과 품질
@@ -63,7 +63,7 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 
 ## 마일스톤
 
-최신 릴리스가 v1.4.0이므로 다음 버전은 v1.5부터 시작합니다. 아래 기준은 제안이며 진행하면서 조정합니다.
+v1.5.0이 최신 릴리스이며 다음 버전은 v1.6부터입니다. 아래 기준은 제안이며 진행하면서 조정합니다.
 
 | 버전 | 목표 | 완료 기준 |
 | --- | --- | --- |

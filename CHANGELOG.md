@@ -12,6 +12,8 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-11
+
 ### Changed
 
 - **Behavior change:** `gito rebase` and `gito cherry-pick` no longer abort automatically when a conflict occurs. The operation stays in progress and gito opens the `gito conflict` screen, where you resolve the hunks and continue, or abort. There is no option to restore the old behavior. Failures that are not conflicts are still rolled back.
@@ -19,15 +21,18 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 ### Added
 
 - `gito conflict`: screen listing conflicted files and their hunks during a merge, rebase or cherry-pick, with side labels that match the operation. Resolve hunks with ours, theirs or both, resolve whole files or delete/modify conflicts, then continue or abort after a confirmation. A backup ref is created under `refs/gito/conflict-backup/` before the first change.
-- AI provider abstraction: `internal/ai.Provider` interface and `GITO_AI_PROVIDER=openai` for OpenAI-compatible endpoints such as Ollama. OrcaRouter stays the default.
 - `gito config` to change `lang`, `theme` and `commit_types` from a TUI and save them to the config file.
 - Custom key bindings for the launcher menu through a `keys` section in the config file. Conflicting keys are reported as an error.
-- Trust store and loader for repository hooks (`internal/hooks`): repository hooks are loaded only when `hooks_policy.allow_repo_hooks` is set in the user config and the SHA-256 of the hooks section has a matching trust entry. Trust is managed in `gito hooks`.
-- The hooks trust store is now safe against concurrent gito processes: `Trust` and `Untrust` take a lock file next to `trusted-hooks.json` so updates are not lost.
-- Registered hooks appear below the built-in commands in the launcher menu, and `gito run <name>` completes hook names in bash, zsh and fish (reads configuration only, never runs a hook).
-- `gito hooks` lists custom hooks and manages repository hook trust, and `gito run <name>` runs a hook after a confirmation screen with a result viewer. The trust screen states that approval covers only the hooks section, not the files hooks point to. Texts are available in en, ko, ja and zh.
-- Hooks with `output: "terminal"` run with the terminal handed over to the hook (editors, interactive tools) and return to gito afterwards. They have no timeout and show only the exit code.
+- Custom hooks, which register external commands in the config file:
+  - `gito hooks` lists hooks and manages trust for repository hooks. Repository hooks are loaded only when `hooks_policy.allow_repo_hooks` is set in the user config and the SHA-256 of the hooks section has a matching trust entry. Approval covers only the hooks section, not the files hooks point to. The trust store is safe against concurrent gito processes.
+  - `gito run <name>` runs a hook after a confirmation screen and shows the result in a viewer. Hooks run without a shell, with a timeout and an output cap.
+  - Hooks with `output: "terminal"` run with the terminal handed over to the hook (editors, interactive tools) and return to gito afterwards. They have no timeout and show only the exit code.
+  - Registered hooks appear below the built-in commands in the launcher menu, and `gito run <name>` completes hook names in bash, zsh and fish (reads configuration only, never runs a hook).
+  - Texts are available in en, ko, ja and zh. See [docs/commands.md](docs/commands.md) and [SECURITY.md](SECURITY.md) for the trust model.
+- AI provider abstraction: `internal/ai.Provider` interface and `GITO_AI_PROVIDER=openai` for OpenAI-compatible endpoints such as Ollama. OrcaRouter stays the default.
 - `gito stash` can push selected files or hunks (`s`); unselected changes stay in the working tree.
+- Per-command key binding guide in [docs/commands.md](docs/commands.md).
+- This CHANGELOG and a documented release cadence of 4 to 6 weeks.
 
 ## [1.4.0] - 2026-10-15
 
@@ -98,7 +103,8 @@ The `v0.2.0` tag sits on a side branch of the history that was never merged
 into the `v1.1.x` line. Its `rebase`, `cherry-pick`, `undo` and `worktree`
 commands first shipped in 1.2.0.
 
-[Unreleased]: https://github.com/mrkayhyun/gito/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/mrkayhyun/gito/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/mrkayhyun/gito/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/mrkayhyun/gito/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/mrkayhyun/gito/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/mrkayhyun/gito/compare/v1.2.0...v1.2.1
