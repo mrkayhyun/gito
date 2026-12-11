@@ -126,3 +126,26 @@ func captureStdout(t *testing.T, fn func()) string {
 	os.Stdout = orig
 	return <-done
 }
+
+// TestHookCommandsDispatch pins that `gito hooks` and `gito run <name>` are
+// recognized, have a dispatch case, and that only run takes an argument.
+func TestHookCommandsDispatch(t *testing.T) {
+	cases := dispatchSwitchCases(t)
+	for _, c := range []string{"hooks", "run"} {
+		if !isKnown(c) {
+			t.Errorf("isKnown(%q) = false", c)
+		}
+		if !cases[c] {
+			t.Errorf("dispatch() has no case for %q", c)
+		}
+	}
+	if !argCommands["run"] || argCommands["hooks"] {
+		t.Error("run must accept an argument and hooks must not")
+	}
+	out := captureStdout(t, printHelp)
+	for _, want := range []string{"gito run <name>", "gito hooks"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("help does not mention %q", want)
+		}
+	}
+}

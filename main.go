@@ -64,7 +64,11 @@ func main() {
 
 // argCommands lists the subcommands that accept positional arguments; every
 // other command rejects them rather than silently ignoring them.
-var argCommands = map[string]bool{"log": true, "blame": true}
+var argCommands = map[string]bool{"log": true, "blame": true, "run": true}
+
+// hookCommands are dispatched like launcher commands but are not menu items
+// yet (menu integration is a later step), so isKnown accepts them explicitly.
+var hookCommands = map[string]bool{"hooks": true, "run": true}
 
 // dispatch runs a subcommand by name. All subcommands require a git repository,
 // so it verifies that first and prints a friendly message otherwise.
@@ -119,10 +123,17 @@ func dispatch(cmd string, args []string) {
 		ui.RunWorktree()
 	case "config":
 		ui.RunConfig()
+	case "hooks":
+		ui.RunHooks()
+	case "run":
+		ui.RunHook(args)
 	}
 }
 
 func isKnown(cmd string) bool {
+	if hookCommands[cmd] {
+		return true
+	}
 	for _, item := range ui.MenuItems {
 		if item.Key == cmd {
 			return true
@@ -144,6 +155,8 @@ func printHelp() {
 	sb.WriteString("\nArguments:\n")
 	sb.WriteString("  gito log [path...]           " + i18n.T("help.log_args") + "\n")
 	sb.WriteString("  gito blame [file]            " + i18n.T("help.blame_args") + "\n")
+	sb.WriteString("  gito run <name>              " + i18n.T("help.run") + "\n")
+	sb.WriteString("  gito hooks                   " + i18n.T("help.hooks") + "\n")
 	sb.WriteString("\nOther:\n")
 	sb.WriteString("  gito completion bash|zsh|fish  " + i18n.T("help.completion") + "\n")
 	sb.WriteString("  gito menu       " + i18n.T("help.menu") + "\n")
