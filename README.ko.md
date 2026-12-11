@@ -81,6 +81,8 @@ main.go                 // 서브커맨드 라우팅 + help
 | `blame` | 파일 선택 후 라인별 blame, `gito blame <파일>`로 바로 열기 | `enter` blame 보기 |
 | `undo` | 이전 HEAD로 되돌리기(soft/hard), 브랜치 전환 직후에는 차단 | `s` soft, `h` hard, `y` 확인 |
 | `config` | `lang`, `theme`, `commit_types`를 TUI로 바꿔 설정 파일에 저장(저장소 밖에서도 실행 가능) | `←/→` 변경, `enter` 열기, `s` 저장 |
+| `hooks` | 사용자 정의 훅을 출처와 신뢰 상태와 함께 나열하고, 저장소 훅의 신뢰를 허용/해제 | `enter` 실행, `t` 신뢰, `u` 신뢰 해제 |
+| `run <name>` | 사용자 정의 훅 하나를 확인 화면을 거쳐 실행 | `y`/`enter` 실행, `esc` 취소 |
 
 명령별 키 바인딩 표는 [docs/commands.md](docs/commands.md)(영어)에 있습니다.
 
@@ -220,6 +222,26 @@ git 저장소가 아닌 곳에서 명령을 실행하면 친절한 안내 메시
 
 색상은 터미널 배경(라이트/다크)에 맞춰 자동으로 바뀝니다. 터미널이 배경색을 알려주지 않는 환경(일부 SSH/tmux)에서는
 `"theme": "light"` / `"dark"` 또는 `GITO_THEME=light|dark`로 지정하세요(환경변수가 우선). `NO_COLOR=1`이면 색을 끕니다.
+
+## 사용자 정의 훅
+
+직접 등록한 명령을 gito에서 실행할 수 있습니다. 훅은 런처 메뉴의 내장 명령 아래에 표시되며(번호 단축키 없음), `gito run <name>`으로 바로 실행할 수도 있습니다. 훅은 사용자가 선택할 때만 실행되고, 스스로 실행되지 않습니다.
+
+```json
+{
+  "hooks_policy": {"allow_repo_hooks": false},
+  "hooks": [
+    {"name": "lint", "title": "린트 실행", "command": "make", "args": ["lint"], "timeout_sec": 120},
+    {"name": "pr", "command": "gh", "args": ["pr", "create", "--head", "{branch}", "--fill"], "output": "terminal"}
+  ]
+}
+```
+
+- `command`와 `args`는 셸 문자열이 아니라 인자 배열입니다. 치환 자리표시자는 `{repo}`, `{branch}`, `{head}`입니다.
+- `output`은 `capture`(기본, 출력을 스크롤 뷰어에 표시, 기본 타임아웃 60초와 최대 600초, 출력 1 MiB 제한, `esc`로 취소) 또는 `terminal`(터미널을 훅에 넘김, 타임아웃 없음)입니다.
+- 훅은 최소한의 환경 변수만 받습니다. 비밀 값처럼 보이는 변수는 사용자 훅의 `env_passthrough`에 적은 경우에만 전달됩니다.
+- 실행 전에 확인 화면이 정확한 명령줄을 보여 줍니다.
+- `~/.config/gito/config.json`의 훅은 본인이 쓴 것으로 취급합니다. 저장소 `gito.json`의 훅은 사용자 설정에서 `hooks_policy.allow_repo_hooks`를 `true`로 켜고 `gito hooks`에서 `t`로 저장소를 신뢰하기 전에는 비활성입니다. 신뢰는 `hooks` 섹션에만 적용되므로 훅이 호출하는 스크립트의 변경은 검증하지 않습니다. 자세한 내용은 [SECURITY.md](SECURITY.md)와 [docs/commands.md](docs/commands.md#hooks)(영어)를 보세요.
 
 ## 개발
 
