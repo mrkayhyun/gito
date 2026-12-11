@@ -23,6 +23,14 @@ Run `gito` with no arguments for the launcher menu, or `gito <command>` from ins
 | `enter`, `l`, `→` | Open the selected command |
 | `q`, `esc` | Quit |
 
+These keys can be changed with a `keys` section in the config file (launcher menu only for now). Actions are `quit`, `up`, `down`, `top`, `bottom` and `select`; an overridden action replaces its default keys:
+
+```json
+{"keys": {"menu": {"quit": ["q"], "down": ["j", "down"]}}}
+```
+
+If a key is bound to two actions on the same screen, or is reserved (`ctrl+c` and the digits), gito prints an error that names the keys and actions and does not start the menu.
+
 ## commit
 
 `gito commit` is a 5-step wizard: type, scope, subject, body, confirm. Commit types come from [`gito.json`](../README.md#configuration-optional).

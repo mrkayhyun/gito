@@ -222,6 +222,8 @@ Define commit types to match your team's conventions. Config is resolved in this
 }
 ```
 
+The launcher menu keys can be changed with a `keys` section, for example `"keys": {"menu": {"quit": ["q"]}}`. Conflicting keys are reported as an error. See [docs/commands.md](docs/commands.md#launcher-menu).
+
 Run `gito config` to change `lang`, `theme` and `commit_types` from a TUI instead of editing the file by hand.
 It saves to the file above (creating `~/.config/gito/config.json` if none exists), keeps other keys, and the changes apply on the next run.
 
