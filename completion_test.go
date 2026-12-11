@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -42,6 +43,9 @@ func TestShellSingleQuote(t *testing.T) {
 // Each generated script must at least parse in its shell. Shells that are not
 // installed are skipped (CI has bash; zsh/fish are checked when present).
 func TestCompletionScriptsParse(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell syntax check passes a native Windows path to bash/zsh/fish; not verified on Windows")
+	}
 	for shell, flag := range map[string]string{"bash": "-n", "zsh": "-n", "fish": "--no-execute"} {
 		path, err := exec.LookPath(shell)
 		if err != nil {
