@@ -51,14 +51,94 @@ Make gito easy to find, install, and contribute to.
 - [x] **Custom key bindings (M)**: configurable keys, with conflicts reported as errors.
 - [x] **Conflict resolution helper (L)**: pick ours/theirs during rebase or cherry-pick ([design](design/conflict-helper.md), Korean).
 - [x] **Interactive stash push (M)**: stash selected files or hunks.
-- [ ] **Conventional Commits check (S)**: warn on malformed messages, switchable in config.
+- [x] **Conventional Commits check (S)**: warn on malformed messages, switchable in config.
 - [x] **AI provider abstraction (M)**: an interface in `internal/ai`, with a second provider example.
 
 ## P3. Ecosystem
 
 - [x] **Custom command hooks (L)**: external commands registered in config and shown in the menu, with the security model written first ([design](design/custom-hooks.md), Korean).
-- [ ] **Community translation guide (S)**: how to add a locale and find missing translations.
+- [x] **Community translation guide (S)**: how to add a locale and find missing translations.
 - [ ] **Telemetry-free metrics (S)**: review public metrics (stars, downloads, issue response time) each quarter, with no remote collection.
+
+## P4. Next phase (after v1.6)
+
+Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-next-research.md) (Korean), which hold the problem statements, risks, and dependent files. All items are proposals and depend on the maintainer questions in section 9 of those notes. `[GFI]` marks good first issue candidates.
+
+- **A. Daily workflow**
+  - [ ] **A1. `gito sync` (M)**: fetch, `pull --ff-only`, push with ahead/behind shown; force push only as `--force-with-lease` with typed confirmation.
+  - [ ] **A2. `gito merge` (M)**: `--no-ff`, abort, continue; conflicts go to the conflict helper.
+  - [ ] **A3. Amend and fixup from the log (M)**
+  - [ ] **A4. Rebase screen gaps (M)**: reorder and edit.
+  - [ ] **A5. `gito bisect` (M)**
+  - [ ] **A6. Submodules (S, then M)**: read-only status first.
+  - [ ] **A7. Log search (S)** `[GFI]`: pickaxe, author and date filters, file history.
+  - [ ] **A8. sparse-checkout and worktree extras (S or M)**: low priority.
+- **B. Safety and recovery**
+  - [ ] **B1. Backup refs before destructive actions (M)**
+  - [ ] **B2. Protected branches (S)** `[GFI]`
+  - [ ] **B3. `gito doctor` (S)** `[GFI]`
+  - [ ] **B4. Confirmation audit (S)** `[GFI]`
+- **C. Hosting integration (no dashboard)**
+  - [ ] **C1. Read-only PR/MR status via `gh`/`glab` (M)**: no tokens stored.
+  - [ ] **C2. Open in browser (S)** `[GFI]`
+- **D. Customization**
+  - [ ] **D1. Key bindings on every screen (L)**: split per screen.
+  - [ ] **D2. Themes (S or M)**: `NO_COLOR`, built-in palettes.
+  - [ ] **D3. Menu customization and aliases (S)**
+- **E. Large repositories**
+  - [ ] **E1. Log paging, lazy loading, git timeouts (M)**
+- **F. Accessibility**
+  - [ ] **F1. Non-TTY and `--plain` output (M)**
+- **G. AI**
+  - [ ] **G1. Redact secret-like strings and cap diff size before sending (S or M)**: a safety issue, done first.
+  - [ ] **G2. Local model docs (S)** `[GFI]`: docs only.
+  - [ ] **G3. `gito changelog` or PR description draft (M)**
+- **H. Hooks**
+  - [ ] **H1. `gito hooks trust|untrust` (S or M)**
+  - [ ] **H2. Hook events (L)**: design doc first, after sync and merge land.
+- **I. Distribution and docs**
+  - [ ] **I1. Finish #42 to #46 (M)**: demo GIF, Scoop, AUR, nix, winget.
+  - [ ] **I2. man page and shell completion check (S)** `[GFI]`
+  - [ ] **I3. Docs (S)**: guides for new commands, FAQ, short "gito vs lazygit".
+
+### Known limits to fix
+
+1. Key bindings exist only on the launcher menu: D1 (L, per screen).
+2. stash push does not handle untracked files (S).
+3. 16 menu items but only 10 number shortcuts: two-digit entry, letter shortcuts, or a `/` filter (S or M).
+4. The last commit type cannot be deleted in config: allow it and fall back to defaults (S, `[GFI]`).
+5. `ctrl+c` in the config screen quits without the unsaved prompt (S, `[GFI]`).
+6. No `gito hooks trust` subcommand: H1.
+7. The trust hash covers only the hooks section: decide whether to include `hooks_policy`. Doing so invalidates existing trust once, so discuss with the maintainer (M).
+
+### Priority
+
+1. Limits 4, 5, 2 and G1 (small, visible, G1 is a safety issue).
+2. A1 sync (every comparable tool has it).
+3. B2 and B4 (must ship before or with A1 force push).
+4. H1 and limits 6, 7.
+5. A2 merge.
+6. D1 and limit 3 (largest item, split per screen).
+7. A3, A4.
+8. B1, B3, F1, D2.
+9. C1, C2.
+10. A5, A6, A7, E1, G3.
+11. I1 (needs external accounts, tracked separately).
+
+A7 and I2 are small and are bundled into v1.7 regardless of order.
+
+### Not doing
+
+- An issue/PR dashboard like gh-dash (C1 is read-only status only)
+- Telemetry or usage analytics
+- Dynamic plugin loading (external-command hooks cover it)
+- Replacing git exec with go-git or libgit2
+- A built-in three-way merge editor beyond ours/theirs/hunk
+- A background daemon or auto-fetch
+- Storing hosting tokens
+- AI that runs git commands or commits without confirmation
+- A lazygit-style mouse-driven multi-panel UI
+- A documentation website for now
 
 ## Milestones
 
@@ -67,8 +147,10 @@ v1.5.0 is the latest release; the next version is v1.6. These targets are propos
 | Version | Goal | Done when |
 | --- | --- | --- |
 | v1.5 | Quality foundation | At least half of the P0 UI test expansion, CI coverage report, Windows CI, CHANGELOG |
-| v1.6 | Wider adoption | All of P1 (at least 2 new package channels, good first issue triage, docs), `gito config` |
-| v2.0 | Extensibility | UI tests for all 14 commands, custom key bindings, AI provider abstraction, conflict helper. The major version is bumped only for incompatible config or behavior changes |
+| v1.6 | Wider adoption and known limits | Rest of P1 (at least 2 new package channels, demo refresh), known limits 2, 4, 5, G1 redaction, `gito config` (done), A1 sync |
+| v1.7 | Safety and hooks | B2, B4, H1 and the trust hash decision, A7, I2 |
+| v1.8 | Workflow expansion | A2 merge, A3, A4, B1, B3, C2 |
+| v2.0 | Extensibility and polish | D1 keys on every screen, limit 3 menu, F1 and D2, C1, A5, E1. UI tests for all commands (done). The major version is bumped only for incompatible config or behavior changes (for example the trust hash scope) |
 
 ## How to contribute
 
