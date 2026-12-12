@@ -16,7 +16,7 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 
 저장소에서 확인한 내용입니다.
 
-- 서브커맨드 18개: commit, log, branch, status, stash, tag, remote, diff, reflog, blame, rebase, cherry-pick, conflict, undo, worktree, config, hooks, run (`main.go`의 `dispatch`). 이 중 메뉴 항목은 16개이며 hooks와 run은 메뉴에 없습니다(`internal/ui/menu.go`의 `MenuItems`).
+- 서브커맨드 18개(`dispatch`의 case 수이며 `help`, `version`, `menu`, `completion`은 제외): commit, log, branch, status, stash, tag, remote, diff, reflog, blame, rebase, cherry-pick, conflict, undo, worktree, config, hooks, run (`main.go`의 `dispatch`). 이 중 메뉴 항목은 16개이며 hooks와 run은 메뉴에 없습니다(`internal/ui/menu.go`의 `MenuItems`).
 - 다국어 메시지: en, ko, ja, zh (`internal/i18n/messages.go`).
 - AI 커밋 메시지: OrcaRouter 기본, OpenAI 호환 제공자 선택 가능 (`internal/ai`, `docs/ai-commit.md`).
 - 설정 파일: `./gito.json` 또는 `~/.config/gito/config.json`에서 `lang`, `theme`, `commit_types`, `keys`, `hooks`, `hooks_policy`를 읽습니다 (`internal/config`).
@@ -63,6 +63,103 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 - [x] **커뮤니티 번역 가이드 (S)**: 새 언어 추가 절차와 번역 누락 확인 방법을 문서화합니다. 완료 기준: 가이드대로 새 로케일 PR을 만들 수 있습니다. ([docs/translation-guide.md](translation-guide.md), 이슈 #41)
 - [ ] **텔레메트리 없는 지표 (S)**: 원격 수집 없이 GitHub 스타, 릴리스 다운로드 수, 이슈 응답 시간 같은 공개 지표만 분기마다 확인합니다. 완료 기준: 분기별 결과를 이슈 하나에 기록합니다.
 
+## P4. 다음 단계 (v1.6 이후)
+
+아래 항목은 [조사 문서](design/roadmap-next-research.md)의 제안(ID A1~I3)을 옮긴 것입니다. 문제, 근거, 위험, 의존 파일은 조사 문서에 있습니다. 모두 제안이며 메인테이너 질문(조사 문서 9절)에 대한 답에 따라 바뀝니다. `[GFI]`는 good first issue 후보입니다.
+
+### A. 일상 작업 흐름
+
+- [ ] **A1. `gito sync` (M)**: fetch, `pull --ff-only`, push를 한 화면에서 처리하고 ahead/behind를 보여 줍니다. v1.6에는 강제 push를 넣지 않고, v1.7에서 B2, B4와 함께 `--force-with-lease`와 직접 입력 확인으로만 추가합니다. 완료 기준: 자동 merge 없이 세 동작이 동작하고 테스트가 있습니다.
+- [ ] **A2. `gito merge` (M)**: 브랜치를 골라 merge하고 `--no-ff`, abort, continue를 지원하며 충돌은 기존 충돌 도우미로 넘깁니다. 완료 기준: 충돌 있는 merge를 TUI 안에서 끝낼 수 있습니다.
+- [ ] **A3. 로그에서 amend와 fixup (M)**: 선택한 커밋에 `commit --fixup`을 만들고 HEAD를 reword합니다. 완료 기준: 로그 화면에서 fixup 커밋을 만들고 rebase 화면에서 autosquash할 수 있습니다.
+- [ ] **A4. rebase 화면의 빈틈 (M)**: 순서 변경(K/J)과 reword, drop, squash, fixup은 이미 지원하며, 빠진 것은 `edit`뿐입니다. `edit`를 넣을지 먼저 정하고(A2의 continue 흐름과 겹침), 넣으면 테스트와 함께 추가합니다. 완료 기준: `edit` 지원 여부가 결정되고 필요하면 구현됩니다.
+- [ ] **A5. `gito bisect` (M)**: start, good, bad, skip, reset과 현재 상태 표시. 완료 기준: 안전하게 reset할 수 있습니다.
+- [ ] **A6. 서브모듈 (S 후 M)**: 읽기 전용 상태 목록을 먼저, 이어서 확인을 거친 update와 init. 완료 기준: 상태 목록이 화면에 나옵니다.
+- [ ] **A7. 로그 검색 확장 (S)** `[GFI]`: pickaxe(`-S`, `-G`), 작성자와 날짜 필터, 파일 이력(`gito log -- path`). 완료 기준: 각 필터가 테스트로 고정됩니다.
+- [ ] **A8. sparse-checkout과 worktree 부가 기능 (S 또는 M)**: sparse worktree 생성 옵션. 우선순위 낮음. 완료 기준: 옵션으로 만든 worktree가 sparse 상태입니다.
+
+### B. 안전과 복구
+
+- [ ] **B1. 파괴적 동작 전 백업 ref (M)**: discard, hard reset, `branch -D`, stash drop 전에 `refs/gito/backup/`에 ref를 남기고 `gito undo`에서 보여 줍니다. 완료 기준: 각 동작 뒤 백업에서 복구할 수 있습니다.
+- [ ] **B2. 보호 브랜치 (S)** `[GFI]`: 설정의 `protected_branches`에 있는 브랜치는 삭제와 강제 push를 막습니다. 완료 기준: 막힌 동작이 안내 메시지와 함께 테스트됩니다.
+- [ ] **B3. `gito doctor` (S)** `[GFI]`: git 버전, 저장소 상태, 설정 검증, 훅 신뢰, 터미널 기능을 점검합니다. 완료 기준: 문제마다 한 줄 해결 안내가 나옵니다.
+- [ ] **B4. 확인 절차 점검 (S)** `[GFI]`: 파괴적 동작 전체와 확인 여부를 표로 만들고 빠진 곳을 고칩니다. 완료 기준: 표와 테스트가 저장소에 있습니다.
+
+### C. 호스팅 연동 (대시보드 제외)
+
+- [ ] **C1. 읽기 전용 PR/MR 상태 표시 (M)**: `gh`나 `glab`이 있으면 상태만 보여 줍니다. 토큰은 저장하지 않습니다. 완료 기준: 도구가 없으면 조용히 생략합니다.
+- [ ] **C2. 브라우저로 열기 (S)** `[GFI]`: 원격, 커밋, 브랜치, PR 페이지를 `o` 키로 엽니다. 완료 기준: 호스팅 URL로 올바르게 변환됩니다.
+
+### D. 사용자 정의
+
+- [ ] **D1. 모든 화면의 키 설정 (L)**: 화면별 키 표와 화면별 충돌 감지. 화면 단위로 쪼개 진행합니다. 완료 기준: 화면마다 `keys`로 바꿀 수 있고 `docs/commands.md`에 표가 있습니다.
+- [ ] **D2. 테마 (S 또는 M)**: `NO_COLOR`, 내장 팔레트(dark, light, high-contrast), 색 단위 덮어쓰기. 완료 기준: `NO_COLOR`가 있으면 색이 나오지 않습니다.
+- [ ] **D3. 메뉴 사용자 정의와 별칭 (S)**: 메뉴 항목 숨김과 순서, `aliases`로 내장 하위 명령과 인자를 묶습니다. 완료 기준: 별칭이 `main.go` 디스패치에서 동작합니다.
+
+### E. 대형 저장소 성능
+
+- [ ] **E1. 로그 페이지 나누기와 지연 로딩 (M)**: untracked 파일 수 제한, git 타임아웃과 취소, 10만 커밋 저장소 생성 스크립트로 벤치마크. 완료 기준: 큰 저장소에서 첫 화면이 빠르게 뜹니다.
+
+### F. 접근성
+
+- [ ] **F1. 비TTY와 `--plain` 출력 (M)**: 목록 명령의 plain 출력, `NO_COLOR`, 색에만 의존한 의미 점검, 좁은 터미널 동작. 완료 기준: 파이프 출력이 깨지지 않습니다.
+
+### G. AI
+
+- [ ] **G1. diff 전송 전 비밀 값 가리기와 크기 제한 (S 또는 M)**: 비밀 값처럼 보이는 문자열을 가리고 diff 크기를 제한하며 보낼 내용을 미리 보여 줍니다. 안전 문제라 가장 먼저 다룹니다. 완료 기준: 가린 결과가 테스트로 고정됩니다.
+- [ ] **G2. 로컬 모델 문서 (S)** `[GFI]`: `docs/ai-commit.md`에 Ollama와 LM Studio 예시가 이미 있으므로 Ollama 전용 절, 모델 선택, 문제 해결 안내로 확장합니다. 코드 변경 없음. 완료 기준: 예시대로 설정해 동작하고 문제 해결 절이 있습니다.
+- [ ] **G3. `gito changelog` 또는 PR 설명 초안 (M)**: Conventional Commits 범위에서 초안을 만듭니다(AI는 선택). "현재 상태"의 CHANGELOG 수동 동기화 문제도 줄입니다. 완료 기준: 범위를 주면 초안이 출력됩니다.
+
+### H. 플러그인과 훅
+
+- [ ] **H1. `gito hooks trust|untrust` (S 또는 M)**: 신뢰 해시 범위와 함께 정합니다. 완료 기준: 하위 명령으로 신뢰를 추가하고 해제할 수 있습니다.
+- [ ] **H2. 훅 이벤트 (L)**: commit, sync 전후 이벤트. sync와 merge가 들어온 뒤에 설계 문서를 먼저 씁니다. 완료 기준: 승인된 설계 문서.
+
+### I. 배포와 문서
+
+- [ ] **I1. #42~#46 마무리 (M)**: 데모 GIF(vhs), Scoop, AUR, nix, winget. 외부 계정이 필요합니다. 완료 기준: 채널마다 설치 방법이 README에 있습니다.
+- [ ] **I2. man 페이지와 셸 자동완성 점검 (S)** `[GFI]`: `completion.go`의 fish, powershell 확인과 man 페이지. 완료 기준: 각 셸에서 자동완성이 동작합니다.
+- [ ] **I3. 문서 (S)**: 새 명령별 가이드, FAQ, "gito vs lazygit" 짧은 비교. 완료 기준: 새 명령마다 `docs/` 가이드가 있습니다.
+
+### 알려진 한계 해소
+
+1. 키 설정이 메뉴 화면에만 있음: D1로 화면별 키 표를 둡니다 (L, 화면별로 쪼갬).
+2. stash push가 untracked 파일을 다루지 못함: `internal/git/stashpush.go`에 `-u` 처리와 확인 추가 (S).
+3. 메뉴 항목 16개, 숫자 단축키 10개: 두 자리 입력, 문자 단축키, `/` 필터 중 선택 (S 또는 M).
+4. 마지막 커밋 유형을 설정에서 지울 수 없음: 지우기를 허용하고 비면 기본값으로 대체 (S, `[GFI]`).
+5. 설정 화면에서 `ctrl+c`가 저장 확인 없이 종료함: esc/q의 확인 재사용 (S, `[GFI]`).
+6. `gito hooks trust` 하위 명령 없음: H1.
+7. 신뢰 해시가 hooks 섹션만 포함함: `hooks_policy` 포함 여부 결정 (M). 포함하면 기존 신뢰가 한 번 무효가 되므로 유지보수자와 상의합니다.
+
+### 우선순위
+
+1. 한계 4, 5, 2와 G1: 작고 바로 느끼는 문제이며 G1은 안전 문제입니다.
+2. A1 sync: 비교 대상 도구가 모두 제공하는 흔한 동작이 없습니다.
+3. B2, B4: A1의 강제 push와 함께 v1.7에 나갑니다.
+4. H1과 한계 6, 7: 훅 신뢰 CLI와 해시.
+5. A2 merge: 충돌 도우미 이야기를 완성합니다.
+6. D1과 한계 3: 가장 큰 L 항목이라 화면별로 나눕니다.
+7. A3, A4: amend, fixup, rebase 빈틈.
+8. B1, B3, F1, D2: 백업 ref, doctor, 접근성, 테마.
+9. C1, C2: 호스팅 연동.
+10. A5, A6, A7, E1, G3.
+11. I1: 외부 계정이 필요해 코드와 별개로 추적합니다.
+
+A7, I2는 작아서 순서와 별개로 v1.7에 묶었습니다. 자세한 이유는 조사 문서 8절에 있습니다.
+
+### 하지 않을 일
+
+- gh-dash 같은 이슈/PR 대시보드 (C1은 읽기 전용 상태만)
+- 원격 측정이나 사용 통계
+- 동적 플러그인 로딩 (외부 명령 훅으로 충분)
+- go-git이나 libgit2로 git 실행 교체
+- ours/theirs/hunk 이상의 내장 3-way merge 편집기
+- 상시 백그라운드 데몬과 자동 fetch
+- 호스팅 토큰 저장 (`gh`, `glab`에 맡김)
+- 확인 없이 git 명령을 실행하거나 커밋하는 AI
+- lazygit식 마우스 중심 다중 패널 UI
+- 지금 문서 사이트를 만드는 것
+
 ## 마일스톤
 
 v1.5.0이 최신 릴리스이며 다음 버전은 v1.6부터입니다. 아래 기준은 제안이며 진행하면서 조정합니다.
@@ -70,8 +167,10 @@ v1.5.0이 최신 릴리스이며 다음 버전은 v1.6부터입니다. 아래 �
 | 버전 | 목표 | 완료 기준 |
 | --- | --- | --- |
 | v1.5 | 품질 기반 | P0의 UI 테스트 확대 중 절반 이상, CI 커버리지 리포트, Windows CI, CHANGELOG 도입 |
-| v1.6 | 채택 확대 | P1 전체(패키지 채널 최소 2개 추가, good first issue 정비, 문서 확장), `gito config` |
-| v2.0 | 확장성 | 14개 명령 모두 UI 테스트 보유, 키 바인딩 사용자 정의, AI 제공자 추상화, 충돌 해결 도우미. 설정 파일이나 명령 동작이 호환되지 않게 바뀔 때만 메이저 버전을 올립니다 |
+| v1.6 | 채택 확대와 알려진 한계 | 남은 P1(패키지 채널 최소 2개 추가, 데모 갱신), 알려진 한계 2, 4, 5 수정, G1 가리기, `gito config`(완료), A1 sync(강제 push 제외) |
+| v1.7 | 안전과 훅 | B2, B4, A1 강제 push, H1과 신뢰 해시 결정, A7, I2 |
+| v1.8 | 워크플로 확장 | A2 merge, A3, A4, B1, B3, C2 |
+| v2.0 | 확장성과 완성도 | D1 모든 화면 키, 한계 3 메뉴, F1과 D2, C1, A5, E1. 모든 명령의 UI 테스트(완료). 설정 파일이나 명령 동작이 호환되지 않게 바뀔 때(예: 신뢰 해시 범위)만 메이저 버전을 올립니다 |
 
 ## 기여 방법
 
