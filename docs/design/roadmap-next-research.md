@@ -20,7 +20,7 @@
 
 ### 저장소에서 확인한 사실
 
-- 서브커맨드는 18개이고 메뉴 항목(`MenuItems`)은 16개입니다. 숫자 단축키는 1~9, 0만 있어 10개까지만 닿습니다.
+- 서브커맨드는 18개(`main.go`의 `dispatch`에 있는 case 수이며 `help`, `version`, `menu`, `completion`은 세지 않음)이고 메뉴 항목(`MenuItems`)은 16개입니다. 숫자 단축키는 1~9, 0만 있어 10개까지만 닿습니다.
 - `internal/git`에는 `Fetch`(`git.go:538`), `GetAheadBehind`(`git.go:517`), `CommitAmend`(`git.go:81`), `DeleteBranch`(`git.go:130`), `DiscardFile`(`git.go:237`), `StashDrop`(`git.go:318`), `PushTag`(`git.go:438`)가 있고, `rebase.go`(reword, drop, squash, fixup), `stashpush.go`, `conflict*.go`, `worktree.go`, `undo.go`가 있습니다.
 - push, pull, merge, bisect, submodule을 감싼 함수는 없습니다. 원격으로 보내는 동작은 태그 push뿐입니다(`internal/ui/tag.go`에서 호출).
 - 키 설정(`internal/config/keys.go`)이 지원하는 화면은 `ScreenMenu`("menu") 하나입니다.
@@ -54,7 +54,7 @@
 **A1. `gito sync`** (크기 M, 순위 2)
 - 문제: fetch 래퍼는 있지만 pull과 push가 없어, 가장 자주 쓰는 동기화 동작을 gito 밖에서 해야 합니다.
 - 가치: fetch, `pull --ff-only`, push를 한 화면에서 앞섬/뒤처짐 수치와 함께 처리합니다.
-- 위험: 원격을 바꾸는 첫 동작입니다. 강제 push는 `--force-with-lease`만 허용하고 직접 입력하는 확인을 거치며, 자동 merge는 하지 않습니다. 보호 브랜치(B2)와 확인 점검(B4)이 먼저이거나 함께 나가야 합니다.
+- 위험: 원격을 바꾸는 첫 동작입니다. 자동 merge는 하지 않습니다. v1.6의 sync에는 강제 push를 넣지 않습니다. 강제 push는 보호 브랜치(B2)와 확인 점검(B4)이 나가는 v1.7에서 `--force-with-lease`와 직접 입력하는 확인으로만 추가합니다.
 - 의존: `internal/git/git.go`(`Fetch`, `GetAheadBehind`, `PushTag`), `internal/ui/remote.go`, `internal/ui/tag.go`.
 - 완료 기준: fast-forward가 되지 않으면 pull은 거절하고 이유를 보여 줍니다. 임시 원격 저장소를 쓰는 git 래퍼 테스트와 UI 테스트가 있습니다.
 - good first issue: 아니요.
@@ -76,11 +76,11 @@
 - good first issue: 아니요.
 
 **A4. rebase 화면의 빈틈** (크기 M, 순위 7)
-- 문제: 순서 바꾸기(위/아래 이동)와 edit 동작 지원 여부가 불분명합니다. 착수 전에 `internal/ui/rebase.go`가 이미 하는 일부터 확인해야 합니다.
-- 가치: 대화형 rebase의 기본 동작을 갖춥니다.
-- 위험: 현재 지원 범위를 잘못 파악하면 중복 작업이 됩니다.
+- 문제: rebase 화면은 이미 순서 바꾸기(K/J, shift/ctrl+위아래)와 reword, drop, squash, fixup을 지원합니다. 지원하지 않는 것은 `edit`뿐이며, 의도적인 제외인지 확인된 바 없습니다.
+- 가치: `edit`를 넣을지 정하고, 넣는다면 대화형 rebase의 기본 동작이 갖춰집니다.
+- 위험: git의 `edit`는 rebase를 멈추고 수동 수정을 요구하므로 A2의 conflict/continue 흐름과 겹칩니다. 범위가 불명확하면 "빈틈 확인"만 하고 끝낼 수 있습니다.
 - 의존: `internal/git/rebase.go`, `internal/ui/rebase.go`.
-- 완료 기준: 빠진 동작이 목록으로 정리되고 각각 테스트가 있습니다.
+- 완료 기준: `edit` 지원 여부가 결정되고, 지원하기로 하면 테스트와 함께 추가됩니다.
 - good first issue: 아니요.
 
 **A5. `gito bisect`** (크기 M, 순위 10)
@@ -224,11 +224,11 @@
 - good first issue: 아니요.
 
 **G2. 로컬 모델 문서** (크기 S, 순위 가능한 한 빨리)
-- 문제: Ollama 같은 로컬 모델이나 OpenAI 호환 엔드포인트 사용법이 문서에 없습니다.
-- 가치: 설정 예시와 함께 로컬 모델 사용법을 문서화합니다. 문서만 바꿉니다.
+- 문제: `docs/ai-commit.md`의 "Other providers"에 Ollama와 LM Studio, `GITO_AI_BASE_URL` 예시가 이미 있습니다. 남은 빈틈은 Ollama 전용 절, 모델 선택, 문제 해결(연결 거부, 모델 없음) 안내입니다.
+- 가치: 기존 문서를 확장하고 예시대로 동작하는지 검증합니다. 문서만 바꿉니다.
 - 위험: 외부 도구의 설정은 바뀔 수 있어 예시는 일반적인 형태로만 적습니다.
 - 의존: `internal/ai/openai.go`, `docs/ai-commit.md`.
-- 완료 기준: 문서의 예시 설정으로 OpenAI 호환 제공자를 가리킬 수 있습니다.
+- 완료 기준: 확장된 문서의 예시대로 로컬 모델에 연결되고, 문제 해결 절이 있습니다.
 - good first issue: 예.
 
 **G3. `gito changelog` 또는 PR 설명 초안** (크기 M, 순위 10)
@@ -301,8 +301,8 @@
 
 | 버전 | 제목 | 내용 |
 | --- | --- | --- |
-| v1.6 | 채택 확대와 알려진 한계 | 남은 P1(패키지 채널 2개 이상, 데모 갱신), 알려진 한계 2, 4, 5 수정, G1 가리기, `gito config`(완료), A1 sync |
-| v1.7 | 안전과 훅 | B2, B4, H1과 신뢰 해시 결정, A7, I2 |
+| v1.6 | 채택 확대와 알려진 한계 | 남은 P1(패키지 채널 2개 이상, 데모 갱신), 알려진 한계 2, 4, 5 수정, G1 가리기, `gito config`(완료), A1 sync(강제 push 제외) |
+| v1.7 | 안전과 훅 | B2, B4, A1 강제 push, H1과 신뢰 해시 결정, A7, I2 |
 | v1.8 | 워크플로 확장 | A2 merge, A3, A4, B1, B3, C2 |
 | v2.0 | 확장성과 완성도 | D1 모든 화면 키, 한계 3 메뉴, F1과 D2, C1, A5, E1. 모든 명령의 UI 테스트(완료)와 호환되지 않는 설정 변경(신뢰 해시 범위)이 있을 때만 메이저 올림 |
 
@@ -323,7 +323,7 @@
 
 1. 알려진 한계 4, 5, 2와 G1 AI 가리기. 작고 사용자가 바로 느끼는 문제이며 good first issue가 많습니다. G1은 안전 문제이므로 앞에 둡니다.
 2. A1 sync. 비교 대상 도구가 모두 제공하는 가장 흔한 동작이 gito에 없습니다.
-3. B2와 B4(보호 브랜치, 확인 점검). A1의 강제 push보다 먼저 나오거나 함께 나가야 합니다.
+3. B2와 B4(보호 브랜치, 확인 점검). A1의 강제 push는 이들과 함께 v1.7에 나갑니다.
 4. H1과 한계 6, 7(훅 신뢰 CLI와 해시).
 5. A2 merge. 충돌 도우미 이야기를 완성합니다.
 6. D1 모든 화면 키와 한계 3 메뉴 단축키. 가장 큰 L 항목이므로 화면별로 쪼갭니다.

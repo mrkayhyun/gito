@@ -14,7 +14,7 @@ gito handles common git tasks quickly and safely in a keyboard-driven TUI.
 
 ## Current status
 
-- 18 subcommands: commit, log, branch, status, stash, tag, remote, diff, reflog, blame, rebase, cherry-pick, conflict, undo, worktree, config, hooks, run. 16 appear in the menu; hooks and run do not.
+- 18 subcommands (the `dispatch` cases; `help`, `version`, `menu`, `completion` not counted): commit, log, branch, status, stash, tag, remote, diff, reflog, blame, rebase, cherry-pick, conflict, undo, worktree, config, hooks, run. 16 appear in the menu; hooks and run do not.
 - Messages in en, ko, ja, zh.
 - AI commit messages: OrcaRouter by default, OpenAI-compatible providers selectable (see [ai-commit.md](ai-commit.md)).
 - Config file (`./gito.json` or `~/.config/gito/config.json`): `lang`, `theme`, `commit_types`, `keys`, `hooks`, `hooks_policy`.
@@ -62,13 +62,13 @@ Make gito easy to find, install, and contribute to.
 
 ## P4. Next phase (after v1.6)
 
-Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-next-research.md) (Korean), which hold the problem statements, risks, and dependent files. All items are proposals and depend on the maintainer questions in section 9 of those notes. `[GFI]` marks good first issue candidates.
+Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-next-research.md) (Korean), which hold the problem statements, risks, and dependent files. All items are proposals and depend on the maintainer questions in section 9 of those notes. `[GFI]` marks good first issue candidates. This English section is intentionally condensed and omits the per-item completion criteria; ROADMAP.md (Korean) is authoritative and complete.
 
 - **A. Daily workflow**
-  - [ ] **A1. `gito sync` (M)**: fetch, `pull --ff-only`, push with ahead/behind shown; force push only as `--force-with-lease` with typed confirmation.
+  - [ ] **A1. `gito sync` (M)**: fetch, `pull --ff-only`, push with ahead/behind shown; no force push in v1.6; force push is added in v1.7 with B2 and B4, only as `--force-with-lease` with typed confirmation.
   - [ ] **A2. `gito merge` (M)**: `--no-ff`, abort, continue; conflicts go to the conflict helper.
   - [ ] **A3. Amend and fixup from the log (M)**
-  - [ ] **A4. Rebase screen gaps (M)**: reorder and edit.
+  - [ ] **A4. Rebase screen gaps (M)**: reorder, reword, drop, squash and fixup already exist; only `edit` is missing. Decide whether to add it (overlaps with A2 continue flow).
   - [ ] **A5. `gito bisect` (M)**
   - [ ] **A6. Submodules (S, then M)**: read-only status first.
   - [ ] **A7. Log search (S)** `[GFI]`: pickaxe, author and date filters, file history.
@@ -91,7 +91,7 @@ Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-n
   - [ ] **F1. Non-TTY and `--plain` output (M)**
 - **G. AI**
   - [ ] **G1. Redact secret-like strings and cap diff size before sending (S or M)**: a safety issue, done first.
-  - [ ] **G2. Local model docs (S)** `[GFI]`: docs only.
+  - [ ] **G2. Local model docs (S)** `[GFI]`: docs only; `docs/ai-commit.md` already has Ollama and LM Studio examples, so expand with an Ollama section, model choice and troubleshooting.
   - [ ] **G3. `gito changelog` or PR description draft (M)**
 - **H. Hooks**
   - [ ] **H1. `gito hooks trust|untrust` (S or M)**
@@ -115,7 +115,7 @@ Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-n
 
 1. Limits 4, 5, 2 and G1 (small, visible, G1 is a safety issue).
 2. A1 sync (every comparable tool has it).
-3. B2 and B4 (must ship before or with A1 force push).
+3. B2 and B4 (A1 force push ships with them in v1.7).
 4. H1 and limits 6, 7.
 5. A2 merge.
 6. D1 and limit 3 (largest item, split per screen).
@@ -147,8 +147,8 @@ v1.5.0 is the latest release; the next version is v1.6. These targets are propos
 | Version | Goal | Done when |
 | --- | --- | --- |
 | v1.5 | Quality foundation | At least half of the P0 UI test expansion, CI coverage report, Windows CI, CHANGELOG |
-| v1.6 | Wider adoption and known limits | Rest of P1 (at least 2 new package channels, demo refresh), known limits 2, 4, 5, G1 redaction, `gito config` (done), A1 sync |
-| v1.7 | Safety and hooks | B2, B4, H1 and the trust hash decision, A7, I2 |
+| v1.6 | Wider adoption and known limits | Rest of P1 (at least 2 new package channels, demo refresh), known limits 2, 4, 5, G1 redaction, `gito config` (done), A1 sync (no force push) |
+| v1.7 | Safety and hooks | B2, B4, A1 force push, H1 and the trust hash decision, A7, I2 |
 | v1.8 | Workflow expansion | A2 merge, A3, A4, B1, B3, C2 |
 | v2.0 | Extensibility and polish | D1 keys on every screen, limit 3 menu, F1 and D2, C1, A5, E1. UI tests for all commands (done). The major version is bumped only for incompatible config or behavior changes (for example the trust hash scope) |
 

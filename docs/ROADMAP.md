@@ -16,7 +16,7 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 
 저장소에서 확인한 내용입니다.
 
-- 서브커맨드 18개: commit, log, branch, status, stash, tag, remote, diff, reflog, blame, rebase, cherry-pick, conflict, undo, worktree, config, hooks, run (`main.go`의 `dispatch`). 이 중 메뉴 항목은 16개이며 hooks와 run은 메뉴에 없습니다(`internal/ui/menu.go`의 `MenuItems`).
+- 서브커맨드 18개(`dispatch`의 case 수이며 `help`, `version`, `menu`, `completion`은 제외): commit, log, branch, status, stash, tag, remote, diff, reflog, blame, rebase, cherry-pick, conflict, undo, worktree, config, hooks, run (`main.go`의 `dispatch`). 이 중 메뉴 항목은 16개이며 hooks와 run은 메뉴에 없습니다(`internal/ui/menu.go`의 `MenuItems`).
 - 다국어 메시지: en, ko, ja, zh (`internal/i18n/messages.go`).
 - AI 커밋 메시지: OrcaRouter 기본, OpenAI 호환 제공자 선택 가능 (`internal/ai`, `docs/ai-commit.md`).
 - 설정 파일: `./gito.json` 또는 `~/.config/gito/config.json`에서 `lang`, `theme`, `commit_types`, `keys`, `hooks`, `hooks_policy`를 읽습니다 (`internal/config`).
@@ -69,10 +69,10 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 
 ### A. 일상 작업 흐름
 
-- [ ] **A1. `gito sync` (M)**: fetch, `pull --ff-only`, push를 한 화면에서 처리하고 ahead/behind를 보여 줍니다. 강제 push는 `--force-with-lease`와 직접 입력 확인으로만 허용합니다. 완료 기준: 자동 merge 없이 세 동작이 동작하고 테스트가 있습니다.
+- [ ] **A1. `gito sync` (M)**: fetch, `pull --ff-only`, push를 한 화면에서 처리하고 ahead/behind를 보여 줍니다. v1.6에는 강제 push를 넣지 않고, v1.7에서 B2, B4와 함께 `--force-with-lease`와 직접 입력 확인으로만 추가합니다. 완료 기준: 자동 merge 없이 세 동작이 동작하고 테스트가 있습니다.
 - [ ] **A2. `gito merge` (M)**: 브랜치를 골라 merge하고 `--no-ff`, abort, continue를 지원하며 충돌은 기존 충돌 도우미로 넘깁니다. 완료 기준: 충돌 있는 merge를 TUI 안에서 끝낼 수 있습니다.
 - [ ] **A3. 로그에서 amend와 fixup (M)**: 선택한 커밋에 `commit --fixup`을 만들고 HEAD를 reword합니다. 완료 기준: 로그 화면에서 fixup 커밋을 만들고 rebase 화면에서 autosquash할 수 있습니다.
-- [ ] **A4. rebase 화면의 빈틈 (M)**: 순서 변경과 edit 동작을 지원합니다. 먼저 `internal/ui/rebase.go`가 이미 하는 일을 확인합니다. 완료 기준: 빠진 동작이 테스트와 함께 추가됩니다.
+- [ ] **A4. rebase 화면의 빈틈 (M)**: 순서 변경(K/J)과 reword, drop, squash, fixup은 이미 지원하며, 빠진 것은 `edit`뿐입니다. `edit`를 넣을지 먼저 정하고(A2의 continue 흐름과 겹침), 넣으면 테스트와 함께 추가합니다. 완료 기준: `edit` 지원 여부가 결정되고 필요하면 구현됩니다.
 - [ ] **A5. `gito bisect` (M)**: start, good, bad, skip, reset과 현재 상태 표시. 완료 기준: 안전하게 reset할 수 있습니다.
 - [ ] **A6. 서브모듈 (S 후 M)**: 읽기 전용 상태 목록을 먼저, 이어서 확인을 거친 update와 init. 완료 기준: 상태 목록이 화면에 나옵니다.
 - [ ] **A7. 로그 검색 확장 (S)** `[GFI]`: pickaxe(`-S`, `-G`), 작성자와 날짜 필터, 파일 이력(`gito log -- path`). 완료 기준: 각 필터가 테스트로 고정됩니다.
@@ -107,7 +107,7 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 ### G. AI
 
 - [ ] **G1. diff 전송 전 비밀 값 가리기와 크기 제한 (S 또는 M)**: 비밀 값처럼 보이는 문자열을 가리고 diff 크기를 제한하며 보낼 내용을 미리 보여 줍니다. 안전 문제라 가장 먼저 다룹니다. 완료 기준: 가린 결과가 테스트로 고정됩니다.
-- [ ] **G2. 로컬 모델 문서 (S)** `[GFI]`: Ollama 등 OpenAI 호환 엔드포인트 설정 예시를 `docs/ai-commit.md`에 추가합니다. 코드 변경 없음. 완료 기준: 예시대로 설정해 동작합니다.
+- [ ] **G2. 로컬 모델 문서 (S)** `[GFI]`: `docs/ai-commit.md`에 Ollama와 LM Studio 예시가 이미 있으므로 Ollama 전용 절, 모델 선택, 문제 해결 안내로 확장합니다. 코드 변경 없음. 완료 기준: 예시대로 설정해 동작하고 문제 해결 절이 있습니다.
 - [ ] **G3. `gito changelog` 또는 PR 설명 초안 (M)**: Conventional Commits 범위에서 초안을 만듭니다(AI는 선택). "현재 상태"의 CHANGELOG 수동 동기화 문제도 줄입니다. 완료 기준: 범위를 주면 초안이 출력됩니다.
 
 ### H. 플러그인과 훅
@@ -135,7 +135,7 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 
 1. 한계 4, 5, 2와 G1: 작고 바로 느끼는 문제이며 G1은 안전 문제입니다.
 2. A1 sync: 비교 대상 도구가 모두 제공하는 흔한 동작이 없습니다.
-3. B2, B4: A1의 강제 push보다 먼저 또는 함께 나가야 합니다.
+3. B2, B4: A1의 강제 push와 함께 v1.7에 나갑니다.
 4. H1과 한계 6, 7: 훅 신뢰 CLI와 해시.
 5. A2 merge: 충돌 도우미 이야기를 완성합니다.
 6. D1과 한계 3: 가장 큰 L 항목이라 화면별로 나눕니다.
@@ -167,8 +167,8 @@ v1.5.0이 최신 릴리스이며 다음 버전은 v1.6부터입니다. 아래 �
 | 버전 | 목표 | 완료 기준 |
 | --- | --- | --- |
 | v1.5 | 품질 기반 | P0의 UI 테스트 확대 중 절반 이상, CI 커버리지 리포트, Windows CI, CHANGELOG 도입 |
-| v1.6 | 채택 확대와 알려진 한계 | 남은 P1(패키지 채널 최소 2개 추가, 데모 갱신), 알려진 한계 2, 4, 5 수정, G1 가리기, `gito config`(완료), A1 sync |
-| v1.7 | 안전과 훅 | B2, B4, H1과 신뢰 해시 결정, A7, I2 |
+| v1.6 | 채택 확대와 알려진 한계 | 남은 P1(패키지 채널 최소 2개 추가, 데모 갱신), 알려진 한계 2, 4, 5 수정, G1 가리기, `gito config`(완료), A1 sync(강제 push 제외) |
+| v1.7 | 안전과 훅 | B2, B4, A1 강제 push, H1과 신뢰 해시 결정, A7, I2 |
 | v1.8 | 워크플로 확장 | A2 merge, A3, A4, B1, B3, C2 |
 | v2.0 | 확장성과 완성도 | D1 모든 화면 키, 한계 3 메뉴, F1과 D2, C1, A5, E1. 모든 명령의 UI 테스트(완료). 설정 파일이나 명령 동작이 호환되지 않게 바뀔 때(예: 신뢰 해시 범위)만 메이저 버전을 올립니다 |
 
