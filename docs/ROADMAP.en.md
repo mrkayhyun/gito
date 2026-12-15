@@ -41,7 +41,7 @@ Make gito easy to find, install, and contribute to.
 - [x] **CHANGELOG and release cadence (S)**
 - [x] **good first issue triage (S)**: labels created and S-sized items filed as issues (#40 to #47).
 - [ ] **More package channels (M)**: Scoop, winget, AUR, nix, each documented in the README.
-- [ ] **Refresh the demo (S)**: regenerate `docs/demo.gif` from `demo.tape` to show recent features.
+- [x] **Refresh the demo (S)**: regenerate `docs/demo.gif` from `demo.tape` to show recent features.
 - [x] **Expand docs (M)**: per-command guides and key binding tables in `docs/` (see [commands.md](commands.md)).
 - [x] **"Add a new command" guide (S)**: step-by-step example in CONTRIBUTING.
 
@@ -97,7 +97,7 @@ Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-n
   - [ ] **H1. `gito hooks trust|untrust` (S or M)**
   - [ ] **H2. Hook events (L)**: design doc first, after sync and merge land.
 - **I. Distribution and docs**
-  - [ ] **I1. Finish #42 to #46 (M)**: demo GIF, Scoop, AUR, nix, winget.
+  - [ ] **I1. Finish #43 to #46 (M)**: Scoop, AUR, nix, winget.
   - [ ] **I2. man page and shell completion check (S)** `[GFI]`
   - [ ] **I3. Docs (S)**: guides for new commands, FAQ, short "gito vs lazygit".
 

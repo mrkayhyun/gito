@@ -1,61 +1,64 @@
-# gito demo tape
-# ---------------------------------------------------------------------------
-# Renders the demo GIF shown at the top of the README.
-#
-#   1. Install VHS:   https://github.com/charmbracelet/vhs
-#   2. Build gito:    go build -o gito . && cp gito "$(go env GOPATH)/bin/"  (or put it on PATH)
-#   3. Render:        vhs demo.tape          # writes docs/demo.gif
-#
-# Tweak the Sleep durations if a screen needs more/less time on your machine.
-# ---------------------------------------------------------------------------
-
+# Build this checkout first. See docs/README.md for the PATH setup.
 Output docs/demo.gif
-
+Require git
 Require gito
-
 Set Shell "bash"
-Set FontSize 18
-Set Width 1200
-Set Height 720
+Set FontSize 20
+Set Width 1440
+Set Height 754
 Set Padding 20
+Set WindowBar Colorful
+Set WindowBarSize 38
 Set Theme "Catppuccin Mocha"
-Set TypingSpeed 60ms
+Set Framerate 12
+Set TypingSpeed 65ms
 
-# --- Set up a throwaway demo repo (hidden from the recording) ---------------
+# Create a local-only example with two changes far enough apart for two hunks.
 Hide
-Type "cd $(mktemp -d)"                                                    Enter
-Type "git init -q && git config user.email demo@example.com && git config user.name Demo"  Enter
-Type "printf 'hello\n' > README.md && git add README.md && git commit -qm 'feat: initial commit'"  Enter
-Type "printf 'world\n' >> README.md && printf 'release notes\n' > NOTES.md"  Enter
-Type "clear"                                                              Enter
+Type@1ms "bash docs/demo-setup.sh || exit" Enter
+Sleep 1s
+Type@1ms "clear" Enter
+Sleep 300ms
+Type@1ms "gito" Enter
+Wait+Screen /Select a command to run/
 Show
-
-# --- Launcher menu: run gito with no arguments ------------------------------
-Type "gito"      Enter
-Sleep 2s
-Down
-Sleep 600ms
-Down
-Sleep 1500ms
-Escape
-Sleep 700ms
-
-# --- status: stage and review changes ---------------------------------------
-Type "gito status"   Enter
-Sleep 2s
-Space
-Sleep 900ms
-Type "a"
-Sleep 1500ms
-Escape
-Sleep 700ms
-
-# --- log: browse history and open a commit ----------------------------------
-Type "gito log"      Enter
-Sleep 2s
+Sleep 1700ms
 Enter
-Sleep 2s
-Type "q"
-Sleep 700ms
-Escape
+Wait+Screen /server.toml/
 Sleep 1200ms
+Type "d"
+Wait+Screen /Selected hunk 1/
+Sleep 1800ms
+Type "n"
+Wait+Screen /Selected hunk 2/
+Sleep 1500ms
+Space
+Wait+Screen /Selected hunk 1.1/
+Sleep 1200ms
+Type "q"
+Wait+Screen /staged:1  unstaged:1/
+Sleep 1900ms
+Type "q"
+Sleep 500ms
+
+# Find the earlier timeout change and open its patch.
+Type "gito log" Enter
+Wait+Screen /5 commits/
+Sleep 1600ms
+Type "/"
+Sleep 400ms
+Type@140ms "timeout"
+Wait+Screen /1 . 5 commits/
+Sleep 1100ms
+Enter
+Sleep 600ms
+Enter
+Wait+Screen /diff --git/
+Sleep 2600ms
+Hide
+Type "q"
+Sleep 300ms
+Type "q"
+Sleep 300ms
+Type@1ms "exit" Enter
+Sleep 350ms
