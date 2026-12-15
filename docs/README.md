@@ -1,12 +1,18 @@
 # docs
 
-`demo.gif` is generated from [`../demo.tape`](../demo.tape) with [VHS](https://github.com/charmbracelet/vhs):
+## Record the demo
+
+Install [VHS 2](https://github.com/charmbracelet/vhs), FFmpeg, Go, Git and Bash. From the repository root, build this checkout and put the resulting binary first on the recording's `PATH` so an older installed gito cannot appear in the GIF.
 
 ```bash
-vhs demo.tape   # run from the repo root; writes docs/demo.gif
+go build -o gito .
+vhs validate demo.tape
+PATH="$PWD:$PATH" vhs demo.tape
 ```
 
-Commit the regenerated `demo.gif` whenever the UI changes.
+[`demo.tape`](../demo.tape) runs [a disposable example](demo-setup.sh) in a temporary repository. Check that only the logging hunk is staged, that searching for `timeout` finds one of five commits, and that the patch opens. Commit [the GIF](demo.gif) with the tape whenever the UI changes.
+
+## Guides
 
 [`ROADMAP.en.md`](ROADMAP.en.md) is the English summary of the Korean [`ROADMAP.md`](ROADMAP.md).
 

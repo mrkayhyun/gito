@@ -2,160 +2,91 @@
 
 # gito
 
-**A fast, subcommand-based Git TUI for people who live in the terminal.**
+**A keyboard-driven Git interface for the terminal.**
 
-Pick from a menu instead of memorizing flags. Every destructive action asks first.
-Built in Go with [Bubble Tea](https://github.com/charmbracelet/bubbletea) & [Lip Gloss](https://github.com/charmbracelet/lipgloss).
+Stage part of a file, find the commit that changed it, or resolve a conflict one hunk at a time.
 
 [![CI](https://github.com/mrkayhyun/gito/actions/workflows/ci.yml/badge.svg)](https://github.com/mrkayhyun/gito/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/mrkayhyun/gito?sort=semver)](https://github.com/mrkayhyun/gito/releases)
-[![Go Report Card](https://goreportcard.com/badge/github.com/mrkayhyun/gito)](https://goreportcard.com/report/github.com/mrkayhyun/gito)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Made with Charm](https://img.shields.io/badge/Made%20with-Charm-ff69b4.svg)](https://charm.sh)
+[![Release downloads](https://img.shields.io/github/downloads/mrkayhyun/gito/total?label=release%20downloads)](https://github.com/mrkayhyun/gito/releases)
+[![MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 
 English · [한국어](README.ko.md)
 
-<img src="docs/demo.gif" alt="gito demo" width="720">
+[Install](#install) · [18 commands](#commands) · [Key bindings](docs/commands.md) · [Contribute](CONTRIBUTING.md)
+
+<img src="docs/demo.gif" alt="Select the second hunk in server.toml, then search the log for timeout and open the matching commit" width="920">
 
 </div>
 
----
+## Install
 
-## Why gito?
+You need Git on your `PATH`. Choose one installation method.
 
-Most everyday Git friction comes from **commands and flags you have to remember**.
-`git rebase -i`, `git reflog`, `git commit --amend`, `git push origin --delete <tag>` are
-powerful, but you have to recall the exact syntax every time — and mistakes are hard to undo.
+| Platform | Install |
+| --- | --- |
+| macOS or Linux with Homebrew | `brew install mrkayhyun/tap/gito` |
+| Go 1.24.7 or newer | `go install github.com/mrkayhyun/gito@latest` |
+| macOS, Linux or Windows | Download the [release archive](https://github.com/mrkayhyun/gito/releases/latest) for your OS and CPU, extract it and put the binary on your `PATH`. |
 
-gito removes that friction:
+Run `gito version` to verify your installation. With `go install`, add `$(go env GOPATH)/bin` to your `PATH` if you haven't set `GOBIN`.
 
-- **Discoverable** — choose from a menu and follow on-screen key hints instead of memorizing commands.
-- **Safe by default** — destructive operations (branch delete, remote tag delete, discard…) always confirm first.
-- **Terminal-native** — no separate GUI; works the same over SSH and on remote servers.
-- **Instant** — ships as a single static binary with no runtime dependencies.
-- **Multilingual** — UI auto-detects your locale (English, 한국어, 日本語, 中文).
+## Try it in a repository
 
-## gito vs. lazygit / tig / gitui
+Run `gito` to open the launcher, or jump straight to a task. Each command returns to the shell when you quit. The UI supports English, Korean, Japanese and Chinese, including over SSH.
 
-`lazygit`, `tig`, and `gitui` are excellent. gito aims at a **different point in the design space**:
+```bash
+gito status       # review changes before staging
+gito log src/     # limit history to a directory
+gito blame main.go
+```
 
-| | **gito** | lazygit | tig | gitui |
-|---|:---:|:---:|:---:|:---:|
-| Model | **Focused subcommands** (`gito tag`, `gito commit`) | One big dashboard | Log-centric browser | One big dashboard |
-| Enter a task | Jump straight to one screen, then back to the shell | Navigate panels | Navigate views | Navigate tabs |
-| Commit conventions | **Config-driven** (`gito.json` commit types) | — | — | — |
-| Built-in i18n | **en / ko / ja / zh** | — | — | — |
-| Codebase | **Minimal, one Bubble Tea model per command** (great to learn from) | Large | C | Rust |
-| Language | Go | Go | C | Rust |
+### Stage part of a file
 
-In short: gito is **a set of small, purpose-built tools** rather than a single monolithic UI — enter the exact
-screen you need, finish, and drop back to your shell. Its small, readable codebase also makes it a friendly
-place to learn Go + TUI development.
+In the demo, `server.toml` has two edits. Only the logging change belongs in the next commit.
+
+1. In `gito status`, select a modified text file and press `d`.
+2. Press `n` to select the next hunk or `p` to go back. The arrow keys scroll the diff. The `▶` marker tracks the selection.
+3. Press `Space` to stage the selection. Press `q` to return. The file appears under both **Staged** and **Unstaged** when edits remain. Open the staged diff to unstage a hunk the same way.
+
+The working file stays intact. If the file or index changed after the preview, press `r` to refresh and review the new diff. For new or deleted files, staged renames, binary files, mode changes, symlinks, submodules and conflicts, use file-level actions or Git.
+
+### Find a change
+
+In `gito log`, press `/` and type a subject, author or hash. In the demo, `timeout` narrows five commits to one. Press `Enter` to finish filtering and search beyond the loaded history if needed. Press `Enter` again to inspect the patch.
+
+### Resolve a conflict
+
+When a rebase or cherry-pick stops on a conflict, gito opens the [conflict screen](docs/commands.md#conflict). Run `gito conflict` to reopen it, including during a merge. Read the side labels, choose `o`, `t` or `b` (both) for each hunk, then press `w` to write and stage the file. Once all conflicts are resolved, `c` continues the operation. `A` asks to abort it. Quitting with `q` leaves it in progress.
 
 ## Commands
 
-```
-gito commit    Interactive commit wizard (5-step, config-driven types)
-gito log       Scrollable log viewer  (/ search, enter: detail; optional [path...])
-gito branch    Fuzzy branch switcher / create / rename / delete
-gito status    Interactive stage / unstage / diff / discard
-gito stash     Stash list  (pop / apply / show diff / push / drop)
-gito tag       Tag manager (create / delete / push / show diff)
-gito remote    Remote list (fetch / ahead-behind status)
-gito diff      Compare two refs (branch/tag) and view the diff
-gito reflog    Browse reflog and recover commits into a new branch
-gito blame     Pick a file (or pass one) and view line-by-line blame
-gito rebase    Safe interactive rebase (reorder / squash / drop / reword)
-gito cherry-pick  Cherry-pick commits from another branch (opens the conflict screen on conflict)
-gito undo      Safely undo the last git operation (soft/hard)
-gito worktree  Manage git worktrees (list / add / remove)
-gito config    Change language, theme and commit types
-gito hooks     List custom hooks and manage repository hook trust
-gito run NAME  Run a custom hook
-```
+The launcher lists 16 built-in commands. Use `↑` and `↓` to move or `1`–`9` and `0` to open the first ten directly. Run `gito hooks` and `gito run <name>` from the shell.
 
-| Command | What it does | Key bindings |
-|------|------|---------|
-| `commit` | 5-step wizard (type → scope → subject → body → confirm); types customizable via `gito.json` | `y` commit, `a` amend, `e` edit |
-| `log` | Scrollable commit log with detail diff; filter by subject, author or hash (enter searches the full history); `gito log <path>...` limits to commits touching those paths | `↑/↓` move, `/` search, `enter` detail, `g/G` top/bottom |
-| `branch` | Fuzzy-filter switch + create / rename / delete | `enter` switch, `^b` create, `^r` rename, `^d` delete, `^x` force-delete |
-| `status` | Stage / unstage files or individual text hunks, diff / discard | `space` toggle, `a` stage all, `d` diff, `D` discard; in diff: `n/p` select hunk, `space` stage/unstage |
-| `stash` | Manage the stash list | `p` pop, `a` apply, `d` diff, `s` push, `D` drop |
-| `tag` | Create (lightweight/annotated) / delete / push tags | `c` create, `p` push, `P` delete remote, `D` delete |
-| `remote` | Remote list, fetch, upstream ahead/behind | `f` fetch, `F` fetch all, `r` refresh |
-| `diff` | Pick two refs (branch/tag) and compare | `enter` select (base → target) |
-| `reflog` | Browse reflog and recover commits (non-destructive: creates a new branch) | `b` branch from here |
-| `blame` | Pick a file and view line-by-line blame; `gito blame <file>` opens it directly | `enter` view blame |
-| `rebase` | Safe interactive rebase: reorder / squash / fixup / drop / reword, with a backup ref created before running | `p/r/s/f/d` actions, `K/J` move, `y` run |
-| `cherry-pick` | Visually select commits from another branch and cherry-pick them (opens the conflict screen on conflict) | `space` select, `a` all, `y` run |
-| `undo` | Safely undo the last git operation (soft/hard) | `s` soft, `h` hard, `y` confirm |
-| `worktree` | List / add (existing or new branch) / remove worktrees | `a` add, `n` new branch, `D` delete |
-| `config` | Edit `lang`, `theme` and `commit_types` and save them to the config file (works outside a repo) | `←/→` change, `enter` open, `s` save |
-| `hooks` | List custom hooks with their source and trust state; trust or untrust repository hooks | `enter` run, `t` trust, `u` untrust |
-| `run <name>` | Run one custom hook after a confirmation screen | `y`/`enter` run, `esc` cancel |
+| Command | Task | Key bindings |
+| --- | --- | --- |
+| [`status`](docs/commands.md#status) | Stage a file or just one hunk | `d` diff · `n` / `p` hunk · `Space` toggle |
+| [`commit`](docs/commands.md#commit) | Compose a commit in five steps | `y` commit · `e` edit · `a` amend at confirmation |
+| [`log [path...]`](docs/commands.md#log) | Search commits by subject, author or hash | `/` search · `Enter` confirm, then open |
+| [`branch`](docs/commands.md#branch) | Filter, switch, create, rename or delete branches | `Enter` switch · `Ctrl+B` create · `Ctrl+R` rename |
+| [`diff`](docs/commands.md#diff) | Compare branches or tags | `Enter` select base, then target |
+| [`stash`](docs/commands.md#stash) | Stash tracked changes or restore a stash | `s` select files · `h` hunks in selection · `p` pop |
+| [`tag`](docs/commands.md#tag) | Create, push or delete tags | `c` create · `p` push · `d` details |
+| [`remote`](docs/commands.md#remote) | Fetch and inspect ahead/behind counts | `f` fetch · `F` fetch all · `r` refresh |
+| [`reflog`](docs/commands.md#reflog) | Recover a commit on a new branch | `b` create branch here |
+| [`blame [file]`](docs/commands.md#blame) | Trace the last change to each line | `Enter` open file |
+| [`rebase`](docs/commands.md#rebase) | Reorder, combine, reword or drop commits | `K` / `J` move · `Enter` review · `y` run |
+| [`cherry-pick`](docs/commands.md#cherry-pick) | Apply selected commits from another branch | `Space` select · `Enter` review · `y` run |
+| [`conflict`](docs/commands.md#conflict) | Resolve merge, rebase or cherry-pick conflicts | `o` / `t` / `b` choose sides · `w` write and stage |
+| [`undo`](docs/commands.md#undo) | Reset to the previous HEAD | `s` soft · `h` hard · `y` confirm |
+| [`worktree`](docs/commands.md#worktree) | Manage working trees | `a` add · `n` new branch · `D` remove |
+| [`config`](docs/commands.md#config) | Edit language, theme and commit types | `←` / `→` change · `s` save |
+| [`hooks`](docs/commands.md#hooks) | Inspect hooks and manage repository trust | `t` trust · `u` revoke |
+| [`run <name>`](docs/commands.md#run) | Review and run a named hook | `y` run · `Esc` cancel |
 
-Per-command key binding tables are in [docs/commands.md](docs/commands.md).
+`gito undo` refuses to reset immediately after a branch switch. Use `git switch -` to return to the previous branch. A hard reset can discard uncommitted work. Review `gito status` first.
 
-`gito undo` refuses to reset immediately after a branch switch, since resetting
-to the previous HEAD would move the current branch to the other branch's commit.
-Use `git switch -` to switch back, or `gito reflog` to choose a recovery point.
-
-## Install
-
-### Homebrew (macOS / Linux)
-
-```bash
-brew install mrkayhyun/tap/gito
-```
-
-### go install
-
-```bash
-go install github.com/mrkayhyun/gito@latest
-```
-
-### Prebuilt binaries
-
-Download the archive for your OS/arch from the [Releases page](https://github.com/mrkayhyun/gito/releases),
-extract it, and put the `gito` binary on your `PATH`.
-
-### Install script (zsh)
-
-Builds from source, installs to `~/.local/bin`, and wires up your `~/.zshrc` PATH automatically.
-
-```bash
-git clone https://github.com/mrkayhyun/gito && cd gito
-./install.sh
-source ~/.zshrc   # or open a new terminal
-```
-
-- Custom location: `INSTALL_DIR=/usr/local/bin ./install.sh`
-- Uninstall: `./install.sh --uninstall` (removes the binary + the `~/.zshrc` block)
-- The `~/.zshrc` change is a single marked, idempotent block — safe to re-run.
-
-### Build from source
-
-```bash
-git clone https://github.com/mrkayhyun/gito && cd gito
-go build -o gito .
-# stamp a version:
-go build -ldflags "-X main.version=v1.1.0" -o gito .
-```
-
-The result is a single dependency-free binary.
-
-## Usage
-
-Run any subcommand from inside a Git repository:
-
-```bash
-gito status     # stage / review changes
-gito commit     # write a commit interactively
-gito log        # browse history
-gito log src/   # only commits touching src/
-gito blame main.go   # blame one file directly
-gito diff       # compare two branches/tags
-```
+Run `gito help` for the command list. `gito config` also works outside a repository. Use `Esc` to leave most lists and `q` or `Esc` to return from a detail view.
 
 ### Shell completion
 
@@ -168,50 +99,11 @@ source <(gito completion zsh)
 gito completion fish > ~/.config/fish/completions/gito.fish
 ```
 
-### Stage part of a file
-
-In `gito status`, select a modified text file and press `d`. Use `n` / `p` to
-select the next / previous hunk, then `space` to stage that hunk. Open a file
-under **Staged** to unstage a hunk using the same keys. The selected hunk is
-marked with `▶`; arrow keys scroll without changing the selection.
-
-Only the index is updated; your working file is preserved. After applying a
-hunk, the diff refreshes automatically. If the file or index changed since
-the preview, gito refuses the stale patch; press `r` to refresh and review it.
-
-Hunk actions support modifications to regular text files. New/deleted files,
-staged renames, binary files, mode changes, symlinks, submodules, and conflicts
-remain view-only in this screen; use file-level staging or Git for those changes.
-
-### Launcher menu
-
-Don't remember the command names? Just run `gito` with no arguments to open the **interactive launcher**.
-Move with `↑/↓` or jump directly by number (`1`–`9`, `0` for the 10th).
-
-```bash
-gito            # open the launcher menu
-gito menu       # (explicitly) open the launcher menu
-```
-
-### Other commands
-
-```bash
-gito help       # full command help (same as gito -h / --help)
-gito version    # print version    (same as gito -v / --version)
-```
-
-Running a command outside a Git repository prints a friendly hint and exits.
-
-### Exit keys
-
-- List screens: `esc` or `ctrl+c` to quit (screens without a filter also accept `q`)
-- Detail / diff screens: `q` or `esc` to go back to the list
-
 ## Configuration (optional)
 
 Define commit types to match your team's conventions. Config is resolved in this order:
 
-1. `./gito.json` (project root, takes precedence)
+1. `./gito.json` (current directory, takes precedence)
 2. `~/.config/gito/config.json`
 
 ```json
@@ -232,11 +124,15 @@ Run `gito config` to change `lang`, `theme` and `commit_types` from a TUI instea
 It saves to the file above (creating `~/.config/gito/config.json` if none exists), keeps other keys, and the changes apply on the next run.
 
 Without config, gito uses Conventional Commits defaults (feat/fix/docs/style/refactor/test/chore).
-The `lang` field (`en` / `ko` / `ja` / `zh`) overrides locale auto-detection; you can also set `GITO_LANG`.
+The `lang` field (`en` / `ko` / `ja` / `zh`) takes precedence over `GITO_LANG` and the system locale.
 
 Colors adapt to light and dark terminal backgrounds automatically. If your terminal does not report its
 background (some SSH/tmux setups), force it with `"theme": "light"` / `"dark"` or `GITO_THEME=light|dark`
 (the environment variable wins). `NO_COLOR=1` disables colors entirely.
+
+### Optional commit suggestions
+
+After [configuring a provider](docs/ai-commit.md), press `a` on the **type selection** screen of `gito commit` to send the staged diff to that model. Check `git diff --cached` for sensitive content first. On the **confirmation** screen, `a` amends the previous commit.
 
 ## Custom hooks
 
@@ -258,29 +154,24 @@ Register your own commands and run them from gito. Hooks are listed below the bu
 - A confirmation screen shows the exact command line before it runs.
 - Hooks in `~/.config/gito/config.json` are yours. Hooks in a repository's `gito.json` stay disabled unless you set `hooks_policy.allow_repo_hooks` to `true` in your user config and trust the repository from `gito hooks` (`t`). Trust is tied to the `hooks` section only, so it does not cover changes to scripts a hook calls. See [SECURITY.md](SECURITY.md) and [docs/commands.md](docs/commands.md#hooks).
 
-## Architecture
+## Build from source
 
-gito follows a simple three-layer design:
-
-```
-main.go                 // subcommand routing + help
-└── internal/
-    ├── git/            // thin wrappers around the git CLI (isolated side effects, unit-tested)
-    ├── ui/             // one Bubble Tea model (Model/Update/View) per command
-    ├── config/         // gito.json / ~/.config/gito loading
-    ├── i18n/           // localization catalog (en/ko/ja/zh) + locale detection
-    └── style/          // shared Lip Gloss palette
+```bash
+git clone https://github.com/mrkayhyun/gito && cd gito
+go build -o gito .
+./gito version
 ```
 
-**Design principle:** state lives in the model, side effects live in the git layer, and the UI stays
-a pure `Update` function — easy to test and reason about.
+Optionally, run `./install.sh` to install to `~/.local/bin` and add a `PATH` block to `~/.zshrc`. Set `INSTALL_DIR` to choose another directory. Use the same directory with `./install.sh --uninstall` to remove the binary and the block.
 
 ## Development
+
+Built in Go with [Bubble Tea](https://github.com/charmbracelet/bubbletea) and [Lip Gloss](https://github.com/charmbracelet/lipgloss). Each screen has its own model in `internal/ui`. Git commands live in `internal/git`. See the [translation guide](docs/translation-guide.md) and [demo instructions](docs/README.md).
 
 ```bash
 go build ./...     # build
 go vet ./...       # static analysis
-go test ./...      # tests (the git layer is verified against real temp repos)
+go test -race ./...      # tests (the git layer is verified against real temp repos)
 ```
 
 ## Contributing
