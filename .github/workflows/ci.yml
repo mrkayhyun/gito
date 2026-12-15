@@ -162,6 +162,11 @@ jobs:
         env:
           GOBIN: ${{ runner.temp }}/bin-remote
           GOPROXY: direct
+          # Go fetches a shallow copy, then may immediately unshallow it.
+          # Keep background Git maintenance from rewriting shallow between fetches.
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: maintenance.auto
+          GIT_CONFIG_VALUE_0: 'false'
           GOFLAGS: -mod=mod
         run: |
           go install "github.com/${{ github.repository }}@${{ github.sha }}"
