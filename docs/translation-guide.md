@@ -1,5 +1,7 @@
 # Translation guide
 
+English · [한국어](translation-guide.ko.md)
+
 This guide explains how to add a new UI language (locale) to gito and how to find missing translations. It follows how `internal/i18n` works today. The package has no external files: every message lives in Go maps in [`internal/i18n/messages.go`](../internal/i18n/messages.go).
 
 Currently supported: `en`, `ko`, `ja`, `zh`. English is the canonical set.

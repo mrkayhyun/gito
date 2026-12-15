@@ -12,7 +12,7 @@ Commit the regenerated `demo.gif` whenever the UI changes.
 
 [`commands.md`](commands.md) lists the key bindings for every command. Update it when a screen's keys change.
 
-[`translation-guide.md`](translation-guide.md) explains how to add a UI language and check for missing translations.
+[`translation-guide.md`](translation-guide.md) explains how to add a UI language and check for missing translations. [한국어 번역 가이드](translation-guide.ko.md)
 
 ## Design documents
 
