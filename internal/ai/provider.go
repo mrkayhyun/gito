@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/mrkayhyun/gito/internal/config"
 )
 
 // commitPrompt is the instruction shared by every provider.
@@ -27,7 +29,29 @@ const (
 
 // NewProviderFromEnv selects a provider using GITO_AI_PROVIDER.
 // An empty value selects OrcaRouter, which keeps the previous behavior.
+//
+// Secret redaction is on unless GITO_AI_FULL_DIFF or ai.send_full_diff opts in.
 func NewProviderFromEnv() (Provider, error) {
+	p, err := newProviderFromEnv()
+	if err != nil {
+		return nil, err
+	}
+	if configFullDiff() {
+		switch c := p.(type) {
+		case *OrcaRouterClient:
+			c.FullDiff = true
+		case *OpenAICompatClient:
+			c.FullDiff = true
+		}
+	}
+	return p, nil
+}
+
+// configFullDiff reads ai.send_full_diff from the gito config. It is a
+// variable so tests can replace it.
+var configFullDiff = func() bool { return config.Load().AI.SendFullDiff }
+
+func newProviderFromEnv() (Provider, error) {
 	name := strings.ToLower(strings.TrimSpace(os.Getenv("GITO_AI_PROVIDER")))
 	switch name {
 	case "", ProviderOrcaRouter:

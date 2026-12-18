@@ -22,6 +22,9 @@ type OpenAICompatClient struct {
 	BaseURL    string
 	Model      string
 	HTTPClient *http.Client
+	// FullDiff sends the diff without redaction. Off by default; set from
+	// GITO_AI_FULL_DIFF or ai.send_full_diff by the constructors.
+	FullDiff bool
 }
 
 // NewOpenAICompatFromEnv builds a client from environment variables.
@@ -40,6 +43,7 @@ func NewOpenAICompatFromEnv() (*OpenAICompatClient, error) {
 		BaseURL:    baseURL,
 		Model:      model,
 		HTTPClient: &http.Client{Timeout: 35 * time.Second},
+		FullDiff:   FullDiffFromEnv(),
 	}, nil
 }
 
@@ -51,9 +55,7 @@ func (c *OpenAICompatClient) GenerateCommitSuggestion(ctx context.Context, diff 
 	if strings.TrimSpace(diff) == "" {
 		return Suggestion{}, errors.New("staged diff is empty")
 	}
-	if len(diff) > maxDiffBytes {
-		diff = diff[:maxDiffBytes] + "\n\n[diff truncated by gito]"
-	}
+	diff = PrepareDiff(diff, c.FullDiff).Text
 
 	body, err := json.Marshal(chatRequest{
 		Model: c.Model,

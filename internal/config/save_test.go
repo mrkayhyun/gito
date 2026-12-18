@@ -387,3 +387,33 @@ func TestSaveEmptyCommitTypesRemovesKeyKeepsOthers(t *testing.T) {
 		t.Errorf("saved = %s", got)
 	}
 }
+
+func TestSave_PreservesAISection(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config.json")
+	orig := `{"lang":"en","ai":{"send_full_diff":true,"future":1},"unknown":{"x":2}}`
+	if err := os.WriteFile(p, []byte(orig), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := Save(p, Config{Lang: "ko"}); err != nil {
+		t.Fatal(err)
+	}
+	after, err := Read(p)
+	if err != nil || !after.AI.SendFullDiff {
+		t.Fatalf("ai.send_full_diff lost: %+v, %v", after, err)
+	}
+	data, _ := os.ReadFile(p)
+	if !strings.Contains(string(data), `"future"`) || !strings.Contains(string(data), `"unknown"`) {
+		t.Errorf("unknown keys lost: %s", data)
+	}
+}
+
+func TestRead_SendFullDiffDefaultsOff(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(p, []byte(`{"lang":"en"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Read(p)
+	if err != nil || cfg.AI.SendFullDiff {
+		t.Fatalf("send_full_diff should default to off: %+v, %v", cfg, err)
+	}
+}
