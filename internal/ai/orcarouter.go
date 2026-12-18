@@ -35,6 +35,9 @@ type OrcaRouterClient struct {
 	BaseURL    string
 	Model      string
 	HTTPClient *http.Client
+	// FullDiff sends the diff without redaction. Off by default; set from
+	// GITO_AI_FULL_DIFF or ai.send_full_diff by the constructors.
+	FullDiff bool
 }
 
 // NewOrcaRouterFromEnv builds a client from environment variables.
@@ -62,6 +65,7 @@ func NewOrcaRouterFromEnv() (*OrcaRouterClient, error) {
 		HTTPClient: &http.Client{
 			Timeout: 35 * time.Second,
 		},
+		FullDiff: FullDiffFromEnv(),
 	}, nil
 }
 
@@ -98,9 +102,7 @@ func (c *OrcaRouterClient) GenerateCommitSuggestion(ctx context.Context, diff st
 		return Suggestion{}, errors.New("staged diff is empty")
 	}
 
-	if len(diff) > maxDiffBytes {
-		diff = diff[:maxDiffBytes] + "\n\n[diff truncated by gito]"
-	}
+	diff = PrepareDiff(diff, c.FullDiff).Text
 
 	payload := chatRequest{
 		Model: c.Model,

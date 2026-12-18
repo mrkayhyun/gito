@@ -54,6 +54,8 @@ While an AI suggestion is loading, only `ctrl+c` is accepted.
 
 ### Conventional Commits check
 
+AI suggestions redact secret-like strings (AWS keys, GitHub tokens, private keys, JWTs, `password`/`secret`/`token`/`api_key` values) from the staged diff before sending it and cap its size. This is best-effort, not a guarantee. To send the full diff, set `GITO_AI_FULL_DIFF=1` or `"ai": {"send_full_diff": true}` in the config. See [ai-commit.md](ai-commit.md#secret-redaction).
+
 Set `"commit_lint": true` in `gito.json` (or `~/.config/gito/config.json`) to check the message on the confirm step. gito warns when the header is not `type(scope): description`, the type is not in `commit_types`, the description or scope is malformed, or the body is not separated by a blank line. The warning never blocks the commit. The default is off, and `gito config` keeps the key as it is.
 
 ## log

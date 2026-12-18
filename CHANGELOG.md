@@ -12,6 +12,10 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 
 ## [Unreleased]
 
+### Changed
+
+- AI commit suggestions now redact secret-like strings (AWS keys, GitHub tokens, private key blocks, JWT-like strings, `password`/`secret`/`token`/`api_key` values) from the staged diff before sending it, for both OrcaRouter and OpenAI-compatible providers. This is best-effort, not a guarantee. Truncated diffs now say how many bytes were sent. To send the full diff, set `GITO_AI_FULL_DIFF=1` or `"ai": {"send_full_diff": true}`.
+
 ### Added
 
 - The commit wizard can check the message against the Conventional Commits format and show a warning on the confirm screen. It never blocks the commit. Set `"commit_lint": true` in `gito.json` to turn it on (default off). Allowed types come from `commit_types`. (#40)

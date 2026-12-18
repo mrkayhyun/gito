@@ -90,7 +90,7 @@ Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-n
 - **F. Accessibility**
   - [ ] **F1. Non-TTY and `--plain` output (M)**
 - **G. AI**
-  - [ ] **G1. Redact secret-like strings and cap diff size before sending (S or M)**: a safety issue, done first.
+  - [ ] **G1. Redact secret-like strings and cap diff size before sending (S or M)**: a safety issue, done first. (done: redaction and size cap; the preview screen is a follow-up)
   - [ ] **G2. Local model docs (S)** `[GFI]`: docs only; `docs/ai-commit.md` already has Ollama and LM Studio examples, so expand with an Ollama section, model choice and troubleshooting.
   - [ ] **G3. `gito changelog` or PR description draft (M)**
 - **H. Hooks**
@@ -147,7 +147,7 @@ v1.5.0 is the latest release; the next version is v1.6. These targets are propos
 | Version | Goal | Done when |
 | --- | --- | --- |
 | v1.5 | Quality foundation | At least half of the P0 UI test expansion, CI coverage report, Windows CI, CHANGELOG |
-| v1.6 | Wider adoption and known limits | Rest of P1 (at least 2 new package channels, demo refresh), known limits 2 (done), 4, 5, G1 redaction, `gito config` (done), A1 sync (no force push) |
+| v1.6 | Wider adoption and known limits | Rest of P1 (at least 2 new package channels, demo refresh), known limits 2 (done), 4, 5, G1 redaction (done, except preview), `gito config` (done), A1 sync (no force push) |
 | v1.7 | Safety and hooks | B2, B4, A1 force push, H1 and the trust hash decision, A7, I2 |
 | v1.8 | Workflow expansion | A2 merge, A3, A4, B1, B3, C2 |
 | v2.0 | Extensibility and polish | D1 keys on every screen, limit 3 menu, F1 and D2, C1, A5, E1. UI tests for all commands (done). The major version is bumped only for incompatible config or behavior changes (for example the trust hash scope) |

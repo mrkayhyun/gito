@@ -50,6 +50,15 @@ type Config struct {
 	// HooksPolicy is honored only from the user config. Save leaves it
 	// untouched.
 	HooksPolicy HooksPolicy `json:"hooks_policy,omitempty"`
+	// AI holds AI commit settings. Save leaves it untouched.
+	AI AIConfig `json:"ai,omitempty"`
+}
+
+// AIConfig holds the "ai" section of the config file.
+type AIConfig struct {
+	// SendFullDiff sends the staged diff to the AI provider without secret
+	// redaction. Default false (redaction on). GITO_AI_FULL_DIFF=1 does the same.
+	SendFullDiff bool `json:"send_full_diff,omitempty"`
 }
 
 // defaultCommitTypes builds the Conventional Commits default types with

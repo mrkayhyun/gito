@@ -52,4 +52,28 @@ Only the output of `git diff --cached` is sent to OrcaRouter. Unstaged and untra
 
 Review staged changes before using AI generation. A staged diff can contain source code, credentials, customer data, or other sensitive information. API usage may incur charges according to your OrcaRouter account and selected model.
 
-For latency and cost control, gito truncates very large staged diffs before sending them to the model.
+For latency and cost control, gito truncates very large staged diffs (over 60 KB) before sending them to the model and appends a note such as `[diff truncated by gito: first 61440 of 90210 bytes sent]`.
+
+### Secret redaction
+
+Before sending, gito replaces strings that look like secrets with `[REDACTED]`. This is on by default and applies to every provider. It covers:
+
+- AWS access key IDs (`AKIA...`, `ASIA...`)
+- GitHub tokens (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`, `github_pat_`)
+- private key blocks (`-----BEGIN ... PRIVATE KEY-----`)
+- JWT-like strings (`eyJ...` with three parts) and `Bearer` values
+- values assigned to names containing `password`, `secret`, `token`, `api_key`, `access_key` or `private_key` (`name=value`, `name: value`, `"name": "value"`)
+
+**Redaction is best-effort, not a guarantee.** It matches known shapes only. A secret in another format, or a short or unlabeled value, is sent as is. It can also hide harmless text that looks like a secret, which may make a suggestion less precise. Keep reviewing what you stage.
+
+To send the full diff without redaction (an explicit opt-in; the size cap still applies), use either:
+
+```bash
+export GITO_AI_FULL_DIFF=1          # also accepts true, yes, on
+```
+
+```json
+{ "ai": { "send_full_diff": true } }
+```
+
+The JSON goes in `gito.json` or `~/.config/gito/config.json`. `gito config` leaves the `ai` section as it is. The preview of the exact text before sending is not available in the UI yet (see the roadmap, G1).
