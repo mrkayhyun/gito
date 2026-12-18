@@ -23,6 +23,27 @@ func StashChangedFiles() ([]string, error) {
 	return files, nil
 }
 
+// StashUntrackedFiles lists untracked files that are not ignored, relative to
+// the repository root (the same base as StashChangedFiles).
+func StashUntrackedFiles() ([]string, error) {
+	top, err := exec.Command("git", "rev-parse", "--show-toplevel").Output()
+	if err != nil {
+		return nil, fmt.Errorf("git repository root: %w", err)
+	}
+	root := strings.TrimSuffix(string(top), "\n")
+	out, err := outGitRaw(root, "ls-files", "-z", "--others", "--exclude-standard", "--full-name")
+	if err != nil {
+		return nil, err
+	}
+	var files []string
+	for _, f := range strings.Split(out, "\x00") {
+		if f != "" {
+			files = append(files, f)
+		}
+	}
+	return files, nil
+}
+
 // GetHeadPatch returns the diff of path in the working tree against HEAD.
 // It is the input for StashPushHunks.
 func GetHeadPatch(path string) (FilePatch, error) {
@@ -36,10 +57,21 @@ func GetHeadPatch(path string) (FilePatch, error) {
 // StashPushPaths stashes all changes of the given tracked paths and leaves
 // every other change in the working tree. An empty message uses git's default.
 func StashPushPaths(message string, paths []string) error {
+	return StashPushPathsUntracked(message, paths, false)
+}
+
+// StashPushPathsUntracked is StashPushPaths that can also stash untracked
+// files. With includeUntracked, untracked files among paths are stashed (git's
+// -u), and the working tree copies are removed. Without it, an untracked path
+// makes git fail with "did not match any file(s) known to git".
+func StashPushPathsUntracked(message string, paths []string, includeUntracked bool) error {
 	if len(paths) == 0 {
 		return fmt.Errorf("no files selected")
 	}
 	args := []string{"--literal-pathspecs", "stash", "push"}
+	if includeUntracked {
+		args = append(args, "--include-untracked")
+	}
 	if message != "" {
 		args = append(args, "-m", message)
 	}
@@ -158,4 +190,15 @@ func outGit(dir string, env []string, args ...string) (string, error) {
 		return "", fmt.Errorf("git %s: %w", args[0], err)
 	}
 	return strings.TrimSpace(string(out)), nil
+}
+
+// outGitRaw is outGit without trimming, for NUL separated output.
+func outGitRaw(dir string, args ...string) (string, error) {
+	cmd := exec.Command("git", args...)
+	cmd.Dir = dir
+	out, err := cmd.Output()
+	if err != nil {
+		return "", fmt.Errorf("git %s: %w", args[0], err)
+	}
+	return string(out), nil
 }

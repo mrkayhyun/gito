@@ -128,7 +128,7 @@ See [Stage part of a file](../README.md#stage-part-of-a-file) for what hunk stag
 
 In the diff view, `q` or `esc` goes back.
 
-Push view (`s`): `space` marks a file, `h` lists its hunks, `enter` stashes the marked files (or the current one). In the hunk list, `space` marks hunks and `enter` stashes them. Unselected changes stay in the working tree. New (untracked) files are not listed.
+Push view (`s`): `space` marks a file, `h` lists its hunks, `enter` stashes the marked files (or the current one). In the hunk list, `space` marks hunks and `enter` stashes them. Unselected changes stay in the working tree. New (untracked) files are listed with `(new)`. Stashing one asks `y` to confirm, because it is stashed with `-u` and removed from the working tree. Ignored files are never listed, and a new file cannot be split into hunks.
 
 ## tag
 

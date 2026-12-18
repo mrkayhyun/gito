@@ -146,3 +146,85 @@ func runOut(t *testing.T, dir string, args ...string) string {
 	}
 	return out
 }
+
+func TestStashUntrackedFilesAndPush(t *testing.T) {
+	cleanup := setupRepo(t)
+	defer cleanup()
+	dir, _ := os.Getwd()
+	_ = os.WriteFile("a.txt", []byte("a\n"), 0o644)
+	run(t, dir, "add", "-A")
+	run(t, dir, "commit", "-q", "-m", "add a")
+	_ = os.WriteFile("a.txt", []byte("a2\n"), 0o644)
+	_ = os.WriteFile("new.txt", []byte("new\n"), 0o644)
+	_ = os.WriteFile("other.txt", []byte("other\n"), 0o644)
+	_ = os.WriteFile(".gitignore", []byte("ignored.txt\n"), 0o644)
+	_ = os.WriteFile("ignored.txt", []byte("x\n"), 0o644)
+	if err := os.MkdirAll("sub", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	_ = os.WriteFile("sub/deep.txt", []byte("deep\n"), 0o644)
+
+	files, err := StashUntrackedFiles()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Join(files, ",")
+	for _, want := range []string{"new.txt", "other.txt", ".gitignore", "sub/deep.txt"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in %v", want, files)
+		}
+	}
+	if strings.Contains(got, "ignored.txt") || strings.Contains(got, "a.txt") {
+		t.Errorf("unexpected entries: %v", files)
+	}
+
+	// Plain push rejects an untracked path.
+	if err := StashPushPaths("", []string{"new.txt"}); err == nil {
+		t.Fatal("plain push of an untracked path should fail")
+	}
+	if err := StashPushPathsUntracked("mixed", []string{"a.txt", "new.txt", "sub/deep.txt"}, true); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{"new.txt", "sub/deep.txt"} {
+		if _, err := os.Stat(f); !os.IsNotExist(err) {
+			t.Errorf("%s should be removed from the working tree", f)
+		}
+	}
+	if b, _ := os.ReadFile("a.txt"); string(b) != "a\n" {
+		t.Errorf("a.txt = %q", b)
+	}
+	if _, err := os.Stat("other.txt"); err != nil {
+		t.Errorf("unselected untracked file must stay: %v", err)
+	}
+	if _, err := os.Stat("ignored.txt"); err != nil {
+		t.Errorf("ignored file must stay: %v", err)
+	}
+	if err := StashPop("stash@{0}"); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile("new.txt"); string(b) != "new\n" {
+		t.Errorf("new.txt after pop = %q", b)
+	}
+	if b, _ := os.ReadFile("a.txt"); string(b) != "a2\n" {
+		t.Errorf("a.txt after pop = %q", b)
+	}
+}
+
+func TestStashPushUntrackedOnly(t *testing.T) {
+	cleanup := setupRepo(t)
+	defer cleanup()
+	_ = os.WriteFile("only.txt", []byte("o\n"), 0o644)
+	if err := StashPushPathsUntracked("", nil, true); err == nil {
+		t.Error("no paths should fail")
+	}
+	if err := StashPushPathsUntracked("u", []string{"only.txt"}, true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat("only.txt"); !os.IsNotExist(err) {
+		t.Error("only.txt should be stashed")
+	}
+	files, _ := StashUntrackedFiles()
+	if len(files) != 0 {
+		t.Errorf("files = %v", files)
+	}
+}

@@ -28,6 +28,7 @@ const (
 	stashPaneShow
 	stashPaneFiles
 	stashPaneHunks
+	stashPaneConfirmUntracked
 )
 
 // ── model ─────────────────────────────────────────────────────────────────────
@@ -116,6 +117,8 @@ func (m stashModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.updatePushFiles(msg)
 		case stashPaneHunks:
 			return m.updatePushHunks(msg)
+		case stashPaneConfirmUntracked:
+			return m.updatePushConfirmUntracked(msg)
 		}
 		return m.updateList(msg)
 	}
@@ -224,6 +227,8 @@ func (m stashModel) View() string {
 		return m.viewPushFiles()
 	case stashPaneHunks:
 		return m.viewPushHunks()
+	case stashPaneConfirmUntracked:
+		return m.viewPushConfirmUntracked()
 	}
 	return m.viewList()
 }
