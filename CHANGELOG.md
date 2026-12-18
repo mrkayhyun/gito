@@ -19,6 +19,7 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 ### Fixed
 
 - `gito config`: the last commit type can now be deleted. With none configured the defaults apply, and the screen says so. Other `gito.json` keys are kept.
+- `gito config`: `ctrl+c` now asks before discarding unsaved changes, like `esc` and `q`. From the commit type screens it returns to the list and shows the same prompt.
 
 ## [1.5.0] - 2026-12-11
 

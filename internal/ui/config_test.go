@@ -111,7 +111,52 @@ func TestConfigQuitConfirmsWhenDirty(t *testing.T) {
 		t.Error("y should quit and discard")
 	}
 	if _, cmd := m.Update(ctrlCKey()); cmd == nil {
-		t.Error("ctrl+c should always quit")
+		t.Error("ctrl+c should quit once the prompt is shown")
+	}
+}
+
+func TestConfigCtrlCAsksWhenDirty(t *testing.T) {
+	m := newConfigTestModel(t, config.Config{})
+	if _, cmd := m.Update(ctrlCKey()); cmd == nil {
+		t.Error("ctrl+c on a clean model should quit")
+	}
+
+	m = press(m, keyMsg("l"))
+	updated, cmd := m.Update(ctrlCKey())
+	m = updated.(configModel)
+	if cmd != nil || !m.confirmQuit {
+		t.Fatalf("ctrl+c on a dirty model should ask (cmd=%v confirm=%v)", cmd != nil, m.confirmQuit)
+	}
+	m = press(m, keyMsg("n"))
+	if m.confirmQuit {
+		t.Error("any other key should cancel the prompt")
+	}
+	m = press(m, ctrlCKey())
+	if _, cmd := m.Update(keyMsg("y")); cmd == nil {
+		t.Error("y should quit and discard")
+	}
+}
+
+func TestConfigCtrlCFromSubPanesAsksWhenDirty(t *testing.T) {
+	m := newConfigTestModel(t, config.Config{})
+	m = press(m, keyMsg("l"), keyMsg("j"), keyMsg("j"), enterKey())
+	if m.pane != configPaneTypes {
+		t.Fatalf("pane=%v, want types", m.pane)
+	}
+	updated, cmd := m.Update(ctrlCKey())
+	m = updated.(configModel)
+	if cmd != nil || !m.confirmQuit || m.pane != configPaneList {
+		t.Fatalf("types pane: cmd=%v confirm=%v pane=%v", cmd != nil, m.confirmQuit, m.pane)
+	}
+
+	m = press(m, keyMsg("n"), enterKey(), keyMsg("a"))
+	if m.pane != configPaneForm {
+		t.Fatalf("pane=%v, want form", m.pane)
+	}
+	updated, cmd = m.Update(ctrlCKey())
+	m = updated.(configModel)
+	if cmd != nil || !m.confirmQuit || m.pane != configPaneList {
+		t.Fatalf("form pane: cmd=%v confirm=%v pane=%v", cmd != nil, m.confirmQuit, m.pane)
 	}
 }
 
