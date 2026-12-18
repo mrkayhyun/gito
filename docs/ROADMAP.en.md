@@ -106,7 +106,7 @@ Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-n
 1. Key bindings exist only on the launcher menu: D1 (L, per screen).
 2. stash push does not handle untracked files (S).
 3. 16 menu items but only 10 number shortcuts: two-digit entry, letter shortcuts, or a `/` filter (S or M).
-4. The last commit type cannot be deleted in config: allow it and fall back to defaults (S, `[GFI]`).
+4. The last commit type cannot be deleted in config: allow it and fall back to defaults (S, `[GFI]`). (done)
 5. `ctrl+c` in the config screen quits without the unsaved prompt (S, `[GFI]`).
 6. No `gito hooks trust` subcommand: H1.
 7. The trust hash covers only the hooks section: decide whether to include `hooks_policy`. Doing so invalidates existing trust once, so discuss with the maintainer (M).

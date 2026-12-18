@@ -226,3 +226,23 @@ func TestConfigViews(t *testing.T) {
 		t.Errorf("form view missing key field:\n%s", v)
 	}
 }
+
+func TestConfigDeleteLastCommitTypeFallsBackToDefaults(t *testing.T) {
+	cfg := config.Config{CommitTypes: []config.CommitType{{Key: "only", Label: "Only"}}}
+	m := newConfigTestModel(t, cfg)
+	m = press(m, keyMsg("j"), keyMsg("j"), enterKey())
+	m = press(m, keyMsg("d"))
+	if m.cfg.CommitTypes != nil {
+		t.Fatalf("commit types = %v, want nil", m.cfg.CommitTypes)
+	}
+	if m.successMsg == "" || !strings.Contains(m.viewTypes(), m.successMsg) {
+		t.Errorf("fallback notice missing: %q", m.successMsg)
+	}
+	if m.typeCursor != 0 {
+		t.Errorf("typeCursor = %d", m.typeCursor)
+	}
+	m = press(m, keyMsg("j"))
+	if m.successMsg != "" {
+		t.Errorf("notice should clear on next key")
+	}
+}

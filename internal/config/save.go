@@ -265,6 +265,21 @@ func RemoveCommitType(types []CommitType, i int) []CommitType {
 	return append(out, types[i+1:]...)
 }
 
+// DeleteCommitType removes the entry at index i from the types being edited.
+// Removing the last entry is allowed: the result is nil, which Load and Save
+// treat as "not configured", so the defaults apply again. fellBack reports
+// that case so callers can tell the user.
+func DeleteCommitType(types []CommitType, i int) (out []CommitType, fellBack bool) {
+	if i < 0 || i >= len(types) {
+		return types, false
+	}
+	out = RemoveCommitType(types, i)
+	if len(out) == 0 {
+		return nil, true
+	}
+	return out, false
+}
+
 // MoveCommitType swaps the entry at index i with its neighbour (delta -1 moves
 // it up, +1 down). It returns the new slice and the entry's new index; out of
 // range moves leave the slice unchanged.

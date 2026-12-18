@@ -184,6 +184,7 @@ func (m *configModel) cycleRow(delta int) {
 
 func (m configModel) updateTypes(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	m.errMsg = ""
+	m.successMsg = ""
 	types := m.types()
 
 	switch msg.String() {
@@ -209,7 +210,11 @@ func (m configModel) updateTypes(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.typeCursor = idx
 	case "d", "D":
 		if m.typeCursor < len(types) {
-			m.setTypes(config.RemoveCommitType(types, m.typeCursor))
+			out, fellBack := config.DeleteCommitType(types, m.typeCursor)
+			m.setTypes(out)
+			if fellBack {
+				m.successMsg = i18n.T("config.types_cleared")
+			}
 			if n := len(m.types()); m.typeCursor >= n {
 				m.typeCursor = n - 1
 			}
@@ -376,6 +381,9 @@ func (m configModel) viewTypes() string {
 
 	if m.errMsg != "" {
 		sb.WriteString(style.Failure.Render("! "+m.errMsg) + "\n\n")
+	}
+	if m.successMsg != "" {
+		sb.WriteString(style.Success.Render("✓ "+m.successMsg) + "\n\n")
 	}
 	types := m.types()
 	if len(types) == 0 {
