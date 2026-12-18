@@ -122,6 +122,21 @@ func (m configModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+// quitOrConfirm quits at once when nothing changed. Otherwise it returns to the
+// list pane and asks before discarding the unsaved changes, so ctrl+c behaves
+// like esc and q on every pane.
+func (m configModel) quitOrConfirm() (tea.Model, tea.Cmd) {
+	if !m.dirty() {
+		return m, tea.Quit
+	}
+	m.pane = configPaneList
+	m.errMsg = ""
+	m.keyInput.Blur()
+	m.labelInput.Blur()
+	m.confirmQuit = true
+	return m, nil
+}
+
 func (m configModel) updateList(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if m.confirmQuit {
 		if s := msg.String(); s == "y" || s == "Y" || s == "ctrl+c" {
@@ -135,14 +150,8 @@ func (m configModel) updateList(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	m.successMsg = ""
 
 	switch msg.String() {
-	case "ctrl+c":
-		return m, tea.Quit
-	case "q", "esc":
-		if m.dirty() {
-			m.confirmQuit = true
-			return m, nil
-		}
-		return m, tea.Quit
+	case "ctrl+c", "q", "esc":
+		return m.quitOrConfirm()
 	case "up", "k":
 		if m.cursor > 0 {
 			m.cursor--
@@ -189,7 +198,7 @@ func (m configModel) updateTypes(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	switch msg.String() {
 	case "ctrl+c":
-		return m, tea.Quit
+		return m.quitOrConfirm()
 	case "q", "esc":
 		m.pane = configPaneList
 	case "up", "k":
@@ -257,7 +266,7 @@ func (m *configModel) focusFormField() tea.Cmd {
 func (m configModel) updateForm(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "ctrl+c":
-		return m, tea.Quit
+		return m.quitOrConfirm()
 	case "esc":
 		m.pane = configPaneTypes
 		m.errMsg = ""
