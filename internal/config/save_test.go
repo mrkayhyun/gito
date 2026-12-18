@@ -356,3 +356,34 @@ func TestRead_CommitLintDefaultsOff(t *testing.T) {
 		t.Fatalf("commit_lint should default to off: %+v, %v", cfg, err)
 	}
 }
+
+func TestDeleteCommitTypeLastFallsBack(t *testing.T) {
+	one := []CommitType{{Key: "a", Label: "A"}}
+	out, fell := DeleteCommitType(one, 0)
+	if out != nil || !fell || len(one) != 1 {
+		t.Errorf("delete last: out=%v fell=%v", out, fell)
+	}
+	two := []CommitType{{Key: "a"}, {Key: "b"}}
+	if out, fell := DeleteCommitType(two, 0); len(out) != 1 || fell {
+		t.Errorf("delete one of two: %v %v", out, fell)
+	}
+	if out, fell := DeleteCommitType(two, 5); len(out) != 2 || fell {
+		t.Errorf("out of range: %v %v", out, fell)
+	}
+}
+
+func TestSaveEmptyCommitTypesRemovesKeyKeepsOthers(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "gito.json")
+	in := `{"commit_types":[{"key":"a","label":"A"}],"commit_lint":true,"hooks_policy":{"x":1}}`
+	if err := os.WriteFile(path, []byte(in), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := Save(path, Config{}); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(path)
+	got := string(data)
+	if strings.Contains(got, "commit_types") || !strings.Contains(got, "commit_lint") || !strings.Contains(got, "hooks_policy") {
+		t.Errorf("saved = %s", got)
+	}
+}
