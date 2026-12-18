@@ -80,3 +80,53 @@ func TestStashPushHunkSelection(t *testing.T) {
 		t.Error("view-only patch should show an error")
 	}
 }
+
+func newStashPushUntrackedModel() stashModel {
+	m := newStashTestModel()
+	m, _ = stashStep(m, stashFilesMsg{files: []string{"a.go"}, untracked: []string{"new.go"}})
+	return m
+}
+
+func TestStashPushUntrackedListedAndNoHunks(t *testing.T) {
+	m := newStashPushUntrackedModel()
+	if len(m.push.files) != 2 || !m.push.untracked["new.go"] || m.push.untracked["a.go"] {
+		t.Fatalf("files=%v untracked=%v", m.push.files, m.push.untracked)
+	}
+	m, _ = stashStep(m, keyMsg("j"))
+	m, cmd := stashStep(m, keyMsg("h"))
+	if cmd != nil || m.errMsg == "" || m.pane != stashPaneFiles {
+		t.Errorf("hunks on a new file: cmd=%v err=%q pane=%v", cmd, m.errMsg, m.pane)
+	}
+}
+
+func TestStashPushUntrackedOnlyList(t *testing.T) {
+	m := newStashTestModel()
+	m, _ = stashStep(m, stashFilesMsg{untracked: []string{"n.go"}})
+	if m.pane != stashPaneFiles || m.errMsg != "" {
+		t.Errorf("pane=%v err=%q", m.pane, m.errMsg)
+	}
+}
+
+func TestStashPushUntrackedConfirm(t *testing.T) {
+	m := newStashPushUntrackedModel()
+	// A tracked-only selection pushes without asking.
+	if _, cmd := stashStep(m, enterKey()); cmd == nil {
+		t.Error("tracked file should push directly")
+	}
+	m, _ = stashStep(m, keyMsg("j"))
+	m, cmd := stashStep(m, enterKey())
+	if cmd != nil || m.pane != stashPaneConfirmUntracked {
+		t.Fatalf("expected confirm pane, pane=%v cmd=%v", m.pane, cmd)
+	}
+	if m.View() == "" {
+		t.Error("confirm view is empty")
+	}
+	back, cmd := stashStep(m, keyMsg("n"))
+	if cmd != nil || back.pane != stashPaneFiles {
+		t.Errorf("n should return to files: pane=%v", back.pane)
+	}
+	_, cmd = stashStep(m, keyMsg("y"))
+	if cmd == nil {
+		t.Error("y should start the push")
+	}
+}

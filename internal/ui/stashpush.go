@@ -16,14 +16,18 @@ type stashPushState struct {
 	marked map[string]bool
 	cursor int
 
+	// untracked marks entries of files that are new (untracked) files.
+	untracked map[string]bool
+
 	patch      git.FilePatch
 	hunkCursor int
 	hunkMarked map[int]bool
 }
 
 type stashFilesMsg struct {
-	files []string
-	err   error
+	files     []string
+	untracked []string
+	err       error
 }
 type stashPatchMsg struct {
 	patch git.FilePatch
@@ -34,7 +38,11 @@ type stashPushDoneMsg struct{ err error }
 func doStashFiles() tea.Cmd {
 	return func() tea.Msg {
 		files, err := git.StashChangedFiles()
-		return stashFilesMsg{files, err}
+		if err != nil {
+			return stashFilesMsg{err: err}
+		}
+		untracked, err := git.StashUntrackedFiles()
+		return stashFilesMsg{files: files, untracked: untracked, err: err}
 	}
 }
 
@@ -45,8 +53,10 @@ func doStashPatch(path string) tea.Cmd {
 	}
 }
 
-func doStashPushPaths(paths []string) tea.Cmd {
-	return func() tea.Msg { return stashPushDoneMsg{git.StashPushPaths("", paths)} }
+func doStashPushPaths(paths []string, includeUntracked bool) tea.Cmd {
+	return func() tea.Msg {
+		return stashPushDoneMsg{git.StashPushPathsUntracked("", paths, includeUntracked)}
+	}
 }
 
 func doStashPushHunks(patch git.FilePatch, hunks []int) tea.Cmd {
@@ -61,11 +71,16 @@ func (m stashModel) handleStashPushMsg(msg tea.Msg) (stashModel, tea.Cmd, bool) 
 			m.errMsg = msg.err.Error()
 			return m, nil, true
 		}
-		if len(msg.files) == 0 {
+		if len(msg.files)+len(msg.untracked) == 0 {
 			m.errMsg = i18n.T("stash.push_none")
 			return m, nil, true
 		}
-		m.push = stashPushState{files: msg.files, marked: map[string]bool{}}
+		files := append(append([]string{}, msg.files...), msg.untracked...)
+		untracked := map[string]bool{}
+		for _, f := range msg.untracked {
+			untracked[f] = true
+		}
+		m.push = stashPushState{files: files, marked: map[string]bool{}, untracked: untracked}
 		m.pane = stashPaneFiles
 	case stashPatchMsg:
 		if msg.err != nil {
@@ -118,18 +133,47 @@ func (m stashModel) updatePushFiles(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			p.marked[f] = true
 		}
 	case "h":
+		if p.untracked[p.files[p.cursor]] {
+			m.errMsg = i18n.T("stash.push_no_hunks")
+			return m, nil
+		}
 		return m, doStashPatch(p.files[p.cursor])
 	case "enter":
-		var paths []string
-		for _, f := range p.files {
-			if p.marked[f] {
-				paths = append(paths, f)
+		paths := p.pushPaths()
+		for _, f := range paths {
+			if p.untracked[f] {
+				// New files are stashed with -u: ask first.
+				m.pane = stashPaneConfirmUntracked
+				return m, nil
 			}
 		}
-		if len(paths) == 0 {
-			paths = []string{p.files[p.cursor]}
+		return m, doStashPushPaths(paths, false)
+	}
+	return m, nil
+}
+
+// pushPaths returns the marked files, or the current one when none is marked.
+func (p stashPushState) pushPaths() []string {
+	var paths []string
+	for _, f := range p.files {
+		if p.marked[f] {
+			paths = append(paths, f)
 		}
-		return m, doStashPushPaths(paths)
+	}
+	if len(paths) == 0 {
+		paths = []string{p.files[p.cursor]}
+	}
+	return paths
+}
+
+func (m stashModel) updatePushConfirmUntracked(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.String() {
+	case "ctrl+c":
+		return m, tea.Quit
+	case "y":
+		return m, doStashPushPaths(m.push.pushPaths(), true)
+	case "n", "q", "esc":
+		m.pane = stashPaneFiles
 	}
 	return m, nil
 }
@@ -171,6 +215,21 @@ func (m stashModel) updatePushHunks(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+func (m stashModel) viewPushConfirmUntracked() string {
+	var sb strings.Builder
+	sb.WriteString(style.Title.Render("gito stash  ›  push") + "\n")
+	sb.WriteString(style.Dimmed.Render(i18n.T("stash.push_confirm_untracked")) + "\n\n")
+	for _, f := range m.push.pushPaths() {
+		tag := ""
+		if m.push.untracked[f] {
+			tag = "  " + style.Dimmed.Render(i18n.T("stash.push_new_tag"))
+		}
+		sb.WriteString("  " + f + tag + "\n")
+	}
+	sb.WriteString("\n" + style.Dimmed.Render(i18n.T("stash.push_confirm_untracked_hint")) + "\n")
+	return sb.String()
+}
+
 func (m stashModel) viewPushFiles() string {
 	var sb strings.Builder
 	sb.WriteString(style.Title.Render("gito stash  ›  push") + "\n")
@@ -187,7 +246,11 @@ func (m stashModel) viewPushFiles() string {
 		if i == m.push.cursor {
 			cursor = cursorGlyp.Render("▶") + " "
 		}
-		sb.WriteString(cursor + box + f + "\n")
+		tag := ""
+		if m.push.untracked[f] {
+			tag = "  " + style.Dimmed.Render(i18n.T("stash.push_new_tag"))
+		}
+		sb.WriteString(cursor + box + f + tag + "\n")
 	}
 	return sb.String()
 }

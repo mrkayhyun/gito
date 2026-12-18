@@ -104,7 +104,7 @@ Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-n
 ### Known limits to fix
 
 1. Key bindings exist only on the launcher menu: D1 (L, per screen).
-2. stash push does not handle untracked files (S).
+2. stash push does not handle untracked files (S) (done).
 3. 16 menu items but only 10 number shortcuts: two-digit entry, letter shortcuts, or a `/` filter (S or M).
 4. The last commit type cannot be deleted in config: allow it and fall back to defaults (S, `[GFI]`). (done)
 5. `ctrl+c` in the config screen quits without the unsaved prompt (S, `[GFI]`). (done)
@@ -147,7 +147,7 @@ v1.5.0 is the latest release; the next version is v1.6. These targets are propos
 | Version | Goal | Done when |
 | --- | --- | --- |
 | v1.5 | Quality foundation | At least half of the P0 UI test expansion, CI coverage report, Windows CI, CHANGELOG |
-| v1.6 | Wider adoption and known limits | Rest of P1 (at least 2 new package channels, demo refresh), known limits 2, 4, 5, G1 redaction, `gito config` (done), A1 sync (no force push) |
+| v1.6 | Wider adoption and known limits | Rest of P1 (at least 2 new package channels, demo refresh), known limits 2 (done), 4, 5, G1 redaction, `gito config` (done), A1 sync (no force push) |
 | v1.7 | Safety and hooks | B2, B4, A1 force push, H1 and the trust hash decision, A7, I2 |
 | v1.8 | Workflow expansion | A2 merge, A3, A4, B1, B3, C2 |
 | v2.0 | Extensibility and polish | D1 keys on every screen, limit 3 menu, F1 and D2, C1, A5, E1. UI tests for all commands (done). The major version is bumped only for incompatible config or behavior changes (for example the trust hash scope) |
