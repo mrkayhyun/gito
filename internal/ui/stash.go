@@ -26,6 +26,9 @@ type stashPane int
 const (
 	stashPaneList stashPane = iota
 	stashPaneShow
+	stashPaneFiles
+	stashPaneHunks
+	stashPaneConfirmUntracked
 )
 
 // ── model ─────────────────────────────────────────────────────────────────────
@@ -34,6 +37,7 @@ type stashModel struct {
 	stashes []git.StashEntry
 	cursor  int
 	pane    stashPane
+	push    stashPushState
 
 	vp      viewport.Model
 	vpReady bool
@@ -80,6 +84,9 @@ func (m stashModel) Init() tea.Cmd { return doStashLoad() }
 // ── Update ───────────────────────────────────────────────────────────────────
 
 func (m stashModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if next, cmd, ok := m.handleStashPushMsg(msg); ok {
+		return next, cmd
+	}
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
@@ -103,8 +110,15 @@ func (m stashModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.vpReady = true
 
 	case tea.KeyMsg:
-		if m.pane == stashPaneShow {
+		switch m.pane {
+		case stashPaneShow:
 			return m.updateShow(msg)
+		case stashPaneFiles:
+			return m.updatePushFiles(msg)
+		case stashPaneHunks:
+			return m.updatePushHunks(msg)
+		case stashPaneConfirmUntracked:
+			return m.updatePushConfirmUntracked(msg)
 		}
 		return m.updateList(msg)
 	}
@@ -193,6 +207,8 @@ func (m stashModel) updateList(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.vpReady = false
 			return m, doStashShow(m.stashes[m.cursor].Ref)
 		}
+	case "s": // interactive push
+		return m, doStashFiles()
 	case "D": // drop
 		if m.cursor < len(m.stashes) {
 			m.confirmDrop = true
@@ -204,8 +220,15 @@ func (m stashModel) updateList(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 // ── View ─────────────────────────────────────────────────────────────────────
 
 func (m stashModel) View() string {
-	if m.pane == stashPaneShow {
+	switch m.pane {
+	case stashPaneShow:
 		return m.viewShow()
+	case stashPaneFiles:
+		return m.viewPushFiles()
+	case stashPaneHunks:
+		return m.viewPushHunks()
+	case stashPaneConfirmUntracked:
+		return m.viewPushConfirmUntracked()
 	}
 	return m.viewList()
 }

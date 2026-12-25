@@ -106,3 +106,31 @@ func TestMenuQuitKeys(t *testing.T) {
 		}
 	}
 }
+
+func TestMenuHooksBelowBuiltins(t *testing.T) {
+	hs := []menuHook{{Name: "lint", Title: "Lint"}, {Name: "test", Title: "Test"}}
+	last := len(MenuItems) + len(hs) - 1
+
+	m := menuModel{hooks: hs, cursor: len(MenuItems) - 1}
+	updated, _ := m.Update(keyMsg("j"))
+	if got := updated.(menuModel).cursor; got != len(MenuItems) {
+		t.Errorf("down from the last built-in should reach the first hook, got %d", got)
+	}
+
+	updated, _ = menuModel{hooks: hs}.Update(keyMsg("G"))
+	if got := updated.(menuModel).cursor; got != last {
+		t.Errorf("'G' should jump to the last hook (%d), got %d", last, got)
+	}
+
+	updated, _ = menuModel{hooks: hs, cursor: len(MenuItems) + 1}.Update(enterKey())
+	final := updated.(menuModel)
+	if final.chosen != "run" || len(final.args) != 1 || final.args[0] != "test" {
+		t.Errorf("enter on a hook should choose run [test], got %q %v", final.chosen, final.args)
+	}
+
+	// Number shortcuts only address built-in commands.
+	updated, _ = menuModel{hooks: hs}.Update(keyMsg("1"))
+	if got := updated.(menuModel).chosen; got != MenuItems[0].Key {
+		t.Errorf("'1' should select %q, got %q", MenuItems[0].Key, got)
+	}
+}

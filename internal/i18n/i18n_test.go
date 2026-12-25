@@ -129,3 +129,20 @@ func TestTf_FormatsArgs(t *testing.T) {
 		t.Errorf("Tf(key) with no args = %q, want %q (== T(key))", got, want)
 	}
 }
+
+// TestCatalogKeyParity guards the rule that every message key exists in all
+// four languages, so a new command never ships with an untranslated screen.
+func TestCatalogKeyParity(t *testing.T) {
+	for lang, table := range catalog {
+		for key := range en {
+			if _, ok := table[key]; !ok {
+				t.Errorf("language %v is missing key %q", lang, key)
+			}
+		}
+		for key := range table {
+			if _, ok := en[key]; !ok {
+				t.Errorf("language %v has key %q that English lacks", lang, key)
+			}
+		}
+	}
+}

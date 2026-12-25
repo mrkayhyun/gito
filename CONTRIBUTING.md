@@ -62,16 +62,59 @@ Two rules keep the layers honest:
 
 ### Adding a new command
 
-1. Add the git wrapper function **and its tests** in `internal/git`. Tests
-   there operate on a real temporary repository — see the existing
-   `*_ext_test.go` files for the pattern.
-2. Add an `xxxModel` (`Init`/`Update`/`View`) plus `RunXxx()` in `internal/ui`.
-   `stash.go` and `tag.go` are the best templates to copy.
-3. Register the command in the `main.go` switch and in the help text.
-4. Add user-facing strings to **all four locales** in `internal/i18n`. If you
-   only speak one of them, add English for the rest and say so in the PR — a
-   native speaker can follow up, and that is much better than a missing key.
-5. Run the checks above.
+`tag` is the worked example below. Names in `code` are real; swap `Tag` and
+`tag` for your command. `stash.go` is a simpler template if you only need a
+list and a detail view.
+
+1. **Git wrapper and tests, in `internal/git`.** Add exported functions that
+   run `git` and return data or an error, as `GetTags`, `CreateTag`,
+   `DeleteTag` and `ShowTag` do in `git.go`. Validate user-supplied names with
+   `ValidateRefName` and follow the rules in
+   [Working with git arguments](#working-with-git-arguments). Test them against
+   a real temporary repository: `setupRepo(t)` (defined in `tag_test.go`)
+   creates a repo with one commit and chdirs into it, and `run(t, dir, args...)`
+   runs git inside it. See `TestTagLifecycle` in `internal/git/tag_test.go`.
+2. **Model in `internal/ui`.** Create `internal/ui/tag.go` with a `tagModel`
+   struct that implements `Init`, `Update` and `View`, plus an exported
+   `RunTag()` that builds the model and starts `tea.NewProgram(m,
+   tea.WithAltScreen())`. Follow the layout of `tag.go`:
+   - a pane enum (`tagPaneList`, `tagPaneShow`, `tagPaneCreate`) and one
+     `updateXxx` method per pane, called from `Update`;
+   - `tea.Cmd` helpers such as `doTagLoad()` that call `internal/git` and
+     return messages (`tagListMsg`, `tagErrMsg`, `tagShowMsg`). The UI never
+     runs `exec` itself.
+3. **Strings in `internal/i18n/messages.go`.** Add a `menu.<name>` key for the
+   launcher description and one `<name>.*` key per user-facing string (for tag:
+   `menu.tag`, `tag.hint_list`, `tag.none`, `tag.created`). Add each key to
+   all four maps: `en`, `ko`, `ja` and `zh`. Read them with `i18n.T(key)`, or
+   `i18n.Tf(key, args...)` when the string contains `%s`. A key missing from a
+   locale falls back to English and then to the key itself, so gaps are
+   visible but not fatal.
+4. **Menu entry in `internal/ui/menu.go`.** Append a `MenuItem` to `MenuItems`:
+   `{"tag", "⌂", "menu.tag"}` is the subcommand name, an icon, and the
+   description key from step 3. The launcher, `gito help`, `isKnown` in
+   `main.go` and shell completion (`completion.go`) all read `MenuItems`, so
+   none of them need a separate edit. The order sets the number shortcuts: 1
+   to 9 select the first nine items and 0 selects the tenth.
+5. **Dispatch in `main.go`.** Add a case to the `switch cmd` in `dispatch`:
+   `case "tag": ui.RunTag()`. Without it the command is listed but does
+   nothing. Commands reject positional arguments unless they are in
+   `argCommands` (currently `log` and `blame`).
+6. **UI tests in `internal/ui`.** Add `tag_test.go`. Build the model by hand
+   (`newTagListModel()` returns a `tagModel` on the list pane with fixed
+   entries), then drive `Update` with the helpers in `uitest_test.go`
+   (`keyMsg`, `enterKey`, `escKey`, `ctrlCKey`) and assert on the returned
+   model and on `View()`. This tests key handling and rendering without a git
+   repository. `menu_test.go` already covers `MenuItems`, and
+   `completion_test.go` checks that completion lists every item.
+7. **Run the checks** from [Before you open a pull request](#before-you-open-a-pull-request),
+   then run `go run . <name>` once by hand.
+
+If you only speak one of the four locales, add English text for the rest and
+say so in the PR. A native speaker can follow up, and that is much better than
+a missing key.
+
+To add a whole new language, see the [translation guide](docs/translation-guide.md).
 
 ### Working with git arguments
 
@@ -91,6 +134,12 @@ delete) must go through a confirmation step, and the confirm UI must accept
 `esc` to cancel. A new destructive command without a confirm will be asked to
 add one in review.
 
+## Roadmap
+
+Looking for something to work on? See the [roadmap](docs/ROADMAP.en.md) (an English summary of the
+Korean [full roadmap](docs/ROADMAP.md)) for prioritized items with rough sizes and acceptance hints. Open an
+issue to agree on the approach before starting a larger item.
+
 ## Commits and pull requests
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/)
@@ -108,3 +157,14 @@ Maintainers only. Releases are tag-driven: pushing a `vX.Y.Z` tag triggers
 `.github/workflows/release.yml`, which runs GoReleaser to build the
 cross-platform archives, publish the GitHub release, and push the Homebrew
 formula to `mrkayhyun/homebrew-tap`.
+
+### Release cadence and changelog
+
+We aim for a release every 4 to 6 weeks, or sooner for a security fix. User-facing
+changes are recorded in [CHANGELOG.md](CHANGELOG.md) under `## [Unreleased]` in
+the same PR that makes the change (`feat:` and `fix:` changes; `docs:`, `test:`,
+`chore:` and `ci:` are skipped, matching the filters in `.goreleaser.yaml`). To
+cut a release, a maintainer renames `Unreleased` to the new version and date,
+adds a fresh empty `Unreleased` section, updates the compare links at the bottom,
+and then pushes the tag. GoReleaser generates the GitHub release notes from the
+same commits.

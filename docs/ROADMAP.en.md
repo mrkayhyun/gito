@@ -1,0 +1,167 @@
+# gito roadmap (English summary)
+
+> This is a summary of the Korean [ROADMAP.md](ROADMAP.md), which is the full and authoritative version. If they differ, the Korean file wins. Please keep both in sync.
+
+The latest release is v1.5.0. Every item can be discussed and changed through issues and pull requests. Sizes are rough effort: S (within a day), M (a few days), L (a week or more).
+
+## Vision and principles
+
+gito handles common git tasks quickly and safely in a keyboard-driven TUI.
+
+- **Small, focused subcommands.** One command does one job. Deepening existing commands comes before adding new ones.
+- **Safe by default.** Irreversible actions ask for confirmation, and `internal/git` keeps option-injection checks (such as `--end-of-options`).
+- **Minimal, readable code.** One Bubble Tea model per command, and `internal/git` never imports the TUI. The repeated structure makes new commands easy to add.
+
+## Current status
+
+- 18 subcommands (the `dispatch` cases; `help`, `version`, `menu`, `completion` not counted): commit, log, branch, status, stash, tag, remote, diff, reflog, blame, rebase, cherry-pick, conflict, undo, worktree, config, hooks, run. 16 appear in the menu; hooks and run do not.
+- Messages in en, ko, ja, zh.
+- AI commit messages: OrcaRouter by default, OpenAI-compatible providers selectable (see [ai-commit.md](ai-commit.md)).
+- Config file (`./gito.json` or `~/.config/gito/config.json`): `lang`, `theme`, `commit_types`, `keys`, `hooks`, `hooks_policy`.
+- Releases: tag-based GoReleaser for linux/darwin/windows on amd64/arm64, plus a Homebrew tap. Latest tag is v1.5.0.
+- CI: gofmt, build, vet, `go test -race` with a coverage summary, gosec, install smoke test, shellcheck. Windows runs build and test (without `-race`). Build and test also run on ubuntu and macos with Go 1.24 and the latest stable. Dependabot updates dependencies weekly.
+- Test coverage: `internal/git` about 84%, `internal/ai` about 80%, `internal/i18n` about 93%, `internal/config` about 89%, `internal/hooks` about 87%. All subcommand screens and the menu have UI tests.
+- Changes are recorded in `CHANGELOG.md` and the GitHub release notes. Release cadence is 4 to 6 weeks (see [CONTRIBUTING.md](../CONTRIBUTING.md)).
+- Not yet available: tooling that keeps release notes and `CHANGELOG.md` in sync. This is done by hand in release PRs.
+
+## P0. Stability and quality
+
+Make existing features dependable.
+
+- [x] **Expand UI tests (L)**: branch, stash, remote, diff, rebase, cherry-pick, undo, worktree.
+- [x] **CI coverage report (S)**: per-package coverage visible on every PR.
+- [x] **Windows CI (M)**: build and test on `windows-latest`.
+- [x] **macOS CI and Go version matrix (S)**: `macos-latest` with Go 1.24 and the latest stable.
+- [x] **Error path review (M)**: no hangs or panics on git failures, conflicts, or empty repositories, pinned by tests.
+
+## P1. Growth and adoption
+
+Make gito easy to find, install, and contribute to.
+
+- [x] **CHANGELOG and release cadence (S)**
+- [x] **good first issue triage (S)**: labels created and S-sized items filed as issues (#40 to #47).
+- [ ] **More package channels (M)**: Scoop, winget, AUR, nix, each documented in the README.
+- [x] **Refresh the demo (S)**: regenerate `docs/demo.gif` from `demo.tape` to show recent features.
+- [x] **Expand docs (M)**: per-command guides and key binding tables in `docs/` (see [commands.md](commands.md)).
+- [x] **"Add a new command" guide (S)**: step-by-step example in CONTRIBUTING.
+
+## P2. Features
+
+- [x] **`gito config` command (M)**: change `lang`, `theme`, `commit_types` from the TUI.
+- [x] **Custom key bindings (M)**: configurable keys, with conflicts reported as errors.
+- [x] **Conflict resolution helper (L)**: pick ours/theirs during rebase or cherry-pick ([design](design/conflict-helper.md), Korean).
+- [x] **Interactive stash push (M)**: stash selected files or hunks.
+- [x] **Conventional Commits check (S)**: warn on malformed messages, switchable in config.
+- [x] **AI provider abstraction (M)**: an interface in `internal/ai`, with a second provider example.
+
+## P3. Ecosystem
+
+- [x] **Custom command hooks (L)**: external commands registered in config and shown in the menu, with the security model written first ([design](design/custom-hooks.md), Korean).
+- [x] **Community translation guide (S)**: how to add a locale and find missing translations.
+- [ ] **Telemetry-free metrics (S)**: review public metrics (stars, downloads, issue response time) each quarter, with no remote collection.
+
+## P4. Next phase (after v1.6)
+
+Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-next-research.md) (Korean), which hold the problem statements, risks, and dependent files. All items are proposals and depend on the maintainer questions in section 9 of those notes. `[GFI]` marks good first issue candidates. This English section is intentionally condensed and omits the per-item completion criteria; ROADMAP.md (Korean) is authoritative and complete.
+
+- **A. Daily workflow**
+  - [ ] **A1. `gito sync` (M)**: fetch, `pull --ff-only`, push with ahead/behind shown; no force push in v1.6; force push is added in v1.7 with B2 and B4, only as `--force-with-lease` with typed confirmation.
+  - [ ] **A2. `gito merge` (M)**: `--no-ff`, abort, continue; conflicts go to the conflict helper.
+  - [ ] **A3. Amend and fixup from the log (M)**
+  - [ ] **A4. Rebase screen gaps (M)**: reorder, reword, drop, squash and fixup already exist; only `edit` is missing. Decide whether to add it (overlaps with A2 continue flow).
+  - [ ] **A5. `gito bisect` (M)**
+  - [ ] **A6. Submodules (S, then M)**: read-only status first.
+  - [ ] **A7. Log search (S)** `[GFI]`: pickaxe, author and date filters, file history.
+  - [ ] **A8. sparse-checkout and worktree extras (S or M)**: low priority.
+- **B. Safety and recovery**
+  - [ ] **B1. Backup refs before destructive actions (M)**
+  - [ ] **B2. Protected branches (S)** `[GFI]`
+  - [ ] **B3. `gito doctor` (S)** `[GFI]`
+  - [ ] **B4. Confirmation audit (S)** `[GFI]`
+- **C. Hosting integration (no dashboard)**
+  - [ ] **C1. Read-only PR/MR status via `gh`/`glab` (M)**: no tokens stored.
+  - [ ] **C2. Open in browser (S)** `[GFI]`
+- **D. Customization**
+  - [ ] **D1. Key bindings on every screen (L)**: split per screen.
+  - [ ] **D2. Themes (S or M)**: `NO_COLOR`, built-in palettes.
+  - [ ] **D3. Menu customization and aliases (S)**
+- **E. Large repositories**
+  - [ ] **E1. Log paging, lazy loading, git timeouts (M)**
+- **F. Accessibility**
+  - [ ] **F1. Non-TTY and `--plain` output (M)**
+- **G. AI**
+  - [ ] **G1. Redact secret-like strings and cap diff size before sending (S or M)**: a safety issue, done first. (done: redaction and size cap; the preview screen is a follow-up)
+  - [ ] **G2. Local model docs (S)** `[GFI]`: docs only; `docs/ai-commit.md` already has Ollama and LM Studio examples, so expand with an Ollama section, model choice and troubleshooting.
+  - [ ] **G3. `gito changelog` or PR description draft (M)**
+- **H. Hooks**
+  - [ ] **H1. `gito hooks trust|untrust` (S or M)**
+  - [ ] **H2. Hook events (L)**: design doc first, after sync and merge land.
+- **I. Distribution and docs**
+  - [ ] **I1. Finish #43 to #46 (M)**: Scoop, AUR, nix, winget.
+  - [ ] **I2. man page and shell completion check (S)** `[GFI]`
+  - [ ] **I3. Docs (S)**: guides for new commands, FAQ, short "gito vs lazygit".
+
+### Known limits to fix
+
+1. Key bindings exist only on the launcher menu: D1 (L, per screen).
+2. stash push does not handle untracked files (S) (done).
+3. 16 menu items but only 10 number shortcuts: two-digit entry, letter shortcuts, or a `/` filter (S or M).
+4. The last commit type cannot be deleted in config: allow it and fall back to defaults (S, `[GFI]`). (done)
+5. `ctrl+c` in the config screen quits without the unsaved prompt (S, `[GFI]`). (done)
+6. No `gito hooks trust` subcommand: H1.
+7. The trust hash covers only the hooks section: decide whether to include `hooks_policy`. Doing so invalidates existing trust once, so discuss with the maintainer (M).
+
+### Priority
+
+1. Limits 4, 5, 2 and G1 (small, visible, G1 is a safety issue).
+2. A1 sync (every comparable tool has it).
+3. B2 and B4 (A1 force push ships with them in v1.7).
+4. H1 and limits 6, 7.
+5. A2 merge.
+6. D1 and limit 3 (largest item, split per screen).
+7. A3, A4.
+8. B1, B3, F1, D2.
+9. C1, C2.
+10. A5, A6, A7, E1, G3.
+11. I1 (needs external accounts, tracked separately).
+
+A7 and I2 are small and are bundled into v1.7 regardless of order.
+
+### Not doing
+
+- An issue/PR dashboard like gh-dash (C1 is read-only status only)
+- Telemetry or usage analytics
+- Dynamic plugin loading (external-command hooks cover it)
+- Replacing git exec with go-git or libgit2
+- A built-in three-way merge editor beyond ours/theirs/hunk
+- A background daemon or auto-fetch
+- Storing hosting tokens
+- AI that runs git commands or commits without confirmation
+- A lazygit-style mouse-driven multi-panel UI
+- A documentation website for now
+
+## Milestones
+
+v1.5.0 is the latest release; the next version is v1.6. These targets are proposals and will be adjusted.
+
+| Version | Goal | Done when |
+| --- | --- | --- |
+| v1.5 | Quality foundation | At least half of the P0 UI test expansion, CI coverage report, Windows CI, CHANGELOG |
+| v1.6 | Wider adoption and known limits | Rest of P1 (at least 2 new package channels, demo refresh), known limits 2 (done), 4, 5, G1 redaction (done, except preview), `gito config` (done), A1 sync (no force push) |
+| v1.7 | Safety and hooks | B2, B4, A1 force push, H1 and the trust hash decision, A7, I2 |
+| v1.8 | Workflow expansion | A2 merge, A3, A4, B1, B3, C2 |
+| v2.0 | Extensibility and polish | D1 keys on every screen, limit 3 menu, F1 and D2, C1, A5, E1. UI tests for all commands (done). The major version is bumped only for incompatible config or behavior changes (for example the trust hash scope) |
+
+## How to contribute
+
+1. Pick an item and check for an existing issue. If none exists, open one with the `feature_request` template.
+2. Agree on the approach in the issue before starting. For L-sized items, share a design first.
+3. Pass the checks in [CONTRIBUTING.md](../CONTRIBUTING.md) (`gofmt -l .`, `go build ./...`, `go vet ./...`, `go test -race ./...`) and open a PR with a Conventional Commits title.
+4. New here? Start with an S-sized item or an issue labeled `good first issue`.
+
+## Updating this roadmap
+
+- A PR that finishes an item ticks its checkbox, only when the result is visible in the repository.
+- At each release, review the milestone table and the numbers under "Current status".
+- Priority changes, additions, and removals are proposed by PR with the reason in the description.
+- Items with no progress for 6 months are discussed in an issue before being dropped.

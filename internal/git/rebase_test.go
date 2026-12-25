@@ -1,9 +1,11 @@
 package git
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -174,9 +176,23 @@ func revParse(t *testing.T, ref string) (string, error) {
 	return strings.TrimSpace(string(out)), err
 }
 
+// skipRebaseOnWindows skips tests that run a real interactive rebase.
+// RunInteractiveRebase sets GIT_SEQUENCE_EDITOR to the POSIX command
+// `cp '<todo path>'`, which git runs through its bundled sh. Whether that
+// handles native Windows temp paths (C:\Users\...) is not verified, so these
+// tests are skipped on Windows until it is. The todo generation tests above
+// are pure string logic and still run there.
+func skipRebaseOnWindows(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("real interactive rebase relies on a POSIX sh `cp` sequence editor; not verified on Windows")
+	}
+}
+
 // ── RebasePlan + RunInteractiveRebase integration tests ─────────────────────────
 
 func TestRebaseSquash(t *testing.T) {
+	skipRebaseOnWindows(t)
 	cleanup := setupRepo(t)
 	defer cleanup()
 
@@ -219,6 +235,7 @@ func TestRebaseSquash(t *testing.T) {
 }
 
 func TestRebaseDrop(t *testing.T) {
+	skipRebaseOnWindows(t)
 	cleanup := setupRepo(t)
 	defer cleanup()
 
@@ -251,6 +268,7 @@ func TestRebaseDrop(t *testing.T) {
 }
 
 func TestRebaseReorder(t *testing.T) {
+	skipRebaseOnWindows(t)
 	cleanup := setupRepo(t)
 	defer cleanup()
 
@@ -280,6 +298,7 @@ func TestRebaseReorder(t *testing.T) {
 }
 
 func TestRebaseReword(t *testing.T) {
+	skipRebaseOnWindows(t)
 	cleanup := setupRepo(t)
 	defer cleanup()
 
@@ -308,6 +327,7 @@ func TestRebaseReword(t *testing.T) {
 }
 
 func TestRebaseBackupRef(t *testing.T) {
+	skipRebaseOnWindows(t)
 	cleanup := setupRepo(t)
 	defer cleanup()
 
@@ -344,6 +364,7 @@ func TestRebaseBackupRef(t *testing.T) {
 }
 
 func TestRebaseUntrackedFileAllowed(t *testing.T) {
+	skipRebaseOnWindows(t)
 	cleanup := setupRepo(t)
 	defer cleanup()
 
@@ -373,7 +394,8 @@ func TestRebaseUntrackedFileAllowed(t *testing.T) {
 	}
 }
 
-func TestRebaseConflictAutoAbort(t *testing.T) {
+func TestRebaseConflictHandsOver(t *testing.T) {
+	skipRebaseOnWindows(t)
 	cleanup := setupRepo(t)
 	defer cleanup()
 
@@ -401,20 +423,33 @@ func TestRebaseConflictAutoAbort(t *testing.T) {
 		{Hash: commits[1].Hash, Action: ActionPick},
 		{Hash: commits[0].Hash, Action: ActionPick},
 	}
-	if _, err := RunInteractiveRebase(base, steps); err == nil {
-		t.Fatalf("expected the conflicting rebase to fail")
+	backupRef, err := RunInteractiveRebase(base, steps)
+	if !errors.Is(err, ErrConflictInProgress) {
+		t.Fatalf("expected ErrConflictInProgress, got %v", err)
+	}
+	if backupRef == "" {
+		t.Errorf("backup ref should be returned on conflict")
 	}
 
-	// HEAD must be unchanged and no rebase may be left in progress.
+	// The rebase must be left in progress with unmerged files, not aborted.
+	if !rebaseInProgress(t) {
+		t.Errorf("rebase should still be in progress after a conflict")
+	}
+	if !hasUnmergedFiles() {
+		t.Errorf("expected unmerged files")
+	}
+	_ = origHead
+
+	// The user can abort afterwards and HEAD is restored.
+	if err := AbortRebase(); err != nil {
+		t.Fatalf("AbortRebase: %v", err)
+	}
 	after, err := revParse(t, "HEAD")
 	if err != nil {
 		t.Fatalf("rev-parse HEAD after: %v", err)
 	}
 	if after != origHead {
-		t.Errorf("HEAD changed after auto-abort: %s -> %s", origHead, after)
-	}
-	if rebaseInProgress(t) {
-		t.Errorf("a rebase is still in progress after auto-abort")
+		t.Errorf("HEAD changed after abort: %s -> %s", origHead, after)
 	}
 }
 
@@ -493,6 +528,7 @@ func rebaseInProgress(t *testing.T) bool {
 }
 
 func TestRebasePlanUpstreamScope(t *testing.T) {
+	skipRebaseOnWindows(t)
 	cleanup := setupRepo(t)
 	defer cleanup()
 

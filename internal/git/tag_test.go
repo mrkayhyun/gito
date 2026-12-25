@@ -24,6 +24,8 @@ func setupRepo(t *testing.T) func() {
 	run(t, dir, "init", "-q")
 	run(t, dir, "config", "user.email", "test@example.com")
 	run(t, dir, "config", "user.name", "Test User")
+	run(t, dir, "config", "core.autocrlf", "false")
+	run(t, dir, "config", "core.eol", "lf")
 	if err := os.WriteFile(dir+"/README.md", []byte("hello\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}

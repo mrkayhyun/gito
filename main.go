@@ -35,11 +35,11 @@ func main() {
 
 	// No arguments → launch the interactive command picker.
 	if len(os.Args) < 2 {
-		cmd := ui.RunMenu()
+		cmd, args := ui.RunMenu()
 		if cmd == "" {
 			return // user quit the menu
 		}
-		dispatch(cmd, nil)
+		dispatch(cmd, args)
 		return
 	}
 
@@ -49,9 +49,11 @@ func main() {
 	case "version", "--version", "-v":
 		fmt.Printf("gito %s\n", version)
 	case "menu":
-		if cmd := ui.RunMenu(); cmd != "" {
-			dispatch(cmd, nil)
+		if cmd, args := ui.RunMenu(); cmd != "" {
+			dispatch(cmd, args)
 		}
+	case hookNamesCommand:
+		writeHookNames(os.Stdout)
 	case "completion":
 		if err := writeCompletion(os.Stdout, os.Args[2:]); err != nil {
 			fmt.Fprintln(os.Stderr, style.Failure.Render(i18n.T("completion.usage")))
@@ -64,7 +66,11 @@ func main() {
 
 // argCommands lists the subcommands that accept positional arguments; every
 // other command rejects them rather than silently ignoring them.
-var argCommands = map[string]bool{"log": true, "blame": true}
+var argCommands = map[string]bool{"log": true, "blame": true, "run": true}
+
+// hookCommands are dispatched like launcher commands but are not MenuItems
+// (hooks are listed dynamically by the menu), so isKnown accepts them.
+var hookCommands = map[string]bool{"hooks": true, "run": true}
 
 // dispatch runs a subcommand by name. All subcommands require a git repository,
 // so it verifies that first and prints a friendly message otherwise.
@@ -79,7 +85,8 @@ func dispatch(cmd string, args []string) {
 		os.Exit(1)
 	}
 
-	if !git.IsRepo() {
+	// config edits user settings and works outside a git repository.
+	if cmd != "config" && !git.IsRepo() {
 		fmt.Fprintln(os.Stderr, style.Failure.Render(i18n.T("err.not_a_repo")))
 		fmt.Fprintln(os.Stderr, style.Dimmed.Render(i18n.T("err.not_a_repo_hint")))
 		os.Exit(1)
@@ -110,14 +117,25 @@ func dispatch(cmd string, args []string) {
 		ui.RunRebase()
 	case "cherry-pick":
 		ui.RunCherryPick()
+	case "conflict":
+		ui.RunConflict()
 	case "undo":
 		ui.RunUndo()
 	case "worktree":
 		ui.RunWorktree()
+	case "config":
+		ui.RunConfig()
+	case "hooks":
+		ui.RunHooks()
+	case "run":
+		ui.RunHook(args)
 	}
 }
 
 func isKnown(cmd string) bool {
+	if hookCommands[cmd] {
+		return true
+	}
 	for _, item := range ui.MenuItems {
 		if item.Key == cmd {
 			return true
@@ -139,6 +157,8 @@ func printHelp() {
 	sb.WriteString("\nArguments:\n")
 	sb.WriteString("  gito log [path...]           " + i18n.T("help.log_args") + "\n")
 	sb.WriteString("  gito blame [file]            " + i18n.T("help.blame_args") + "\n")
+	sb.WriteString("  gito run <name>              " + i18n.T("help.run") + "\n")
+	sb.WriteString("  gito hooks                   " + i18n.T("help.hooks") + "\n")
 	sb.WriteString("\nOther:\n")
 	sb.WriteString("  gito completion bash|zsh|fish  " + i18n.T("help.completion") + "\n")
 	sb.WriteString("  gito menu       " + i18n.T("help.menu") + "\n")

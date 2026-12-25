@@ -9,17 +9,17 @@ permissions:
   contents: read
 
 jobs:
-  # Releases ship linux/darwin/windows binaries, so test on all three. gofmt
-  # and gosec are OS-independent and run once, on Linux.
   build-test:
+    name: build-test (${{ matrix.os }}, Go ${{ matrix.go-version }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    defaults:
-      run:
-        shell: bash
+        os: [ubuntu-latest, macos-latest]
+        go-version: ['1.24', 'stable']
+    env:
+      # Formatting, gosec and the coverage summary run once, on the baseline leg.
+      PRIMARY: ${{ matrix.os == 'ubuntu-latest' && matrix.go-version == '1.24' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -27,7 +27,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: '1.24'
+          go-version: ${{ matrix.go-version }}
           cache: true
 
       - name: Configure git (for tests)
@@ -35,12 +35,9 @@ jobs:
           git config --global user.email "ci@example.com"
           git config --global user.name "CI"
           git config --global init.defaultBranch main
-          # Windows runners default to autocrlf=true; tests write LF fixtures
-          # and compare diffs/hunks byte-for-byte.
-          git config --global core.autocrlf false
 
       - name: Verify formatting
-        if: runner.os == 'Linux'
+        if: env.PRIMARY == 'true'
         run: |
           fmt_out=$(gofmt -l .)
           if [ -n "$fmt_out" ]; then
@@ -56,7 +53,32 @@ jobs:
         run: go vet ./...
 
       - name: Test
-        run: go test -race ./...
+        run: |
+          set -o pipefail
+          go test -race -coverprofile=coverage.out ./... | tee test.out
+
+      - name: Coverage summary
+        if: always() && env.PRIMARY == 'true'
+        run: |
+          {
+            echo "## Test coverage"
+            echo
+            echo "| Package | Coverage |"
+            echo "| --- | --- |"
+            awk '/coverage:/ { for (i = 1; i <= NF; i++) if ($i == "coverage:") print "| " ($1 == "ok" ? $2 : $1) " | " $(i+1) " |" }' test.out
+            echo
+            if [ -f coverage.out ]; then
+              echo "Total: $(go tool cover -func=coverage.out | awk '/^total:/ { print $NF }')"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage profile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.os }}-go${{ matrix.go-version }}
+          path: coverage.out
+          if-no-files-found: ignore
 
       # G204 (subprocess launched with variable args) is excluded because gito is a
       # git-wrapper CLI that execs `git` with internally-constructed, ref-validated
@@ -64,10 +86,37 @@ jobs:
       # so the rule is a systemic false positive here; all other rules stay active.
       # The exclusion and its reasoning are also documented in SECURITY.md.
       - name: Security scan (gosec)
-        if: runner.os == 'Linux'
+        if: env.PRIMARY == 'true'
         uses: securego/gosec@v2.29.0
         with:
           args: '-exclude=G204 ./...'
+
+  # GoReleaser ships windows binaries, so build and test there too. -race is left
+  # out: it needs cgo and a C toolchain, which the Linux job already covers. Tests
+  # that cannot run on Windows call t.Skip with a stated reason.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.24'
+          cache: true
+
+      - name: Configure git (for tests)
+        run: |
+          git config --global user.email "ci@example.com"
+          git config --global user.name "CI"
+          git config --global init.defaultBranch main
+
+      - name: Build
+        run: go build ./...
+
+      - name: Test
+        run: go test ./...
 
   # `go install github.com/mrkayhyun/gito@latest` is the headline install command in
   # the README, and it silently broke once already: go.mod declared the module as
@@ -113,6 +162,11 @@ jobs:
         env:
           GOBIN: ${{ runner.temp }}/bin-remote
           GOPROXY: direct
+          # Go fetches a shallow copy, then may immediately unshallow it.
+          # Keep background Git maintenance from rewriting shallow between fetches.
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: maintenance.auto
+          GIT_CONFIG_VALUE_0: 'false'
           GOFLAGS: -mod=mod
         run: |
           go install "github.com/${{ github.repository }}@${{ github.sha }}"

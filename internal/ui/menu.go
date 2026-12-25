@@ -6,6 +6,9 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/mrkayhyun/gito/internal/config"
+	"github.com/mrkayhyun/gito/internal/git"
+	"github.com/mrkayhyun/gito/internal/hooks"
 	"github.com/mrkayhyun/gito/internal/i18n"
 	"github.com/mrkayhyun/gito/internal/style"
 )
@@ -35,13 +38,27 @@ var MenuItems = []MenuItem{
 	{"blame", "◎", "menu.blame"},
 	{"rebase", "⤳", "menu.rebase"},
 	{"cherry-pick", "⊕", "menu.cherrypick"},
+	{"conflict", "≠", "menu.conflict"},
 	{"undo", "↩", "menu.undo"},
 	{"worktree", "⊞", "menu.worktree"},
+	{"config", "⚙", "menu.config"},
 }
 
+// menuHook is a registered hook listed below the built-in commands.
+type menuHook struct {
+	Name  string
+	Title string // sanitized display title
+}
+
+// total is the number of selectable rows: built-in commands, then hooks.
+func (m menuModel) total() int { return len(MenuItems) + len(m.hooks) }
+
 type menuModel struct {
+	keys   *config.Keymap // nil means the default bindings
+	hooks  []menuHook     // shown below a divider; no number shortcuts
 	cursor int
 	chosen string
+	args   []string // arguments for chosen ("run <name>" for hooks)
 	quit   bool
 }
 
@@ -49,24 +66,33 @@ func (m menuModel) Init() tea.Cmd { return nil }
 
 func (m menuModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if key, ok := msg.(tea.KeyMsg); ok {
-		switch key.String() {
-		case "ctrl+c", "q", "esc":
+		keys := m.keys
+		if keys == nil {
+			keys = config.DefaultKeymap()
+		}
+		k := key.String()
+		switch {
+		case k == "ctrl+c" || keys.Matches(config.ScreenMenu, "quit", k):
 			m.quit = true
 			return m, tea.Quit
-		case "up", "k", "ctrl+p":
+		case keys.Matches(config.ScreenMenu, "up", k):
 			if m.cursor > 0 {
 				m.cursor--
 			}
-		case "down", "j", "ctrl+n":
-			if m.cursor < len(MenuItems)-1 {
+		case keys.Matches(config.ScreenMenu, "down", k):
+			if m.cursor < m.total()-1 {
 				m.cursor++
 			}
-		case "g":
+		case keys.Matches(config.ScreenMenu, "top", k):
 			m.cursor = 0
-		case "G":
-			m.cursor = len(MenuItems) - 1
-		case "enter", "l", "right":
-			m.chosen = MenuItems[m.cursor].Key
+		case keys.Matches(config.ScreenMenu, "bottom", k):
+			m.cursor = m.total() - 1
+		case keys.Matches(config.ScreenMenu, "select", k):
+			if m.cursor >= len(MenuItems) {
+				m.chosen, m.args = "run", []string{m.hooks[m.cursor-len(MenuItems)].Name}
+			} else {
+				m.chosen = MenuItems[m.cursor].Key
+			}
 			return m, tea.Quit
 		}
 		// number shortcuts 1-9 for quick selection, plus '0' for the 10th item.
@@ -104,21 +130,56 @@ func (m menuModel) View() string {
 		}
 	}
 
+	if len(m.hooks) > 0 {
+		sb.WriteString("\n" + style.Dimmed.Render("  "+i18n.T("menu.hooks_divider")) + "\n")
+	}
+	for i, h := range m.hooks {
+		line := "※ " + h.Title
+		if len(MenuItems)+i == m.cursor {
+			sb.WriteString("  " + style.Selected.Render("▶ "+line) + "\n")
+		} else {
+			sb.WriteString("  " + style.Normal.Render("  "+line) + "\n")
+		}
+	}
+
 	sb.WriteString("\n" + style.Dimmed.Render(i18n.T("menu.hint")))
 	return sb.String()
 }
 
-// RunMenu shows the interactive launcher and returns the chosen subcommand key,
-// or "" if the user quit without choosing.
-func RunMenu() string {
-	result, err := tea.NewProgram(menuModel{}).Run()
+// menuHooks lists the hooks visible from the current repository. It only
+// reads configuration; nothing is executed. Errors yield an empty list.
+func menuHooks() []menuHook {
+	if !git.IsRepo() {
+		return nil
+	}
+	deps, err := newHooksDeps()
+	if err != nil {
+		return nil
+	}
+	var out []menuHook
+	for _, h := range deps.load().Hooks {
+		out = append(out, menuHook{Name: h.Hook.Name, Title: hooks.Title(h.Hook)})
+	}
+	return out
+}
+
+// RunMenu shows the interactive launcher and returns the chosen subcommand
+// and its arguments, or "" if the user quit without choosing. Registered hooks
+// are returned as "run" with the hook name as the argument.
+func RunMenu() (string, []string) {
+	keys, err := config.LoadKeymap()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		os.Exit(1)
+	}
+	result, err := tea.NewProgram(menuModel{keys: keys, hooks: menuHooks()}).Run()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
 	}
 	final, ok := result.(menuModel)
 	if !ok || final.quit {
-		return ""
+		return "", nil
 	}
-	return final.chosen
+	return final.chosen, final.args
 }

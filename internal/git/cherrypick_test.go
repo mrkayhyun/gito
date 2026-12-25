@@ -1,6 +1,7 @@
 package git
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"strings"
@@ -105,7 +106,7 @@ func TestRunCherryPick(t *testing.T) {
 	}
 }
 
-func TestRunCherryPickConflictAutoAbort(t *testing.T) {
+func TestRunCherryPickConflictHandsOver(t *testing.T) {
 	cleanup := setupRepo(t)
 	defer cleanup()
 
@@ -128,19 +129,23 @@ func TestRunCherryPickConflictAutoAbort(t *testing.T) {
 
 	origHead, _ := revParse(t, "HEAD")
 
-	// Cherry-pick should fail and auto-abort.
+	// Cherry-pick stops on the conflict and stays in progress.
 	err = RunCherryPick([]string{featHash})
-	if err == nil {
-		t.Fatalf("expected error from conflicting cherry-pick")
+	if !errors.Is(err, ErrConflictInProgress) {
+		t.Fatalf("expected ErrConflictInProgress, got: %v", err)
 	}
-	if !strings.Contains(err.Error(), "auto-aborted") {
-		t.Errorf("error should mention auto-abort, got: %v", err)
+	if !hasUnmergedFiles() {
+		t.Errorf("expected unmerged files")
+	}
+	if err := exec.Command("git", "rev-parse", "-q", "--verify", "CHERRY_PICK_HEAD").Run(); err != nil {
+		t.Errorf("cherry-pick should still be in progress: %v", err)
 	}
 
-	// HEAD should be unchanged.
+	// Aborting restores HEAD.
+	run(t, ".", "cherry-pick", "--abort")
 	afterHead, _ := revParse(t, "HEAD")
 	if origHead != afterHead {
-		t.Errorf("HEAD changed after auto-abort: %s -> %s", origHead, afterHead)
+		t.Errorf("HEAD changed after abort: %s -> %s", origHead, afterHead)
 	}
 }
 

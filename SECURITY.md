@@ -99,6 +99,57 @@ the case of a cloned hostile repository. Terminal escape sequences that survive
 rendering and alter terminal state, spoof UI chrome, or affect the clipboard
 integration are in scope.
 
+### 4. Custom hooks (user-defined commands)
+
+Hooks run external commands that you register in a config file, so this is the
+one place where gito executes something other than `git`. A hook runs only when
+you select it from the launcher menu or run `gito run <name>`. Nothing runs at
+startup, while loading config, or on a git event. The command runs with your
+privileges.
+
+- **No shell.** `command` and `args` are passed to `exec.Command` as an argument
+  slice. Placeholders (`{repo}`, `{branch}`, `{head}`) are substituted into
+  single arguments only, and a substituted value that begins with `-` is
+  rejected.
+- **User hooks are trusted, repository hooks are not.** Hooks in
+  `~/.config/gito/config.json` are your own. Hooks in a repository's `gito.json`
+  are ignored unless `hooks_policy.allow_repo_hooks` is `true` in your user
+  config (a `hooks_policy` in `gito.json` has no effect), and each repository
+  must also be trusted from `gito hooks` (`t`). Repository hooks always ask for
+  confirmation, and a shell interpreter with `-c`-style options is rejected
+  for them. That check is a heuristic and can be bypassed, for example by a
+  wrapper script.
+- **Trust covers only the hooks section.** Trust is stored in
+  `~/.config/gito/trusted-hooks.json` as the repository path plus the SHA-256 of
+  the normalized `hooks` section. If that section changes, trust is dropped and
+  you are asked again. **The contents of the files a hook points to are not
+  verified.** If you trust a hook that runs `./scripts/x.sh`, a later
+  `git pull` can change what that script does without a new approval. Review
+  the scripts, not only the hook definition.
+- **No sandbox.** gito does not use containers, seccomp or similar. An approved
+  hook can do anything your account can do.
+- **Limited environment.** The child process gets a small allowlist (`PATH`,
+  `HOME`, `LANG`, `LC_*`, `TERM`, `TMPDIR`, `USER`, and the Windows equivalents)
+  plus `GITO_*` variables. Variables such as `ORCAROUTER_API_KEY`,
+  `GITO_AI_API_KEY` and names ending in `_TOKEN`, `_SECRET`, `_KEY` or
+  `_PASSWORD` are not passed unless you list them in a user hook's
+  `env_passthrough`. Repository hooks cannot use `env_passthrough` or set
+  `PATH`, `LD_*`, `DYLD_*`, `GIT_*` or `GITO_*`.
+- **Resource limits (`output: "capture"`).** Default timeout is 60 seconds
+  (`timeout_sec`, at most 600). Captured output is capped at 1 MiB and the rest
+  is discarded. On timeout or cancel (`esc`), the whole process tree is killed
+  (process group on POSIX, `taskkill /T /F` on Windows). Displayed output has
+  terminal control characters stripped.
+- **Terminal mode has no timeout.** With `output: "terminal"` the hook owns the
+  terminal until it exits, and gito can neither time it out nor cancel it. Output
+  is not captured or sanitized by gito.
+
+In scope: a way to run a repository hook without the opt-in and trust, a trust
+bypass that survives a change to the `hooks` section, shell interpretation of
+arguments, leaking a filtered environment variable to a hook, or unsanitized
+output reaching the terminal in capture mode. Out of scope: what an approved
+hook or the script it calls does with your privileges.
+
 ### Out of scope
 
 - Vulnerabilities in `git` itself — report those to the git project.

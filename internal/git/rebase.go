@@ -3,6 +3,7 @@ package git
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -234,6 +235,18 @@ func BuildRebaseTodo(steps []RebaseStep, rewordMsgPaths []string) (string, error
 	return strings.Join(lines, "\n") + "\n", nil
 }
 
+// ErrConflictInProgress is returned (wrapped) by RunInteractiveRebase and
+// RunCherryPick when the operation stopped on a merge conflict. The operation
+// is left in progress so the caller can hand over to the conflict helper
+// (`gito conflict`); it is not aborted. Test with errors.Is.
+var ErrConflictInProgress = errors.New("conflict in progress")
+
+// hasUnmergedFiles reports whether the index contains unmerged paths.
+func hasUnmergedFiles() bool {
+	out, err := exec.Command("git", "diff", "--name-only", "--diff-filter=U").Output()
+	return err == nil && strings.TrimSpace(string(out)) != ""
+}
+
 // RunInteractiveRebase drives a fully non-interactive interactive rebase from
 // base using the given steps (oldest first). It returns the name of a backup
 // ref pointing at the original HEAD so the rebase can always be recovered.
@@ -241,6 +254,10 @@ func BuildRebaseTodo(steps []RebaseStep, rewordMsgPaths []string) (string, error
 // The rebase is driven entirely without an editor: GIT_SEQUENCE_EDITOR copies
 // our generated todo into place, GIT_EDITOR=true accepts default squash
 // messages, and reword is handled by 'exec git commit --amend -F <file>' lines.
+//
+// If the rebase stops on a conflict it is NOT aborted: the returned error wraps
+// ErrConflictInProgress, the backup ref is still returned, and the rebase stays
+// in progress for `gito conflict` to resolve.
 func RunInteractiveRebase(base string, steps []RebaseStep) (backupRef string, err error) {
 	// (1) Refuse on a dirty working tree. Untracked files are ignored because a
 	// rebase never touches them; only staged/unstaged tracked changes would be
@@ -325,27 +342,24 @@ func RunInteractiveRebase(base string, steps []RebaseStep) (backupRef string, er
 	)
 	out, runErr := cmd.CombinedOutput()
 	if runErr != nil {
-		// (8) Restore the repo, but report the state honestly. `git rebase
-		// --abort` exits non-zero both when it fails to unwind a stuck rebase
-		// AND when there is nothing to abort at all -- which is exactly what
-		// happens when `git rebase -i` fails at launch (an invalid base, or a
-		// failed GIT_SEQUENCE_EDITOR copy) leaving HEAD fully intact. So the
-		// abort exit code alone cannot be trusted; disambiguate by inspecting
-		// the real rebase state and HEAD.
+		cleanup()
 		if !rebaseStateExists() {
 			// No rebase state was ever created: the rebase failed before it
 			// began, HEAD is untouched, and there is nothing to abort. Don't
 			// send the user chasing an in-progress rebase that doesn't exist.
-			cleanup()
 			return "", fmt.Errorf("rebase failed and nothing was changed (backup ref %s): %s",
 				backupRef, strings.TrimSpace(string(out)))
 		}
-		// A rebase really is in progress; try to unwind it.
+		if hasUnmergedFiles() {
+			// A real conflict: leave the rebase in progress so the user can
+			// resolve it (gito conflict) and the backup ref stays reported.
+			return backupRef, fmt.Errorf("%w: rebase stopped (backup ref %s): %s",
+				ErrConflictInProgress, backupRef, strings.TrimSpace(string(out)))
+		}
+		// The rebase stopped for another reason (for example a failing exec
+		// step); try to unwind it.
 		abortOut, abortErr := exec.Command("git", "rebase", "--abort").CombinedOutput()
-		cleanup()
 		if abortErr != nil && rebaseStateExists() {
-			// Abort could not clean up: a rebase is genuinely still in
-			// progress and the user needs the backup ref to recover.
 			return "", fmt.Errorf("rebase failed and could not be aborted automatically; a rebase is still in progress. Recover with 'git rebase --abort' or 'git reset --hard %s' (backup ref). git rebase: %s; git rebase --abort: %s",
 				backupRef,
 				strings.TrimSpace(string(out)),

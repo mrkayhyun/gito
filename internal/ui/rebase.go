@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/mrkayhyun/gito/internal/git"
+	"github.com/mrkayhyun/gito/internal/i18n"
 	"github.com/mrkayhyun/gito/internal/style"
 )
 
@@ -53,6 +55,9 @@ type rebaseModel struct {
 	finished  bool
 	resultMsg string
 	resultErr bool
+	// conflict is set when the rebase stopped on a conflict and is still in
+	// progress; RunRebase then hands over to the conflict screen.
+	conflict bool
 
 	width, height int
 }
@@ -153,7 +158,11 @@ func (m rebaseModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.width, m.height = msg.Width, msg.Height
 	case rebaseDoneMsg:
 		m.finished = true
-		if msg.err != nil {
+		if errors.Is(msg.err, git.ErrConflictInProgress) {
+			m.resultErr = true
+			m.conflict = true
+			m.resultMsg = i18n.T("conflict.handover")
+		} else if msg.err != nil {
 			m.resultErr = true
 			m.resultMsg = msg.err.Error()
 		} else {
@@ -426,6 +435,10 @@ func (m rebaseModel) viewResult() string {
 	} else {
 		sb.WriteString(style.Success.Render("✓ "+m.resultMsg) + "\n")
 	}
+	if m.conflict {
+		sb.WriteString("\n" + style.Dimmed.Render(i18n.T("conflict.handover_hint")))
+		return sb.String()
+	}
 	sb.WriteString("\n" + style.Dimmed.Render("아무 키나 누르면 종료합니다."))
 	return sb.String()
 }
@@ -463,8 +476,12 @@ func RunRebase() {
 	}
 
 	p := tea.NewProgram(m, tea.WithAltScreen())
-	if _, err := p.Run(); err != nil {
+	final, err := p.Run()
+	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
+	}
+	if fm, ok := final.(rebaseModel); ok && fm.conflict {
+		RunConflict()
 	}
 }

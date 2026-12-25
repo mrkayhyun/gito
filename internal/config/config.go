@@ -7,6 +7,7 @@
 //	{
 //	  "lang": "en",
 //	  "theme": "auto",
+//	  "commit_lint": false,
 //	  "commit_types": [
 //	    {"key": "feat",  "label": "feat   New feature"},
 //	    {"key": "fix",   "label": "fix    Bug fix"}
@@ -36,6 +37,28 @@ type Config struct {
 	// background), "light" or "dark". GITO_THEME in the environment wins.
 	Theme       string       `json:"theme"`
 	CommitTypes []CommitType `json:"commit_types"`
+	// CommitLint turns on the Conventional Commits check in the commit
+	// wizard. It only warns and never blocks. Default off. Save leaves it
+	// untouched.
+	CommitLint bool `json:"commit_lint,omitempty"`
+	// Keys overrides key bindings per screen (see Keys). Save leaves this
+	// section untouched.
+	Keys Keys `json:"keys,omitempty"`
+	// Hooks are user-defined commands (see ValidateHooks). Save leaves this
+	// section untouched.
+	Hooks []Hook `json:"hooks,omitempty"`
+	// HooksPolicy is honored only from the user config. Save leaves it
+	// untouched.
+	HooksPolicy HooksPolicy `json:"hooks_policy,omitempty"`
+	// AI holds AI commit settings. Save leaves it untouched.
+	AI AIConfig `json:"ai,omitempty"`
+}
+
+// AIConfig holds the "ai" section of the config file.
+type AIConfig struct {
+	// SendFullDiff sends the staged diff to the AI provider without secret
+	// redaction. Default false (redaction on). GITO_AI_FULL_DIFF=1 does the same.
+	SendFullDiff bool `json:"send_full_diff,omitempty"`
 }
 
 // defaultCommitTypes builds the Conventional Commits default types with

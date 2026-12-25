@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -42,6 +43,9 @@ func TestShellSingleQuote(t *testing.T) {
 // Each generated script must at least parse in its shell. Shells that are not
 // installed are skipped (CI has bash; zsh/fish are checked when present).
 func TestCompletionScriptsParse(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell syntax check passes a native Windows path to bash/zsh/fish; not verified on Windows")
+	}
 	for shell, flag := range map[string]string{"bash": "-n", "zsh": "-n", "fish": "--no-execute"} {
 		path, err := exec.LookPath(shell)
 		if err != nil {
@@ -59,5 +63,41 @@ func TestCompletionScriptsParse(t *testing.T) {
 		if out, err := exec.Command(path, flag, file).CombinedOutput(); err != nil {
 			t.Errorf("%s rejected its completion script: %v\n%s", shell, err, out)
 		}
+	}
+}
+
+func TestCompletionRunHookNames(t *testing.T) {
+	for _, shell := range []string{"bash", "zsh", "fish"} {
+		var buf bytes.Buffer
+		if err := writeCompletion(&buf, []string{shell}); err != nil {
+			t.Fatal(err)
+		}
+		out := buf.String()
+		if !strings.Contains(out, hookNamesCommand) {
+			t.Errorf("%s completion does not call %s for `run`", shell, hookNamesCommand)
+		}
+		for _, want := range []string{"run", "hooks"} {
+			if !strings.Contains(out, want) {
+				t.Errorf("%s completion is missing %q", shell, want)
+			}
+		}
+	}
+}
+
+func TestWriteHookNamesQuietOutsideRepo(t *testing.T) {
+	dir := t.TempDir()
+	old, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(dir); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = os.Chdir(old) }()
+	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(dir))
+	var buf bytes.Buffer
+	writeHookNames(&buf)
+	if buf.Len() != 0 {
+		t.Errorf("expected no output outside a repository, got %q", buf.String())
 	}
 }

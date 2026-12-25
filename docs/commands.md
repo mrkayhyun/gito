@@ -1,0 +1,356 @@
+# Command guides
+
+Key bindings for every `gito` command. They are taken from each screen's key handling in [`internal/ui`](../internal/ui), so they describe what the code accepts. If a screen is not listed below a table, it has no other keys.
+
+Run `gito` with no arguments for the launcher menu, or `gito <command>` from inside a Git repository.
+
+## Common behavior
+
+- `ctrl+c` quits from any screen.
+- Lists move with `↑`/`↓` or `k`/`j`. Where noted, `g`/`G` jump to the top/bottom.
+- Screens that read a typed filter or name (`branch`, `blame`, `log` search) use `↑`/`↓` only, since letters go to the input.
+- Detail, diff and output screens return to the list with `q` or `esc`. Scrolling uses the viewport keys (arrows, `PgUp`/`PgDn`).
+- Confirmation prompts accept `y` (or `Y`) to proceed. Any other key cancels, except where noted.
+
+## Launcher menu
+
+`gito` or `gito menu`.
+
+| Key | Action |
+|-----|--------|
+| `↑`/`k`/`ctrl+p`, `↓`/`j`/`ctrl+n` | Move |
+| `g` / `G` | First / last item |
+| `enter`, `l`, `→` | Open the selected command |
+| `q`, `esc` | Quit |
+
+These keys can be changed with a `keys` section in the config file (launcher menu only for now). Actions are `quit`, `up`, `down`, `top`, `bottom` and `select`; an overridden action replaces its default keys:
+
+```json
+{"keys": {"menu": {"quit": ["q"], "down": ["j", "down"]}}}
+```
+
+If a key is bound to two actions on the same screen, or is reserved (`ctrl+c` and the digits), gito prints an error that names the keys and actions and does not start the menu.
+
+## commit
+
+`gito commit` is a 5-step wizard: type, scope, subject, body, confirm. Commit types come from [`gito.json`](../README.md#configuration-optional).
+
+| Step | Key | Action |
+|------|-----|--------|
+| Type | `↑`/`k`, `↓`/`j` | Choose a type |
+| Type | `enter` | Next step |
+| Type | `a` | Generate an AI suggestion (only when AI is configured, see [ai-commit.md](ai-commit.md)) |
+| Type | `q` | Quit |
+| Scope, Subject, Body | `enter` | Next step (subject must not be empty) |
+| Scope, Subject, Body | `esc` | Previous step |
+| Confirm | `y`, `enter` | Create the commit |
+| Confirm | `a` | Amend the previous commit with this message |
+| Confirm | `e` | Edit the subject |
+| Confirm | `r` | Regenerate the AI suggestion (only when AI is configured) |
+| Confirm | `esc` | Back to the body |
+| Confirm | `n` | Quit without committing |
+
+While an AI suggestion is loading, only `ctrl+c` is accepted.
+
+### Conventional Commits check
+
+AI suggestions redact secret-like strings (AWS keys, GitHub tokens, private keys, JWTs, `password`/`secret`/`token`/`api_key` values) from the staged diff before sending it and cap its size. This is best-effort, not a guarantee. To send the full diff, set `GITO_AI_FULL_DIFF=1` or `"ai": {"send_full_diff": true}` in the config. See [ai-commit.md](ai-commit.md#secret-redaction).
+
+Set `"commit_lint": true` in `gito.json` (or `~/.config/gito/config.json`) to check the message on the confirm step. gito warns when the header is not `type(scope): description`, the type is not in `commit_types`, the description or scope is malformed, or the body is not separated by a blank line. The warning never blocks the commit. The default is off, and `gito config` keeps the key as it is.
+
+## log
+
+`gito log [path...]`. With paths, only commits touching those paths are shown.
+
+| Key | Action |
+|-----|--------|
+| `↑`/`k`, `↓`/`j` | Move |
+| `g` / `G` | Top / bottom |
+| `/` | Search by subject, author or hash |
+| `enter` | Open the commit detail |
+| `esc` | Clear an active filter, otherwise quit |
+| `q` | Quit |
+
+In the search box, `enter` keeps the filter and returns to navigation (on a truncated history it also searches the full history), `esc` clears the filter, and `↑`/`↓` move through results. In the detail view, `q` or `esc` goes back.
+
+## branch
+
+`gito branch` filters as you type.
+
+| Key | Action |
+|-----|--------|
+| `↑`/`ctrl+p`, `↓`/`ctrl+n` | Move |
+| type | Filter branches |
+| `enter` | Switch to the selected branch |
+| `ctrl+b` | Create a branch and switch to it |
+| `ctrl+r` | Rename the selected branch |
+| `ctrl+d` | Delete the selected branch (asks `y` to confirm) |
+| `ctrl+x` | Force-delete the selected branch (asks `y` to confirm) |
+| `esc` | Quit |
+
+The current branch and remote branches cannot be deleted. In the create and rename prompts, `enter` submits and `esc` cancels.
+
+## status
+
+`gito status` lists staged and unstaged files.
+
+| Key | Action |
+|-----|--------|
+| `↑`/`k`, `↓`/`j` | Move |
+| `space` | Stage or unstage the selected file |
+| `a` | Stage all |
+| `d` | Open the diff for the selected file |
+| `D` | Discard changes to an unstaged file (asks `y` to confirm) |
+| `q`, `esc` | Quit |
+
+In the diff view:
+
+| Key | Action |
+|-----|--------|
+| `n` / `p` | Select next / previous hunk |
+| `space` | Stage or unstage the selected hunk |
+| `r` | Reload the diff |
+| `q`, `esc` | Back to the list |
+
+See [Stage part of a file](../README.md#stage-part-of-a-file) for what hunk staging supports.
+
+## stash
+
+`gito stash`
+
+| Key | Action |
+|-----|--------|
+| `↑`/`k`, `↓`/`j` | Move |
+| `enter`, `p` | Pop the selected stash |
+| `a` | Apply the selected stash and keep it |
+| `d` | Show the stash diff |
+| `s` | Stash selected files or hunks (see below) |
+| `D` | Drop the selected stash (asks `y` to confirm) |
+| `q`, `esc` | Quit |
+
+In the diff view, `q` or `esc` goes back.
+
+Push view (`s`): `space` marks a file, `h` lists its hunks, `enter` stashes the marked files (or the current one). In the hunk list, `space` marks hunks and `enter` stashes them. Unselected changes stay in the working tree. New (untracked) files are listed with `(new)`. Stashing one asks `y` to confirm, because it is stashed with `-u` and removed from the working tree. Ignored files are never listed, and a new file cannot be split into hunks.
+
+## tag
+
+`gito tag`
+
+| Key | Action |
+|-----|--------|
+| `↑`/`k`, `↓`/`j` | Move |
+| `g` / `G` | First / last tag |
+| `enter`, `d` | Show tag detail |
+| `c` | Create a tag on HEAD |
+| `p` | Push the tag to `origin` |
+| `P` | Delete the tag on `origin` (asks `y` to confirm) |
+| `D` | Delete the local tag (asks `y` to confirm) |
+| `q`, `esc` | Quit |
+
+In the create form, `tab`/`↓` and `shift+tab`/`↑` switch between name and message. `enter` on the name moves to the message, and `enter` on the message creates the tag (an empty message makes the tag lightweight, a message makes it annotated). `esc` cancels. In the detail view, `q` or `esc` goes back.
+
+## remote
+
+`gito remote` shows remotes and ahead/behind counts.
+
+| Key | Action |
+|-----|--------|
+| `↑`/`k`, `↓`/`j` | Move |
+| `f` | Fetch the selected remote |
+| `F` | Fetch all remotes |
+| `r` | Refresh ahead/behind |
+| `q`, `esc` | Quit |
+
+In the fetch output view, `q` or `esc` goes back.
+
+## diff
+
+`gito diff` compares two refs (branches or tags).
+
+| Key | Action |
+|-----|--------|
+| `↑`/`k`, `↓`/`j` | Move |
+| `enter` | First press selects the base, second selects the target and shows the diff |
+| `esc` | Step back from target to base selection, otherwise quit |
+| `q` | Quit |
+
+Choosing the same ref twice shows an error. In the diff view, `q` or `esc` returns to the picker.
+
+## reflog
+
+`gito reflog` browses the reflog. Recovery is non-destructive: it creates a new branch.
+
+| Key | Action |
+|-----|--------|
+| `↑`/`k`, `↓`/`j` | Move |
+| `g` / `G` | First / last entry |
+| `b` | Create a branch at the selected entry |
+| `q`, `esc` | Quit |
+
+In the branch name prompt, `enter` creates the branch and `esc` cancels.
+
+## blame
+
+`gito blame [file]`. With a file argument (exactly one, and it must be tracked), the blame view opens directly. Without one, you pick a file first.
+
+| Screen | Key | Action |
+|--------|-----|--------|
+| File picker | `↑`/`ctrl+p`, `↓`/`ctrl+n` | Move |
+| File picker | type | Filter files |
+| File picker | `enter` | Open blame for the file |
+| File picker | `esc` | Quit |
+| Blame view | `q`, `esc` | Back to the picker (quits when opened with a file argument) |
+
+## rebase
+
+`gito rebase` is a safe interactive rebase. A backup ref is created before it runs. If the rebase stops on a conflict it is not aborted: gito opens the conflict screen (`gito conflict`) so you can resolve and continue, or abort from there.
+
+| Key | Action |
+|-----|--------|
+| `↑`/`k`/`ctrl+p`, `↓`/`j`/`ctrl+n` | Move |
+| `g` / `G` | First / last commit |
+| `p` | Mark pick |
+| `r` | Reword (opens a message prompt) |
+| `s` | Mark squash |
+| `f` | Mark fixup |
+| `d` | Mark drop |
+| `K`, `shift+↑`, `ctrl+↑` | Move the commit up |
+| `J`, `shift+↓`, `ctrl+↓` | Move the commit down |
+| `enter` | Review the plan and go to confirmation |
+| `q`, `esc` | Quit |
+
+In the reword prompt, `enter` saves and `esc` cancels. At the confirmation prompt, `y` runs the rebase and any other key returns to the list.
+
+## cherry-pick
+
+`gito cherry-pick` picks commits from another branch. If a pick stops on a conflict it is not aborted: gito opens the conflict screen (`gito conflict`) so you can resolve and continue, or abort from there.
+
+| Screen | Key | Action |
+|--------|-----|--------|
+| Branch list | `↑`/`k`, `↓`/`j` | Move |
+| Branch list | `g` / `G` | First / last branch |
+| Branch list | `enter` | Load that branch's commits |
+| Branch list | `q`, `esc` | Quit |
+| Commit list | `↑`/`k`, `↓`/`j` | Move |
+| Commit list | `g` / `G` | First / last commit |
+| Commit list | `space` | Select or deselect a commit |
+| Commit list | `a` | Select all, or deselect all if all are selected |
+| Commit list | `enter` | Go to confirmation (needs at least one selection) |
+| Commit list | `q`, `esc` | Quit |
+| Confirm | `y` | Run the cherry-pick |
+| Confirm | any other key | Back to the commit list |
+
+On the result screen, any key exits.
+
+## undo
+
+`gito undo` resets the last git operation. It refuses to run right after a branch switch (see the [README](../README.md#commands)).
+
+| Key | Action |
+|-----|--------|
+| `s`, `enter` | Soft undo (go to confirmation) |
+| `h` | Hard undo (go to confirmation) |
+| `q`, `esc` | Quit |
+
+At the confirmation prompt, `y` runs the undo and any other key returns to the previous screen.
+
+## worktree
+
+`gito worktree`
+
+| Key | Action |
+|-----|--------|
+| `↑`/`k`, `↓`/`j` | Move |
+| `g` / `G` | First / last worktree |
+| `a` | Add a worktree for an existing branch |
+| `n` | Add a worktree on a new branch |
+| `D` | Remove the selected worktree (asks `y` to confirm; the main worktree cannot be removed) |
+| `q`, `esc` | Quit |
+
+In the add form, `tab`/`↓` and `shift+tab`/`↑` switch between path and branch. `enter` on the path moves to the branch, and `enter` on the branch creates the worktree. `esc` cancels. On the result screen, any key exits.
+
+## conflict
+
+`gito conflict` shows the conflicted files of an in-progress merge, rebase or cherry-pick, and the hunks of each file. You resolve each hunk with one key, write the file, and continue or abort the operation without leaving the screen. See [the design](design/conflict-helper.md).
+
+Each side of a hunk is labelled by what it means for the current operation. In a rebase, "Base side" is the branch you rebase onto and "My commit" is the commit being replayed. Binary files, files without readable markers and delete/modify conflicts are marked `!`: they have no hunks, so resolve them for the whole file (`O`/`T`, `K`/`x`).
+
+Choices stay in memory until you press `w`, which writes the file atomically (keeping line endings and permissions) and stages it. A file with unresolved hunks is never written. Before the first change gito records `HEAD` under `refs/gito/conflict-backup/`; the ref is shown on screen. Whole-file choices, deleting, continuing and aborting ask for confirmation (`y` confirms, any other key cancels). `continue` is available once no conflicted file is left; a rebase can stop again on the next commit.
+
+| Key | Action |
+|-----|--------|
+| `↑`/`k`, `↓`/`j` | Move between files (or hunks when the hunk pane is focused) |
+| `tab` | Switch between the file and hunk panes |
+| `n` / `p` | Next / previous hunk |
+| `o` / `t` / `b` | Resolve the current hunk with the first side, the second side, or both (first side, then second) |
+| `u` | Clear the choice of the current hunk |
+| `w` | Write the file and stage it (all hunks must be resolved) |
+| `O` / `T` | Use the first / second side for the whole file (asks first) |
+| `K` | Keep the file of a delete/modify or one-sided add conflict |
+| `x` | Delete the file of such a conflict (asks first) |
+| `c` | Continue the operation when no conflicted file is left (asks first) |
+| `A` | Abort the operation (asks first) |
+| `q`, `esc` | Quit and leave the operation as it is |
+
+## hooks
+
+`gito hooks` lists the custom hooks from your user config and, if enabled, the repository's `gito.json`. Each row shows the hook name, its source and its state (runnable, needs trust, or disabled with a reason). Hooks also appear below the built-in commands in the launcher menu, where `enter` runs the selected one. See [Custom hooks](../README.md#custom-hooks) for the config format and [SECURITY.md](../SECURITY.md) for the trust model.
+
+| Key | Action |
+|-----|--------|
+| `↑`/`k`, `↓`/`j` | Move |
+| `enter` | Run the selected hook (shows the trust screen first if it needs trust) |
+| `t` | Trust the repository hooks (needs `hooks_policy.allow_repo_hooks` in the user config) |
+| `u` | Remove trust for this repository |
+| `q`, `esc` | Quit |
+
+Confirmation screen (shows the exact command line, working directory and source):
+
+| Key | Action |
+|-----|--------|
+| `y`, `enter` | Run |
+| `esc`, `n`, `q` | Cancel |
+
+Trust screen: `y` trusts the repository's hooks section, `esc`, `n` or `q` cancels. Trust covers only the `hooks` section, not the files a hook calls.
+
+While a `capture` hook runs, `esc` or `ctrl+c` cancels it and kills its process tree. `terminal` hooks own the terminal until they exit and cannot be cancelled by gito.
+
+Result screen:
+
+| Key | Action |
+|-----|--------|
+| `↑`/`k`, `↓`/`j` | Scroll |
+| `PgUp`, `PgDn` | Scroll one page |
+| `q`, `esc`, `enter` | Back to the list |
+
+## run
+
+`gito run <name>` runs one hook without opening the list. It goes through the same confirmation (or trust) screen, runs the hook, and shows the result. `q`, `esc` or `enter` on the result screen exits gito, and `esc` on the confirmation screen exits as well. Hook names complete in bash, zsh and fish. Hooks are never run by the launcher or completion on their own.
+
+## config
+
+`gito config` edits `lang`, `theme` and `commit_types` without hand-editing JSON. It works outside a Git repository.
+
+It edits the file gito reads: `./gito.json` if it exists, otherwise `~/.config/gito/config.json` (created on first save). Keys gito does not manage are kept. The file is written atomically, and the changes apply the next time gito runs. If `GITO_THEME` is set, it still overrides the saved theme.
+
+| Key | Action |
+|-----|--------|
+| `↑`/`k`, `↓`/`j` | Move |
+| `←`/`h`, `→`/`l`, `space` | Change the selected language or theme |
+| `enter` | Change the language or theme, or open the commit types list |
+| `s` | Save to the config file |
+| `q`, `esc` | Quit (asks `y` to confirm when there are unsaved changes) |
+
+In the commit types list:
+
+| Key | Action |
+|-----|--------|
+| `↑`/`k`, `↓`/`j` | Move |
+| `K` / `J` | Move the selected type up / down |
+| `a` | Add a type |
+| `e`, `enter` | Edit the selected type |
+| `d` | Delete the selected type |
+| `r` | Reset to the localized defaults |
+| `q`, `esc` | Back to the settings list |
+
+In the add and edit form, `tab`/`↓` and `shift+tab`/`↑` switch between key and label. `enter` on the key moves to the label, and `enter` on the label applies the change. Keys must be unique and contain no spaces. `esc` cancels. Changes in the list are only written to disk when you press `s` on the settings list.

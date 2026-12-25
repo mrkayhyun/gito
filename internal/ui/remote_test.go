@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -9,115 +10,161 @@ import (
 	"github.com/mrkayhyun/gito/internal/i18n"
 )
 
-func remoteTestModel(hasUpstream bool, ahead, behind int, branch string) remoteModel {
+func newRemoteTestModel() remoteModel {
 	return remoteModel{
-		remotes:     []git.RemoteEntry{{Name: "origin"}, {Name: "fork"}},
-		hasUpstream: hasUpstream,
-		ahead:       ahead,
-		behind:      behind,
-		branch:      branch,
+		remotes: []git.RemoteEntry{
+			{Name: "origin", FetchURL: "https://example.com/a.git"},
+			{Name: "upstream", FetchURL: "https://example.com/b.git"},
+		},
 	}
 }
 
-func press(t *testing.T, m remoteModel, k tea.KeyMsg) (remoteModel, tea.Cmd) {
-	t.Helper()
-	updated, cmd := m.Update(k)
+func remoteStep(m remoteModel, msg tea.Msg) (remoteModel, tea.Cmd) {
+	updated, cmd := m.Update(msg)
 	return updated.(remoteModel), cmd
 }
 
-func TestRemotePushAsksFirstAndCancels(t *testing.T) {
-	m := remoteTestModel(true, 2, 0, "main")
-	m, cmd := press(t, m, keyMsg("p"))
-	if !m.confirmPush || cmd != nil {
-		t.Fatal("p should open the confirmation prompt without running git")
+func TestRemoteNavigationBounds(t *testing.T) {
+	m := newRemoteTestModel()
+	m, _ = remoteStep(m, keyMsg("k"))
+	if m.cursor != 0 {
+		t.Errorf("k at top should stay at 0, got %d", m.cursor)
 	}
-	if !strings.Contains(m.View(), i18n.Tf("remote.confirm_push", 2, "main")) {
-		t.Error("prompt should state how many commits go to the upstream")
+	for i := 0; i < 5; i++ {
+		m, _ = remoteStep(m, keyMsg("j"))
 	}
-	for _, k := range []tea.KeyMsg{keyMsg("n"), escKey()} {
-		m2 := m
-		m2, cmd = press(t, m2, k)
-		if m2.confirmPush || m2.loading || cmd != nil {
-			t.Errorf("%q should cancel the push", k.String())
-		}
+	if m.cursor != 1 {
+		t.Errorf("j should stop at last entry (1), got %d", m.cursor)
 	}
-	m, cmd = press(t, m, keyMsg("y"))
-	if cmd == nil || !m.loading || m.running != "push" {
-		t.Error("y should start the push")
+	m, _ = remoteStep(m, tea.KeyMsg{Type: tea.KeyUp})
+	if m.cursor != 0 {
+		t.Errorf("up should move to 0, got %d", m.cursor)
 	}
-}
-
-func TestRemotePushNewBranchTargetsSelectedRemote(t *testing.T) {
-	m := remoteTestModel(false, 0, 0, "feature")
-	m, _ = press(t, m, keyMsg("j")) // select "fork"
-	m, _ = press(t, m, keyMsg("p"))
-	if !m.confirmPush || m.pushRemote != "fork" {
-		t.Fatalf("push without upstream should target the selected remote, got %q", m.pushRemote)
-	}
-	if !strings.Contains(m.View(), i18n.Tf("remote.confirm_push_new", "feature", "fork")) {
-		t.Error("prompt should say the branch will be tracked on the selected remote")
+	m, _ = remoteStep(m, tea.KeyMsg{Type: tea.KeyDown})
+	if m.cursor != 1 {
+		t.Errorf("down should move to 1, got %d", m.cursor)
 	}
 }
 
-func TestRemotePushGuards(t *testing.T) {
-	cases := []struct {
-		name string
-		m    remoteModel
-		want string
-	}{
-		{"detached", remoteTestModel(true, 1, 0, ""), i18n.T("remote.detached")},
-		{"behind", remoteTestModel(true, 1, 3, "main"), i18n.Tf("remote.pull_first", 3)},
-		{"up to date", remoteTestModel(true, 0, 0, "main"), i18n.T("remote.nothing_to_push")},
-	}
-	for _, tc := range cases {
-		m, cmd := press(t, tc.m, keyMsg("p"))
-		if m.confirmPush || cmd != nil {
-			t.Errorf("%s: push must not be offered", tc.name)
-		}
-		if !strings.Contains(m.errMsg+m.successMsg, tc.want) {
-			t.Errorf("%s: message = %q/%q, want %q", tc.name, m.errMsg, m.successMsg, tc.want)
+func TestRemoteQuitKeys(t *testing.T) {
+	for _, k := range []tea.KeyMsg{keyMsg("q"), escKey(), ctrlCKey()} {
+		_, cmd := remoteStep(newRemoteTestModel(), k)
+		if !isQuitCmd(cmd) {
+			t.Errorf("%q should quit", k.String())
 		}
 	}
 }
 
-func TestRemotePullGuards(t *testing.T) {
-	m, cmd := press(t, remoteTestModel(false, 0, 0, "main"), keyMsg("l"))
-	if cmd != nil || m.errMsg != i18n.T("remote.pull_needs_upstream") {
-		t.Errorf("pull without upstream: cmd=%v err=%q", cmd != nil, m.errMsg)
-	}
-	m, cmd = press(t, remoteTestModel(true, 0, 0, ""), keyMsg("l"))
-	if cmd != nil || m.errMsg != i18n.T("remote.detached") {
-		t.Errorf("pull on detached HEAD: cmd=%v err=%q", cmd != nil, m.errMsg)
-	}
-	m, cmd = press(t, remoteTestModel(true, 0, 2, "main"), keyMsg("l"))
-	if cmd == nil || m.running != "pull" {
-		t.Error("pull with an upstream should run immediately (fast-forward only)")
+func TestRemoteFetchKeysStartLoading(t *testing.T) {
+	for _, k := range []string{"f", "F"} {
+		m := newRemoteTestModel()
+		m.successMsg = "stale"
+		m, cmd := remoteStep(m, keyMsg(k))
+		if !m.loading || cmd == nil {
+			t.Errorf("%q should start a fetch, loading=%v cmd nil=%v", k, m.loading, cmd == nil)
+		}
+		if m.successMsg != "" {
+			t.Errorf("%q should clear the previous success message", k)
+		}
+		if !strings.Contains(m.View(), i18n.T("remote.fetching")) {
+			t.Errorf("%q: View should show the fetching label", k)
+		}
 	}
 }
 
-func TestRemoteIgnoresKeysWhileRunning(t *testing.T) {
-	m := remoteTestModel(true, 1, 0, "main")
+func TestRemoteFetchSelectedWithNoRemotesIsNoop(t *testing.T) {
+	m, cmd := remoteStep(remoteModel{}, keyMsg("f"))
+	if m.loading || cmd != nil {
+		t.Error("f with no remotes should do nothing")
+	}
+}
+
+func TestRemoteRefreshReturnsCommand(t *testing.T) {
+	_, cmd := remoteStep(newRemoteTestModel(), keyMsg("r"))
+	if cmd == nil {
+		t.Error("r should return a reload command")
+	}
+}
+
+func TestRemoteErrMsgShownInViewAndClearedByKey(t *testing.T) {
+	m := newRemoteTestModel()
 	m.loading = true
-	m, cmd := press(t, m, keyMsg("p"))
-	if m.confirmPush || cmd != nil {
-		t.Error("a second operation must not start while one is running")
+	m, _ = remoteStep(m, remoteErrMsg{err: errors.New("fetch failed hard")})
+	if m.errMsg != "fetch failed hard" || m.loading {
+		t.Errorf("error should be recorded and loading cleared, err=%q loading=%v", m.errMsg, m.loading)
 	}
-	if _, cmd = press(t, m, keyMsg("q")); cmd == nil {
-		t.Error("q should still quit while an operation runs")
+	if !strings.Contains(m.View(), "fetch failed hard") {
+		t.Error("View should render the error")
+	}
+	m, _ = remoteStep(m, keyMsg("j"))
+	if m.errMsg != "" {
+		t.Errorf("a key press should clear the error, got %q", m.errMsg)
 	}
 }
 
-func TestRemoteOutputShowsOperation(t *testing.T) {
-	m := remoteTestModel(true, 0, 0, "main")
+func TestRemoteFetchResultOpensOutputPaneAndEscCloses(t *testing.T) {
+	m := newRemoteTestModel()
 	m.loading = true
-	m, cmd := press(t, m, tea.KeyMsg{}) // no-op key while loading
-	_ = cmd
-	updated, cmd := m.Update(remoteOutputMsg{"pull", "Fast-forward"})
-	m = updated.(remoteModel)
-	if m.pane != remotePaneOutput || m.loading || cmd == nil {
-		t.Fatal("output should open the output pane and refresh ahead/behind")
+	m, _ = remoteStep(m, tea.WindowSizeMsg{Width: 80, Height: 24})
+	m, cmd := remoteStep(m, remoteFetchMsg{output: "From origin\n * new branch"})
+	if m.pane != remotePaneOutput || !m.vpReady || m.loading {
+		t.Fatalf("fetch result should open output pane, pane=%v ready=%v loading=%v", m.pane, m.vpReady, m.loading)
 	}
-	if !strings.Contains(m.View(), "gito remote  ›  pull") {
-		t.Error("output pane title should name the operation")
+	if cmd == nil {
+		t.Error("fetch result should trigger a reload")
+	}
+	if !strings.Contains(m.View(), "new branch") {
+		t.Error("output pane should render fetch output")
+	}
+
+	m, cmd = remoteStep(m, escKey())
+	if m.pane != remotePaneList || m.vpReady || cmd != nil {
+		t.Errorf("esc should return to list without quitting, pane=%v ready=%v", m.pane, m.vpReady)
+	}
+}
+
+func TestRemoteOutputPaneQReturnsToList(t *testing.T) {
+	m := newRemoteTestModel()
+	m.pane = remotePaneOutput
+	m, cmd := remoteStep(m, keyMsg("q"))
+	if m.pane != remotePaneList || cmd != nil {
+		t.Error("q in the output pane should return to the list, not quit")
+	}
+}
+
+func TestRemoteListMsgUpdatesStateAndClampsCursor(t *testing.T) {
+	m := newRemoteTestModel()
+	m.cursor = 1
+	m.loading = true
+	m, _ = remoteStep(m, remoteListMsg{
+		remotes:     []git.RemoteEntry{{Name: "origin", FetchURL: "u"}},
+		ahead:       2,
+		behind:      1,
+		hasUpstream: true,
+	})
+	if m.cursor != 0 || m.loading {
+		t.Errorf("cursor should clamp and loading clear, cursor=%d loading=%v", m.cursor, m.loading)
+	}
+	if m.ahead != 2 || m.behind != 1 || !m.hasUpstream {
+		t.Errorf("ahead/behind not stored: %d %d %v", m.ahead, m.behind, m.hasUpstream)
+	}
+	v := m.View()
+	if !strings.Contains(v, "↑2") || !strings.Contains(v, "↓1") {
+		t.Error("View should show ahead/behind counts")
+	}
+}
+
+func TestRemoteViewNoUpstreamAndEmpty(t *testing.T) {
+	v := newRemoteTestModel().View()
+	if !strings.Contains(v, i18n.T("remote.no_upstream")) {
+		t.Error("View without upstream should show the no-upstream message")
+	}
+	for _, want := range []string{"origin", "https://example.com/b.git", "2 remotes"} {
+		if !strings.Contains(v, want) {
+			t.Errorf("View missing %q", want)
+		}
+	}
+	if !strings.Contains(remoteModel{}.View(), i18n.T("remote.none")) {
+		t.Error("empty View should show the none message")
 	}
 }

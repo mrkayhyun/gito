@@ -60,7 +60,8 @@ func GetCherryPickCandidates(sourceBranch string, maxCount int) ([]CherryPickCom
 }
 
 // RunCherryPick cherry-picks one or more commits (by hash) onto the current
-// branch. If a conflict occurs it auto-aborts and returns an error.
+// branch. If a conflict occurs the cherry-pick is left in progress and the
+// returned error wraps ErrConflictInProgress. Other failures are aborted.
 // Commits should be provided in the order they should be applied (oldest first).
 func RunCherryPick(hashes []string) error {
 	if len(hashes) == 0 {
@@ -80,14 +81,19 @@ func RunCherryPick(hashes []string) error {
 	args = append(args, hashes...)
 	out, err := exec.Command("git", args...).CombinedOutput()
 	if err != nil {
-		// Auto-abort on conflict.
+		if hasUnmergedFiles() {
+			// Leave the cherry-pick in progress for the conflict helper.
+			return fmt.Errorf("%w: cherry-pick stopped: %s",
+				ErrConflictInProgress, strings.TrimSpace(string(out)))
+		}
+		// Failed without a conflict (for example an empty pick): clean up.
 		abortOut, abortErr := exec.Command("git", "cherry-pick", "--abort").CombinedOutput()
 		if abortErr != nil {
 			return fmt.Errorf("cherry-pick failed and could not be aborted: %s; abort: %s",
 				strings.TrimSpace(string(out)),
 				strings.TrimSpace(string(abortOut)))
 		}
-		return fmt.Errorf("cherry-pick failed (auto-aborted, no changes applied): %s",
+		return fmt.Errorf("cherry-pick failed (aborted, no changes applied): %s",
 			strings.TrimSpace(string(out)))
 	}
 	return nil

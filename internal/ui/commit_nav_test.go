@@ -1,6 +1,9 @@
 package ui
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestCommitTypeEnterAdvancesToScope(t *testing.T) {
 	m := newCommitModel()
@@ -52,5 +55,22 @@ func TestCommitEmptySubjectDoesNotAdvance(t *testing.T) {
 	updated, _ = m3.Update(enterKey())
 	if got := updated.(commitModel).step; got != stepSubject {
 		t.Errorf("empty-subject enter should stay at stepSubject, got %v", got)
+	}
+}
+
+func TestCommitLintWarnings(t *testing.T) {
+	types := []string{"feat", "fix"}
+	if got := commitLintWarnings(false, "not conventional", types); got != nil {
+		t.Errorf("disabled check must not warn, got %v", got)
+	}
+	if got := commitLintWarnings(true, "feat: add x", types); len(got) != 0 {
+		t.Errorf("valid message warned: %v", got)
+	}
+	if got := commitLintWarnings(true, "not conventional", types); len(got) != 1 {
+		t.Errorf("want one warning, got %v", got)
+	}
+	got := commitLintWarnings(true, "chore: x", types)
+	if len(got) != 1 || !strings.Contains(got[0], "chore") {
+		t.Errorf("unknown type warning should name the type: %v", got)
 	}
 }

@@ -1,0 +1,129 @@
+# Changelog
+
+All notable changes to gito are documented in this file. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+Entries are written from the Conventional Commit history, using the same rule as
+the GitHub release notes in `.goreleaser.yaml`: `feat:` and `fix:` changes are
+listed, while `docs:`, `test:`, `chore:` and `ci:` changes are left out unless
+they affect users. Releases are planned every 4 to 6 weeks (see
+[CONTRIBUTING.md](CONTRIBUTING.md#releases)).
+
+## [Unreleased]
+
+### Changed
+
+- AI commit suggestions now redact secret-like strings (AWS keys, GitHub tokens, private key blocks, JWT-like strings, `password`/`secret`/`token`/`api_key` values) from the staged diff before sending it, for both OrcaRouter and OpenAI-compatible providers. This is best-effort, not a guarantee. Truncated diffs now say how many bytes were sent. To send the full diff, set `GITO_AI_FULL_DIFF=1` or `"ai": {"send_full_diff": true}`.
+
+### Added
+
+- The commit wizard can check the message against the Conventional Commits format and show a warning on the confirm screen. It never blocks the commit. Set `"commit_lint": true` in `gito.json` to turn it on (default off). Allowed types come from `commit_types`. (#40)
+
+### Fixed
+
+- `gito config`: the last commit type can now be deleted. With none configured the defaults apply, and the screen says so. Other `gito.json` keys are kept.
+- `gito config`: `ctrl+c` now asks before discarding unsaved changes, like `esc` and `q`. From the commit type screens it returns to the list and shows the same prompt.
+- `gito stash` push now lists new (untracked) files, marked `(new)`. Selecting one asks for confirmation, then stashes it with `-u` and removes it from the working tree. Ignored files are not listed.
+
+## [1.5.0] - 2026-12-11
+
+### Changed
+
+- **Behavior change:** `gito rebase` and `gito cherry-pick` no longer abort automatically when a conflict occurs. The operation stays in progress and gito opens the `gito conflict` screen, where you resolve the hunks and continue, or abort. There is no option to restore the old behavior. Failures that are not conflicts are still rolled back.
+
+### Added
+
+- `gito conflict`: screen listing conflicted files and their hunks during a merge, rebase or cherry-pick, with side labels that match the operation. Resolve hunks with ours, theirs or both, resolve whole files or delete/modify conflicts, then continue or abort after a confirmation. A backup ref is created under `refs/gito/conflict-backup/` before the first change.
+- `gito config` to change `lang`, `theme` and `commit_types` from a TUI and save them to the config file.
+- Custom key bindings for the launcher menu through a `keys` section in the config file. Conflicting keys are reported as an error.
+- Custom hooks, which register external commands in the config file:
+  - `gito hooks` lists hooks and manages trust for repository hooks. Repository hooks are loaded only when `hooks_policy.allow_repo_hooks` is set in the user config and the SHA-256 of the hooks section has a matching trust entry. Approval covers only the hooks section, not the files hooks point to. The trust store is safe against concurrent gito processes.
+  - `gito run <name>` runs a hook after a confirmation screen and shows the result in a viewer. Hooks run without a shell, with a timeout and an output cap.
+  - Hooks with `output: "terminal"` run with the terminal handed over to the hook (editors, interactive tools) and return to gito afterwards. They have no timeout and show only the exit code.
+  - Registered hooks appear below the built-in commands in the launcher menu, and `gito run <name>` completes hook names in bash, zsh and fish (reads configuration only, never runs a hook).
+  - Texts are available in en, ko, ja and zh. See [docs/commands.md](docs/commands.md) and [SECURITY.md](SECURITY.md) for the trust model.
+- AI provider abstraction: `internal/ai.Provider` interface and `GITO_AI_PROVIDER=openai` for OpenAI-compatible endpoints such as Ollama. OrcaRouter stays the default.
+- `gito stash` can push selected files or hunks (`s`); unselected changes stay in the working tree.
+- Per-command key binding guide in [docs/commands.md](docs/commands.md).
+- This CHANGELOG and a documented release cadence of 4 to 6 weeks.
+
+## [1.4.0] - 2026-10-15
+
+### Added
+
+- Log search, path arguments, shell completion and a light-terminal theme (#25).
+
+## [1.3.0] - 2026-09-22
+
+### Added
+
+- Safe hunk staging and unstaging in `gito status`.
+
+## [1.2.1] - 2026-09-17
+
+### Fixed
+
+- `gito tag` validates the ref target of `CreateTag` against option injection (#22).
+- `install.sh` rejects an `INSTALL_DIR` that contains shell-injecting characters (#23).
+
+## [1.2.0] - 2026-09-10
+
+### Added
+
+- `gito rebase`, `gito cherry-pick`, `gito undo` and `gito worktree` (#18).
+- Optional AI commit message suggestions through OrcaRouter (#15). See
+  [docs/ai-commit.md](docs/ai-commit.md).
+
+### Fixed
+
+- The Homebrew formula is published into the `Formula/` directory of the tap.
+
+## [1.1.1] - 2026-08-11
+
+### Added
+
+- English README, MIT license, VHS demo and the GoReleaser release pipeline.
+- SECURITY, CONTRIBUTING and CODE_OF_CONDUCT documents, issue and PR templates.
+
+### Fixed
+
+- The Go module path is declared as `github.com/mrkayhyun/gito`, so
+  `go install github.com/mrkayhyun/gito@latest` works.
+
+## [1.1.0] - 2026-07-23
+
+### Added
+
+- Multi-language UI (en, ko, ja, zh) with locale auto-detection.
+- Menu shortcut for the 10th command and an `esc` key to go back in commit confirmation.
+- Remote tag deletion asks for confirmation, and the commit form shows a subject length hint.
+
+### Security
+
+- Ref and remote arguments passed to `git` are guarded against option injection.
+
+## [1.0.0] - 2026-07-09
+
+### Added
+
+- `gito commit`, `log`, `branch`, `status`, `stash`, `tag`, `remote`, `diff`,
+  `reflog` and `blame` commands.
+- Interactive launcher menu.
+
+## [0.2.0] - 2026-07-22
+
+The `v0.2.0` tag sits on a side branch of the history that was never merged
+into the `v1.1.x` line. Its `rebase`, `cherry-pick`, `undo` and `worktree`
+commands first shipped in 1.2.0.
+
+[Unreleased]: https://github.com/mrkayhyun/gito/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/mrkayhyun/gito/compare/v1.4.0...v1.5.0
+[1.4.0]: https://github.com/mrkayhyun/gito/compare/v1.3.0...v1.4.0
+[1.3.0]: https://github.com/mrkayhyun/gito/compare/v1.2.1...v1.3.0
+[1.2.1]: https://github.com/mrkayhyun/gito/compare/v1.2.0...v1.2.1
+[1.2.0]: https://github.com/mrkayhyun/gito/compare/v1.1.1...v1.2.0
+[1.1.1]: https://github.com/mrkayhyun/gito/compare/v1.1.0...v1.1.1
+[1.1.0]: https://github.com/mrkayhyun/gito/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/mrkayhyun/gito/releases/tag/v1.0.0
+[0.2.0]: https://github.com/mrkayhyun/gito/releases/tag/v0.2.0
