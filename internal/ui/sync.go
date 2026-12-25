@@ -241,6 +241,9 @@ func (m syncModel) View() string {
 			sb.WriteString(style.Success.Render(i18n.T("remote.up_to_date")))
 		}
 		sb.WriteString("\n\n")
+		if hint := i18n.Tf("sync.diverged", st.ahead, st.behind); m.diverged() && m.errMsg != hint {
+			sb.WriteString(m.wrap(style.Dimmed.Render(hint)) + "\n\n")
+		}
 	default:
 		sb.WriteString(style.Label.Render(i18n.T("sync.branch")) + remoteNameStyle.Render(st.branch) + "\n")
 		if len(st.remotes) == 0 {

@@ -93,6 +93,18 @@ func TestSyncGuardsRunNothing(t *testing.T) {
 	}
 }
 
+func TestSyncDivergedHintShownOnce(t *testing.T) {
+	m := newSyncTestModel(syncState{branch: "main", hasUpstream: true, ahead: 1, behind: 1})
+	hint := i18n.Tf("sync.diverged", 1, 1)
+	if n := strings.Count(m.View(), hint); n != 1 {
+		t.Errorf("hint shown %d times before a key press, want 1", n)
+	}
+	m, _ = syncStep(m, keyMsg("p"))
+	if n := strings.Count(m.View(), hint); n != 1 {
+		t.Errorf("hint shown %d times after p, want 1", n)
+	}
+}
+
 func TestSyncOneOperationAtATime(t *testing.T) {
 	m := newSyncTestModel(syncState{branch: "main", hasUpstream: true, ahead: 1})
 	m, cmd := syncStep(m, keyMsg("f"))

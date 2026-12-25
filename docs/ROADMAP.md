@@ -16,10 +16,10 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 
 저장소에서 확인한 내용입니다.
 
-- 서브커맨드 18개(`dispatch`의 case 수이며 `help`, `version`, `menu`, `completion`은 제외): commit, log, branch, status, stash, tag, remote, diff, reflog, blame, rebase, cherry-pick, conflict, undo, worktree, config, hooks, run (`main.go`의 `dispatch`). 이 중 메뉴 항목은 16개이며 hooks와 run은 메뉴에 없습니다(`internal/ui/menu.go`의 `MenuItems`).
+- 서브커맨드 19개(`dispatch`의 case 수이며 `help`, `version`, `menu`, `completion`은 제외): commit, log, branch, status, stash, tag, remote, diff, reflog, blame, rebase, cherry-pick, conflict, undo, worktree, config, sync, hooks, run (`main.go`의 `dispatch`). 이 중 메뉴 항목은 17개이며 hooks와 run은 메뉴에 없습니다(`internal/ui/menu.go`의 `MenuItems`).
 - 다국어 메시지: en, ko, ja, zh (`internal/i18n/messages.go`).
 - AI 커밋 메시지: OrcaRouter 기본, OpenAI 호환 제공자 선택 가능 (`internal/ai`, `docs/ai-commit.md`).
-- 설정 파일: `./gito.json` 또는 `~/.config/gito/config.json`에서 `lang`, `theme`, `commit_types`, `keys`, `hooks`, `hooks_policy`를 읽습니다 (`internal/config`).
+- 설정 파일: `./gito.json` 또는 `~/.config/gito/config.json`에서 `lang`, `theme`, `commit_types`, `protected_branches`, `keys`, `hooks`, `hooks_policy`를 읽습니다 (`internal/config`).
 - 릴리스: 태그 기반 GoReleaser, linux/darwin/windows 및 amd64/arm64 빌드, Homebrew tap 배포 (`.goreleaser.yaml`, `.github/workflows/release.yml`). 최신 태그는 v1.5.0입니다.
 - CI(`.github/workflows/ci.yml`): gofmt, build, vet, `go test -race`(커버리지 요약 포함), gosec, 설치 스모크 테스트, shellcheck. windows-latest 러너는 Go 1.24로 build와 test(-race 제외)만 실행합니다. build-test는 ubuntu-latest와 macos-latest, Go 1.24와 최신 안정 버전의 조합 4개로 실행하고, gofmt, gosec, 커버리지 요약은 ubuntu-latest와 Go 1.24 조합에서만 실행합니다. Dependabot이 주간 단위로 의존성을 갱신합니다.
 - 테스트 커버리지: `internal/git` 약 84%, `internal/ai` 약 80%, `internal/i18n` 약 93%, `internal/config` 약 89%, `internal/hooks` 약 87%.
@@ -69,21 +69,21 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 
 ### A. 일상 작업 흐름
 
-- [ ] **A1. `gito sync` (M)**: fetch, `pull --ff-only`, push를 한 화면에서 처리하고 ahead/behind를 보여 줍니다. v1.6에는 강제 push를 넣지 않고, v1.7에서 B2, B4와 함께 `--force-with-lease`와 직접 입력 확인으로만 추가합니다. 완료 기준: 자동 merge 없이 세 동작이 동작하고 테스트가 있습니다.
+- [x] **A1. `gito sync` (M)**: fetch, `pull --ff-only`, push를 한 화면에서 처리하고 ahead/behind를 보여 줍니다. v1.6에는 강제 push를 넣지 않고, v1.7에서 B2, B4와 함께 `--force-with-lease`와 직접 입력 확인으로만 추가합니다. 완료 기준: 자동 merge 없이 세 동작이 동작하고 테스트가 있습니다. (강제 push는 v1.7 후속 작업)
 - [ ] **A2. `gito merge` (M)**: 브랜치를 골라 merge하고 `--no-ff`, abort, continue를 지원하며 충돌은 기존 충돌 도우미로 넘깁니다. 완료 기준: 충돌 있는 merge를 TUI 안에서 끝낼 수 있습니다.
 - [ ] **A3. 로그에서 amend와 fixup (M)**: 선택한 커밋에 `commit --fixup`을 만들고 HEAD를 reword합니다. 완료 기준: 로그 화면에서 fixup 커밋을 만들고 rebase 화면에서 autosquash할 수 있습니다.
 - [ ] **A4. rebase 화면의 빈틈 (M)**: 순서 변경(K/J)과 reword, drop, squash, fixup은 이미 지원하며, 빠진 것은 `edit`뿐입니다. `edit`를 넣을지 먼저 정하고(A2의 continue 흐름과 겹침), 넣으면 테스트와 함께 추가합니다. 완료 기준: `edit` 지원 여부가 결정되고 필요하면 구현됩니다.
 - [ ] **A5. `gito bisect` (M)**: start, good, bad, skip, reset과 현재 상태 표시. 완료 기준: 안전하게 reset할 수 있습니다.
 - [ ] **A6. 서브모듈 (S 후 M)**: 읽기 전용 상태 목록을 먼저, 이어서 확인을 거친 update와 init. 완료 기준: 상태 목록이 화면에 나옵니다.
-- [ ] **A7. 로그 검색 확장 (S)** `[GFI]`: pickaxe(`-S`, `-G`), 작성자와 날짜 필터, 파일 이력(`gito log -- path`). 완료 기준: 각 필터가 테스트로 고정됩니다.
+- [x] **A7. 로그 검색 확장 (S)** `[GFI]`: pickaxe(`-S`, `-G`), 작성자와 날짜 필터, 파일 이력(`gito log -- path`). 완료 기준: 각 필터가 테스트로 고정됩니다.
 - [ ] **A8. sparse-checkout과 worktree 부가 기능 (S 또는 M)**: sparse worktree 생성 옵션. 우선순위 낮음. 완료 기준: 옵션으로 만든 worktree가 sparse 상태입니다.
 
 ### B. 안전과 복구
 
 - [ ] **B1. 파괴적 동작 전 백업 ref (M)**: discard, hard reset, `branch -D`, stash drop 전에 `refs/gito/backup/`에 ref를 남기고 `gito undo`에서 보여 줍니다. 완료 기준: 각 동작 뒤 백업에서 복구할 수 있습니다.
-- [ ] **B2. 보호 브랜치 (S)** `[GFI]`: 설정의 `protected_branches`에 있는 브랜치는 삭제와 강제 push를 막습니다. 완료 기준: 막힌 동작이 안내 메시지와 함께 테스트됩니다.
+- [x] **B2. 보호 브랜치 (S)** `[GFI]`: 설정의 `protected_branches`에 있는 브랜치는 삭제와 강제 push를 막습니다. 완료 기준: 막힌 동작이 안내 메시지와 함께 테스트됩니다. (삭제 방지 완료, 강제 push는 A1 후속 작업에서 같은 설정을 씁니다)
 - [ ] **B3. `gito doctor` (S)** `[GFI]`: git 버전, 저장소 상태, 설정 검증, 훅 신뢰, 터미널 기능을 점검합니다. 완료 기준: 문제마다 한 줄 해결 안내가 나옵니다.
-- [ ] **B4. 확인 절차 점검 (S)** `[GFI]`: 파괴적 동작 전체와 확인 여부를 표로 만들고 빠진 곳을 고칩니다. 완료 기준: 표와 테스트가 저장소에 있습니다.
+- [x] **B4. 확인 절차 점검 (S)** `[GFI]`: 파괴적 동작 전체와 확인 여부를 표로 만들고 빠진 곳을 고칩니다. 완료 기준: 표와 테스트가 저장소에 있습니다. ([destructive-actions.md](destructive-actions.md))
 
 ### C. 호스팅 연동 (대시보드 제외)
 
@@ -98,7 +98,7 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 
 ### E. 대형 저장소 성능
 
-- [ ] **E1. 로그 페이지 나누기와 지연 로딩 (M)**: untracked 파일 수 제한, git 타임아웃과 취소, 10만 커밋 저장소 생성 스크립트로 벤치마크. 완료 기준: 큰 저장소에서 첫 화면이 빠르게 뜹니다.
+- [ ] **E1. 로그 페이지 나누기와 지연 로딩 (M)**: untracked 파일 수 제한, git 타임아웃과 취소, 10만 커밋 저장소 생성 스크립트로 벤치마크. 완료 기준: 큰 저장소에서 첫 화면이 빠르게 뜹니다. (로그 페이지 나누기와 검색 취소는 완료, 나머지는 남음)
 
 ### F. 접근성
 
@@ -125,7 +125,7 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 
 1. 키 설정이 메뉴 화면에만 있음: D1로 화면별 키 표를 둡니다 (L, 화면별로 쪼갬).
 2. stash push가 untracked 파일을 다루지 못함: `internal/git/stashpush.go`에 `-u` 처리와 확인 추가 (S) (완료).
-3. 메뉴 항목 16개, 숫자 단축키 10개: 두 자리 입력, 문자 단축키, `/` 필터 중 선택 (S 또는 M).
+3. 메뉴 항목 17개, 숫자 단축키 10개: 두 자리 입력, 문자 단축키, `/` 필터 중 선택 (S 또는 M).
 4. 마지막 커밋 유형을 설정에서 지울 수 없음: 지우기를 허용하고 비면 기본값으로 대체 (S, `[GFI]`). (완료)
 5. 설정 화면에서 `ctrl+c`가 저장 확인 없이 종료함: esc/q의 확인 재사용 (S, `[GFI]`). (완료)
 6. `gito hooks trust` 하위 명령 없음: H1.
@@ -167,8 +167,8 @@ v1.5.0이 최신 릴리스이며 다음 버전은 v1.6부터입니다. 아래 �
 | 버전 | 목표 | 완료 기준 |
 | --- | --- | --- |
 | v1.5 | 품질 기반 | P0의 UI 테스트 확대 중 절반 이상, CI 커버리지 리포트, Windows CI, CHANGELOG 도입 |
-| v1.6 | 채택 확대와 알려진 한계 | 남은 P1(패키지 채널 최소 2개 추가, 데모 갱신), 알려진 한계 2(완료), 4, 5 수정, G1 가리기(완료, 미리 보기 제외), `gito config`(완료), A1 sync(강제 push 제외) |
-| v1.7 | 안전과 훅 | B2, B4, A1 강제 push, H1과 신뢰 해시 결정, A7, I2 |
+| v1.6 | 채택 확대와 알려진 한계 | 남은 P1(패키지 채널 최소 2개 추가, 데모 갱신), 알려진 한계 2(완료), 4, 5 수정, G1 가리기(완료, 미리 보기 제외), `gito config`(완료), A1 sync(완료, 강제 push 제외) |
+| v1.7 | 안전과 훅 | B2(완료), B4(완료), A1 강제 push, H1과 신뢰 해시 결정, A7(완료), I2 |
 | v1.8 | 워크플로 확장 | A2 merge, A3, A4, B1, B3, C2 |
 | v2.0 | 확장성과 완성도 | D1 모든 화면 키, 한계 3 메뉴, F1과 D2, C1, A5, E1. 모든 명령의 UI 테스트(완료). 설정 파일이나 명령 동작이 호환되지 않게 바뀔 때(예: 신뢰 해시 범위)만 메이저 버전을 올립니다 |
 
