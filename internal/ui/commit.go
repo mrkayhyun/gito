@@ -50,21 +50,23 @@ type aiErrorMsg struct {
 }
 
 type commitModel struct {
-	step        commitStep
-	cursor      int
-	typeIdx     int
-	typeKeys    []string // e.g. ["feat","fix",...]
-	typeLabels  []string // e.g. ["feat   New feature",...]
-	scope       textinput.Model
-	subject     textinput.Model
-	body        textinput.Model
-	err         error
-	done        bool
-	amend       bool // committed via --amend
-	aiAvailable bool
-	aiLoading   bool
-	aiErr       error
-	lint        bool // config commit_lint: warn about non Conventional Commits messages
+	step       commitStep
+	cursor     int
+	typeIdx    int
+	typeKeys   []string // e.g. ["feat","fix",...]
+	typeLabels []string // e.g. ["feat   New feature",...]
+	scope      textinput.Model
+	subject    textinput.Model
+	body       textinput.Model
+	err        error
+	done       bool
+	amend      bool // committed via --amend
+	// confirmAmend is true while asking whether to replace the last commit.
+	confirmAmend bool
+	aiAvailable  bool
+	aiLoading    bool
+	aiErr        error
+	lint         bool // config commit_lint: warn about non Conventional Commits messages
 }
 
 // commitLintWarnings returns localized warnings for msg, or nil when the check
@@ -303,6 +305,19 @@ func (m commitModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, cmd
 
 		case stepConfirm:
+			if m.confirmAmend {
+				m.confirmAmend = false
+				switch msg.String() {
+				case "ctrl+c":
+					return m, tea.Quit
+				case "y", "Y":
+					m.err = git.CommitAmend(m.buildMessage())
+					m.done = true
+					m.amend = true
+					return m, tea.Quit
+				}
+				return m, nil
+			}
 			switch msg.String() {
 			case "ctrl+c", "n":
 				return m, tea.Quit
@@ -312,11 +327,8 @@ func (m commitModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.done = true
 				return m, tea.Quit
 			case "a": // amend the previous commit instead of creating a new one
-				err := git.CommitAmend(m.buildMessage())
-				m.err = err
-				m.done = true
-				m.amend = true
-				return m, tea.Quit
+				m.confirmAmend = true
+				return m, nil
 			case "r":
 				if m.aiAvailable {
 					m.aiErr = nil
@@ -418,6 +430,11 @@ func (m commitModel) View() string {
 		sb.WriteString(style.Border.Render(m.buildMessage()) + "\n\n")
 		for _, w := range commitLintWarnings(m.lint, m.buildMessage(), m.typeKeys) {
 			sb.WriteString(style.Failure.Render(i18n.T("commitlint.warn")+w) + "\n")
+		}
+		if m.confirmAmend {
+			sb.WriteString(style.Failure.Render(i18n.Tf("commit.amend_confirm", git.GetLastCommitSubject())) + "\n")
+			sb.WriteString(style.Label.Render(i18n.T("common.confirm_yn")))
+			return sb.String()
 		}
 		sb.WriteString(style.Label.Render(i18n.T("commit.commit_q")))
 		sb.WriteString(style.Selected.Render(" y ") + style.Normal.Render(" "+i18n.T("commit.yes")+"   "))
