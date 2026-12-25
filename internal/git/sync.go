@@ -32,6 +32,20 @@ func Upstream() (string, bool) {
 	return up, up != ""
 }
 
+// UpstreamRemote returns the remote the current branch tracks, or "" when no
+// upstream is configured.
+func UpstreamRemote() string {
+	branch, err := CurrentBranch()
+	if err != nil {
+		return ""
+	}
+	out, err := exec.Command("git", "config", "--get", "branch."+branch+".remote").Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
+}
+
 // Push publishes the current branch. It never forces: a rejected
 // (non-fast-forward) push fails with git's own message.
 //
@@ -70,12 +84,17 @@ func Pull() (string, error) {
 	return runSync([]string{"pull", "--ff-only"})
 }
 
-func runSync(args []string) (string, error) {
+// networkCmd builds a git command that talks to a remote. It never blocks on
+// a credential prompt: the TUI owns the terminal, so git could not read the
+// answer anyway. Credential helpers and SSH agents still work.
+func networkCmd(args ...string) *exec.Cmd {
 	cmd := exec.Command("git", args...)
-	// Never block on a credential prompt: the TUI owns the terminal, so git
-	// could not read the answer anyway. Credential helpers and SSH agents
-	// still work.
 	cmd.Env = append(cmd.Environ(), "GIT_TERMINAL_PROMPT=0")
+	return cmd
+}
+
+func runSync(args []string) (string, error) {
+	cmd := networkCmd(args...)
 	out, err := cmd.CombinedOutput()
 	s := stripHints(string(out))
 	if err != nil {

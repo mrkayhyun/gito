@@ -159,3 +159,18 @@ func TestStripHints(t *testing.T) {
 		t.Errorf("stripHints = %q", got)
 	}
 }
+
+func TestUpstreamRemote(t *testing.T) {
+	cleanup := setupRepo(t)
+	defer cleanup()
+	newBareRemote(t)
+	if got := UpstreamRemote(); got != "" {
+		t.Errorf("without upstream = %q, want empty", got)
+	}
+	if _, err := Push("origin"); err != nil {
+		t.Fatal(err)
+	}
+	if got := UpstreamRemote(); got != "origin" {
+		t.Errorf("after push -u = %q, want origin", got)
+	}
+}
