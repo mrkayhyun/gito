@@ -64,6 +64,7 @@ type commitModel struct {
 	// confirmAmend is true while asking whether to replace the last commit.
 	confirmAmend bool
 	aiAvailable  bool
+	aiName       string // provider or model the diff is sent to
 	aiLoading    bool
 	aiErr        error
 	lint         bool // config commit_lint: warn about non Conventional Commits messages
@@ -108,6 +109,8 @@ func newCommitModel() commitModel {
 		labels[i] = ct.Label
 	}
 
+	aiName, aiAvailable := ai.Available()
+
 	return commitModel{
 		step:        stepType,
 		typeKeys:    keys,
@@ -116,7 +119,8 @@ func newCommitModel() commitModel {
 		scope:       scope,
 		subject:     subject,
 		body:        body,
-		aiAvailable: strings.TrimSpace(os.Getenv("ORCAROUTER_API_KEY")) != "",
+		aiAvailable: aiAvailable,
+		aiName:      aiName,
 	}
 }
 
@@ -375,7 +379,7 @@ func (m commitModel) View() string {
 	sb.WriteString(strings.Join(indicators, style.Dimmed.Render(" → ")) + "\n\n")
 
 	if m.aiLoading {
-		sb.WriteString(style.Label.Render("Generating commit message with OrcaRouter AI...") + "\n")
+		sb.WriteString(style.Label.Render("Generating commit message with "+m.aiName+"...") + "\n")
 		sb.WriteString(style.Dimmed.Render("ctrl+c to cancel") + "\n")
 		return sb.String()
 	}
@@ -391,7 +395,7 @@ func (m commitModel) View() string {
 			}
 		}
 		if m.aiAvailable {
-			sb.WriteString("\n" + style.Selected.Render(" a ") + style.Normal.Render(" Generate with OrcaRouter AI"))
+			sb.WriteString("\n" + style.Selected.Render(" a ") + style.Normal.Render(" Generate with "+m.aiName))
 		}
 		if m.aiErr != nil {
 			sb.WriteString("\n" + style.Failure.Render("AI: "+m.aiErr.Error()))
