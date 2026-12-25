@@ -50,7 +50,7 @@ const (
 
 type logModel struct {
 	commits []git.CommitEntry
-	paths   []string // optional pathspecs from `gito log <path>...`
+	filter  git.LogFilter // options and paths given to `gito log`
 	// truncated is true when history is longer than what was loaded, so a
 	// committed search (enter) has to walk the full history via git.
 	truncated bool
@@ -149,7 +149,7 @@ func (m logModel) maybeLoadMore() (logModel, tea.Cmd) {
 		return m, nil
 	}
 	m.loadingMore = true
-	return m, loadPage(len(m.commits), m.paths)
+	return m, loadPage(len(m.commits), m.filter)
 }
 
 // deepPending reports whether a full-history search for the current query is
@@ -174,18 +174,18 @@ type logPageMsg struct {
 	err     error
 }
 
-func loadPage(skip int, paths []string) tea.Cmd {
+func loadPage(skip int, f git.LogFilter) tea.Cmd {
 	return func() tea.Msg {
-		entries, err := git.GetLogPage(skip, logLimit, paths...)
+		entries, err := git.GetLogPage(skip, logLimit, f)
 		return logPageMsg{skip: skip, entries: entries, err: err}
 	}
 }
 
-func searchHistory(ctx context.Context, query string, paths []string) tea.Cmd {
+func searchHistory(ctx context.Context, query string, f git.LogFilter) tea.Cmd {
 	return func() tea.Msg {
 		res, err := git.SearchLog(ctx, func(c git.CommitEntry) bool {
 			return matchCommit(c, query)
-		}, deepSearchLimit, paths...)
+		}, deepSearchLimit, f)
 		return deepSearchMsg{query: query, results: res, err: err}
 	}
 }
@@ -297,7 +297,7 @@ func (m logModel) updateSearch(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.deepQuery = q
 			m.deepDone = false
 			m.deepResults, m.deepErr = nil, nil
-			return m, searchHistory(ctx, q, m.paths)
+			return m, searchHistory(ctx, q, m.filter)
 		}
 		return m, nil
 	case "up", "down":
@@ -421,8 +421,8 @@ func (m logModel) viewList() string {
 	// header
 	commits := m.filtered()
 	title := "gito log"
-	if len(m.paths) > 0 {
-		title += "  ›  " + strings.Join(m.paths, " ")
+	if d := describeFilter(m.filter); d != "" {
+		title += "  ›  " + d
 	}
 	sb.WriteString(style.Title.Render(title))
 	total := fmt.Sprintf("%d", len(m.commits))
@@ -528,25 +528,103 @@ func (m logModel) viewDetail() string {
 
 // ── RunLog ───────────────────────────────────────────────────────────────────
 
-// RunLog opens the log viewer. paths optionally limit history to commits
-// touching those pathspecs (`gito log <path>...`).
-func RunLog(paths []string) {
-	entries, err := git.GetLogEntries(logLimit, paths...)
+// parseLogArgs turns the arguments of `gito log` into a filter. Options are
+// spelled as in git and may come before or after paths; everything after "--"
+// is a path.
+func parseLogArgs(args []string) (git.LogFilter, error) {
+	var f git.LogFilter
+	options := []struct {
+		name  string
+		value *string
+	}{
+		{"-S", &f.Text},
+		{"-G", &f.Regex},
+		{"--author", &f.Author},
+		{"--since", &f.Since},
+		{"--until", &f.Until},
+	}
+next:
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if arg == "--" {
+			f.Paths = append(f.Paths, args[i+1:]...)
+			break
+		}
+		if !strings.HasPrefix(arg, "-") {
+			f.Paths = append(f.Paths, arg)
+			continue
+		}
+		for _, o := range options {
+			value, attached := strings.CutPrefix(arg, o.name)
+			if !attached {
+				continue
+			}
+			if strings.HasPrefix(o.name, "--") && value != "" {
+				if !strings.HasPrefix(value, "=") {
+					continue // a longer, unknown option
+				}
+				value = value[1:]
+			} else if value == "" && i+1 < len(args) {
+				i++
+				value = args[i]
+			}
+			if value == "" {
+				return f, errors.New(i18n.Tf("log.err_value", o.name))
+			}
+			*o.value = value
+			continue next
+		}
+		return f, errors.New(i18n.Tf("log.err_option", arg))
+	}
+	if f.Text != "" && f.Regex != "" {
+		return f, errors.New(i18n.T("log.err_s_and_g")) // git rejects the pair too
+	}
+	return f, nil
+}
+
+// describeFilter renders f for the title, spelled like the command line.
+func describeFilter(f git.LogFilter) string {
+	var parts []string
+	for _, o := range []struct{ name, value string }{
+		{"-S ", f.Text},
+		{"-G ", f.Regex},
+		{"--author=", f.Author},
+		{"--since=", f.Since},
+		{"--until=", f.Until},
+	} {
+		if o.value != "" {
+			parts = append(parts, o.name+o.value)
+		}
+	}
+	return strings.Join(append(parts, f.Paths...), " ")
+}
+
+// RunLog opens the log viewer, limited by the options and paths in args.
+func RunLog(args []string) {
+	filter, err := parseLogArgs(args)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, style.Failure.Render(err.Error()))
+		os.Exit(1)
+	}
+	entries, err := git.GetLogPage(0, logLimit, filter)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
 	}
 	if len(entries) == 0 {
-		if len(paths) > 0 && git.HasCommits() {
-			fmt.Println(i18n.T("log.none_path"))
-		} else {
+		switch {
+		case !git.HasCommits():
 			fmt.Println(i18n.T("log.none"))
+		case describeFilter(filter) == strings.Join(filter.Paths, " "):
+			fmt.Println(i18n.T("log.none_path"))
+		default:
+			fmt.Println(i18n.T("log.none_filter"))
 		}
 		return
 	}
 
 	m := newLogModel(entries)
-	m.paths = paths
+	m.filter = filter
 	m.truncated = len(entries) == logLimit
 	p := tea.NewProgram(m, tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {

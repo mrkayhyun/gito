@@ -157,7 +157,7 @@ func printHelp() {
 		sb.WriteString(fmt.Sprintf("  gito %-8s %s\n", item.Key, item.Desc()))
 	}
 	sb.WriteString("\nArguments:\n")
-	sb.WriteString("  gito log [path...]           " + i18n.T("help.log_args") + "\n")
+	sb.WriteString("  gito log [option] [path...]  " + i18n.T("help.log_args") + "\n")
 	sb.WriteString("  gito blame [file]            " + i18n.T("help.blame_args") + "\n")
 	sb.WriteString("  gito run <name>              " + i18n.T("help.run") + "\n")
 	sb.WriteString("  gito hooks                   " + i18n.T("help.hooks") + "\n")

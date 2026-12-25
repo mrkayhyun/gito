@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -344,5 +345,40 @@ func TestLogViewFitsTerminalHeight(t *testing.T) {
 		if lines := strings.Count(m.View(), "\n") + 1; lines > 12 {
 			t.Errorf("filtered=%v: view is %d lines in a 12-line terminal; the title scrolls off", filtered, lines)
 		}
+	}
+}
+
+func TestParseLogArgs(t *testing.T) {
+	cases := []struct {
+		args []string
+		want git.LogFilter
+	}{
+		{nil, git.LogFilter{}},
+		{[]string{"src/", "a.go"}, git.LogFilter{Paths: []string{"src/", "a.go"}}},
+		{[]string{"-S", "retry"}, git.LogFilter{Text: "retry"}},
+		{[]string{"-Sretry"}, git.LogFilter{Text: "retry"}},
+		{[]string{"-S", "--flag"}, git.LogFilter{Text: "--flag"}},
+		{[]string{"-G", "a.*b", "--author=kim", "x.go"}, git.LogFilter{Regex: "a.*b", Author: "kim", Paths: []string{"x.go"}}},
+		{[]string{"x.go", "--since", "2 weeks ago", "--until=yesterday"}, git.LogFilter{Since: "2 weeks ago", Until: "yesterday", Paths: []string{"x.go"}}},
+		{[]string{"--", "-S", "--author"}, git.LogFilter{Paths: []string{"-S", "--author"}}},
+	}
+	for _, tc := range cases {
+		got, err := parseLogArgs(tc.args)
+		if err != nil || !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("parseLogArgs(%q) = %+v, %v; want %+v", tc.args, got, err, tc.want)
+		}
+	}
+	for _, args := range [][]string{{"-S"}, {"--author="}, {"--authors=x"}, {"--all"}, {"-x"}, {"-S", "a", "-G", "b"}} {
+		if got, err := parseLogArgs(args); err == nil {
+			t.Errorf("parseLogArgs(%q) = %+v, want an error", args, got)
+		}
+	}
+}
+
+func TestLogTitleShowsFilter(t *testing.T) {
+	m := newLogModel(sampleCommits())
+	m.filter = git.LogFilter{Text: "retry", Author: "kim", Paths: []string{"src/"}}
+	if v := m.View(); !strings.Contains(v, "-S retry --author=kim src/") {
+		t.Errorf("title should show the filter:\n%s", strings.SplitN(v, "\n", 2)[0])
 	}
 }
