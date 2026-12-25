@@ -19,6 +19,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 
 	"github.com/mrkayhyun/gito/internal/i18n"
@@ -41,6 +42,9 @@ type Config struct {
 	// wizard. It only warns and never blocks. Default off. Save leaves it
 	// untouched.
 	CommitLint bool `json:"commit_lint,omitempty"`
+	// ProtectedBranches lists branch names or globs ("main", "release/*")
+	// that gito refuses to delete (see ProtectedBy). Save leaves it untouched.
+	ProtectedBranches []string `json:"protected_branches,omitempty"`
 	// Keys overrides key bindings per screen (see Keys). Save leaves this
 	// section untouched.
 	Keys Keys `json:"keys,omitempty"`
@@ -59,6 +63,19 @@ type AIConfig struct {
 	// SendFullDiff sends the staged diff to the AI provider without secret
 	// redaction. Default false (redaction on). GITO_AI_FULL_DIFF=1 does the same.
 	SendFullDiff bool `json:"send_full_diff,omitempty"`
+}
+
+// ProtectedBy returns the protected_branches entry that covers branch, and
+// whether there is one. Entries are path.Match globs, so "*" does not cross a
+// "/". A malformed glob protects every branch: refusing a delete and naming
+// the bad entry is safer than silently protecting nothing.
+func (c Config) ProtectedBy(branch string) (string, bool) {
+	for _, pattern := range c.ProtectedBranches {
+		if ok, err := path.Match(pattern, branch); ok || err != nil {
+			return pattern, true
+		}
+	}
+	return "", false
 }
 
 // defaultCommitTypes builds the Conventional Commits default types with

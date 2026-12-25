@@ -148,6 +148,7 @@ var en = map[string]string{
 	"branch.err_name_required":    "branch name is required",
 	"branch.err_cur":              "cannot delete the current branch",
 	"branch.err_remote":           "cannot delete a remote-tracking branch here",
+	"branch.err_protected":        "%s is protected and cannot be deleted (protected_branches: %q)",
 
 	// ── tag (tag.go) ───────────────────────────────────────────────────────
 	"tag.hint_list":             "↑/↓ j/k: move   enter/d: detail   c: create   p: push   P: remote delete   D: delete   q/esc: quit",
@@ -478,6 +479,7 @@ var ko = map[string]string{
 	"branch.err_name_required":    "브랜치 이름을 입력하세요",
 	"branch.err_cur":              "현재 브랜치는 삭제할 수 없습니다",
 	"branch.err_remote":           "여기서는 원격 추적 브랜치를 삭제할 수 없습니다",
+	"branch.err_protected":        "%s 브랜치는 보호되어 있어 삭제할 수 없습니다 (protected_branches: %q)",
 
 	"tag.hint_list":             "↑/↓ j/k: 이동   enter/d: 상세   c: 생성   p: push   P: 원격삭제   D: 삭제   q/esc: 종료",
 	"tag.delete_confirm":        "태그를 삭제하시겠습니까? %s",
@@ -798,6 +800,7 @@ var ja = map[string]string{
 	"branch.err_name_required":    "ブランチ名を入力してください",
 	"branch.err_cur":              "現在のブランチは削除できません",
 	"branch.err_remote":           "ここではリモート追跡ブランチを削除できません",
+	"branch.err_protected":        "%s は保護されているため削除できません (protected_branches: %q)",
 
 	"tag.hint_list":             "↑/↓ j/k: 移動   enter/d: 詳細   c: 作成   p: push   P: リモート削除   D: 削除   q/esc: 終了",
 	"tag.delete_confirm":        "このタグを削除しますか? %s",
@@ -1118,6 +1121,7 @@ var zh = map[string]string{
 	"branch.err_name_required":    "需要输入分支名称",
 	"branch.err_cur":              "无法删除当前分支",
 	"branch.err_remote":           "无法在此删除远程跟踪分支",
+	"branch.err_protected":        "%s 受保护，无法删除 (protected_branches: %q)",
 
 	"tag.hint_list":             "↑/↓ j/k: 移动   enter/d: 详情   c: 创建   p: push   P: 删除远程   D: 删除   q/esc: 退出",
 	"tag.delete_confirm":        "确定删除此标签？ %s",
