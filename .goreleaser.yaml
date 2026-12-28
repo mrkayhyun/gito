@@ -102,6 +102,9 @@ release:
     owner: mrkayhyun
     name: gito
   draft: false
+  # The Homebrew step runs after the assets are uploaded. Without this, re-running
+  # a release that failed there stops with 422 already_exists (v1.5.0 did).
+  replace_existing_artifacts: true
   prerelease: auto
   footer: |
     ---

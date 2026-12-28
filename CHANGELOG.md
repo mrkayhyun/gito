@@ -12,6 +12,8 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-28
+
 ### Changed
 
 - AI commit suggestions now redact secret-like strings (AWS keys, GitHub tokens, private key blocks, JWT-like strings, `password`/`secret`/`token`/`api_key` values) from the staged diff before sending it, for both OrcaRouter and OpenAI-compatible providers. This is best-effort, not a guarantee. Truncated diffs now say how many bytes were sent. To send the full diff, set `GITO_AI_FULL_DIFF=1` or `"ai": {"send_full_diff": true}`.
@@ -126,7 +128,8 @@ The `v0.2.0` tag sits on a side branch of the history that was never merged
 into the `v1.1.x` line. Its `rebase`, `cherry-pick`, `undo` and `worktree`
 commands first shipped in 1.2.0.
 
-[Unreleased]: https://github.com/mrkayhyun/gito/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/mrkayhyun/gito/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/mrkayhyun/gito/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/mrkayhyun/gito/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/mrkayhyun/gito/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/mrkayhyun/gito/compare/v1.2.1...v1.3.0
