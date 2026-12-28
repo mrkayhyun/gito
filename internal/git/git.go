@@ -545,7 +545,7 @@ func Fetch(remote string) (string, error) {
 		// (PushTag, DeleteRemoteTag, etc.) as defense-in-depth.
 		args = append(args, "--end-of-options", remote)
 	}
-	out, err := exec.Command("git", args...).CombinedOutput()
+	out, err := networkCmd(args...).CombinedOutput()
 	if err != nil {
 		return "", fmt.Errorf("%s", strings.TrimSpace(string(out)))
 	}

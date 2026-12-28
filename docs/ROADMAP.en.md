@@ -14,10 +14,10 @@ gito handles common git tasks quickly and safely in a keyboard-driven TUI.
 
 ## Current status
 
-- 18 subcommands (the `dispatch` cases; `help`, `version`, `menu`, `completion` not counted): commit, log, branch, status, stash, tag, remote, diff, reflog, blame, rebase, cherry-pick, conflict, undo, worktree, config, hooks, run. 16 appear in the menu; hooks and run do not.
+- 19 subcommands (the `dispatch` cases; `help`, `version`, `menu`, `completion` not counted): commit, log, branch, status, stash, tag, remote, diff, reflog, blame, rebase, cherry-pick, conflict, undo, worktree, config, sync, hooks, run. 17 appear in the menu; hooks and run do not.
 - Messages in en, ko, ja, zh.
 - AI commit messages: OrcaRouter by default, OpenAI-compatible providers selectable (see [ai-commit.md](ai-commit.md)).
-- Config file (`./gito.json` or `~/.config/gito/config.json`): `lang`, `theme`, `commit_types`, `keys`, `hooks`, `hooks_policy`.
+- Config file (`./gito.json` or `~/.config/gito/config.json`): `lang`, `theme`, `commit_types`, `protected_branches`, `keys`, `hooks`, `hooks_policy`.
 - Releases: tag-based GoReleaser for linux/darwin/windows on amd64/arm64, plus a Homebrew tap. Latest tag is v1.5.0.
 - CI: gofmt, build, vet, `go test -race` with a coverage summary, gosec, install smoke test, shellcheck. Windows runs build and test (without `-race`). Build and test also run on ubuntu and macos with Go 1.24 and the latest stable. Dependabot updates dependencies weekly.
 - Test coverage: `internal/git` about 84%, `internal/ai` about 80%, `internal/i18n` about 93%, `internal/config` about 89%, `internal/hooks` about 87%. All subcommand screens and the menu have UI tests.
@@ -65,19 +65,19 @@ Make gito easy to find, install, and contribute to.
 Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-next-research.md) (Korean), which hold the problem statements, risks, and dependent files. All items are proposals and depend on the maintainer questions in section 9 of those notes. `[GFI]` marks good first issue candidates. This English section is intentionally condensed and omits the per-item completion criteria; ROADMAP.md (Korean) is authoritative and complete.
 
 - **A. Daily workflow**
-  - [ ] **A1. `gito sync` (M)**: fetch, `pull --ff-only`, push with ahead/behind shown; no force push in v1.6; force push is added in v1.7 with B2 and B4, only as `--force-with-lease` with typed confirmation.
+  - [x] **A1. `gito sync` (M)**: fetch, `pull --ff-only`, push with ahead/behind shown; no force push in v1.6; force push is added in v1.7 with B2 and B4, only as `--force-with-lease` with typed confirmation. (done except the v1.7 force push)
   - [ ] **A2. `gito merge` (M)**: `--no-ff`, abort, continue; conflicts go to the conflict helper.
   - [ ] **A3. Amend and fixup from the log (M)**
   - [ ] **A4. Rebase screen gaps (M)**: reorder, reword, drop, squash and fixup already exist; only `edit` is missing. Decide whether to add it (overlaps with A2 continue flow).
   - [ ] **A5. `gito bisect` (M)**
   - [ ] **A6. Submodules (S, then M)**: read-only status first.
-  - [ ] **A7. Log search (S)** `[GFI]`: pickaxe, author and date filters, file history.
+  - [x] **A7. Log search (S)** `[GFI]`: pickaxe, author and date filters, file history.
   - [ ] **A8. sparse-checkout and worktree extras (S or M)**: low priority.
 - **B. Safety and recovery**
   - [ ] **B1. Backup refs before destructive actions (M)**
-  - [ ] **B2. Protected branches (S)** `[GFI]`
+  - [x] **B2. Protected branches (S)** `[GFI]` (deletion; the later force push will use the same setting)
   - [ ] **B3. `gito doctor` (S)** `[GFI]`
-  - [ ] **B4. Confirmation audit (S)** `[GFI]`
+  - [x] **B4. Confirmation audit (S)** `[GFI]` (see [destructive-actions.md](destructive-actions.md))
 - **C. Hosting integration (no dashboard)**
   - [ ] **C1. Read-only PR/MR status via `gh`/`glab` (M)**: no tokens stored.
   - [ ] **C2. Open in browser (S)** `[GFI]`
@@ -86,7 +86,7 @@ Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-n
   - [ ] **D2. Themes (S or M)**: `NO_COLOR`, built-in palettes.
   - [ ] **D3. Menu customization and aliases (S)**
 - **E. Large repositories**
-  - [ ] **E1. Log paging, lazy loading, git timeouts (M)**
+  - [ ] **E1. Log paging, lazy loading, git timeouts (M)** (log paging and search cancellation done)
 - **F. Accessibility**
   - [ ] **F1. Non-TTY and `--plain` output (M)**
 - **G. AI**
@@ -105,7 +105,7 @@ Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-n
 
 1. Key bindings exist only on the launcher menu: D1 (L, per screen).
 2. stash push does not handle untracked files (S) (done).
-3. 16 menu items but only 10 number shortcuts: two-digit entry, letter shortcuts, or a `/` filter (S or M).
+3. 17 menu items but only 10 number shortcuts: two-digit entry, letter shortcuts, or a `/` filter (S or M).
 4. The last commit type cannot be deleted in config: allow it and fall back to defaults (S, `[GFI]`). (done)
 5. `ctrl+c` in the config screen quits without the unsaved prompt (S, `[GFI]`). (done)
 6. No `gito hooks trust` subcommand: H1.

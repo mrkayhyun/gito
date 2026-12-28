@@ -15,13 +15,22 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 ### Changed
 
 - AI commit suggestions now redact secret-like strings (AWS keys, GitHub tokens, private key blocks, JWT-like strings, `password`/`secret`/`token`/`api_key` values) from the staged diff before sending it, for both OrcaRouter and OpenAI-compatible providers. This is best-effort, not a guarantee. Truncated diffs now say how many bytes were sent. To send the full diff, set `GITO_AI_FULL_DIFF=1` or `"ai": {"send_full_diff": true}`.
+- `gito commit`: `a` (amend) on the confirm step now asks before replacing the last commit.
+- `gito log` parses options. Put `--` before a path that starts with `-`.
 
 ### Added
 
+- `gito sync` fetches, pulls and pushes the current branch and shows ahead/behind counts. Pull only fast-forwards. Push asks first, never adds a force option, and sets the upstream on the first push.
+- `gito log` filters: `-S <text>`, `-G <regex>`, `--author`, `--since` and `--until`, combined with paths.
+- `gito log` loads the next 500 commits when you reach the end of the list, and stops a full-history search you have moved on from.
+- `protected_branches` in the config: names or globs of branches that `gito branch` refuses to delete.
 - The commit wizard can check the message against the Conventional Commits format and show a warning on the confirm screen. It never blocks the commit. Set `"commit_lint": true` in `gito.json` to turn it on (default off). Allowed types come from `commit_types`. (#40)
 
 ### Fixed
 
+- AI commit suggestions are now offered when only an OpenAI-compatible provider such as Ollama is configured. Before, the key appeared only with `ORCAROUTER_API_KEY` set. The screen names the model the diff is sent to.
+- `gito log`: the title line no longer scrolls off the top of the list.
+- `gito remote`: a fetch that needs a password fails with git's message instead of waiting for input the screen cannot take.
 - `gito config`: the last commit type can now be deleted. With none configured the defaults apply, and the screen says so. Other `gito.json` keys are kept.
 - `gito config`: `ctrl+c` now asks before discarding unsaved changes, like `esc` and `q`. From the commit type screens it returns to the list and shows the same prompt.
 - `gito stash` push now lists new (untracked) files, marked `(new)`. Selecting one asks for confirmation, then stashes it with `-u` and removes it from the working tree. Ignored files are not listed.

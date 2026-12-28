@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/mrkayhyun/gito/internal/config"
 	"github.com/mrkayhyun/gito/internal/i18n"
 )
 
@@ -184,5 +185,21 @@ func TestBranchViewEmptyList(t *testing.T) {
 	v := newBranchModel(nil, "").View()
 	if !strings.Contains(v, i18n.T("branch.no_branches")) {
 		t.Error("empty list should show the no-branches message")
+	}
+}
+
+func TestBranchProtectedCannotBeDeleted(t *testing.T) {
+	cfg := config.Config{ProtectedBranches: []string{"feature/*"}}
+	for _, k := range []tea.KeyType{tea.KeyCtrlD, tea.KeyCtrlX} {
+		m := newBranchTestModel()
+		m.protectedBy = cfg.ProtectedBy
+		m.cursor = 1 // feature/a
+		m, cmd := branchStep(m, tea.KeyMsg{Type: k})
+		if m.confirm || cmd != nil {
+			t.Errorf("%v: a protected branch must not reach the confirmation", k)
+		}
+		if !strings.Contains(m.View(), i18n.Tf("branch.err_protected", "feature/a", "feature/*")) {
+			t.Errorf("%v: view should say why:\n%s", k, m.View())
+		}
 	}
 }

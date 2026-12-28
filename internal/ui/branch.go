@@ -7,6 +7,7 @@ import (
 
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/mrkayhyun/gito/internal/config"
 	"github.com/mrkayhyun/gito/internal/git"
 	"github.com/mrkayhyun/gito/internal/i18n"
 	"github.com/mrkayhyun/gito/internal/style"
@@ -33,6 +34,9 @@ type branchModel struct {
 	msg          string // status message (success/info)
 	confirm      bool   // delete confirmation active
 	confirmForce bool
+	// protectedBy reports the config entry protecting a branch from deletion.
+	// nil means nothing is protected.
+	protectedBy func(branch string) (string, bool)
 }
 
 func newBranchModel(branches []string, current string) branchModel {
@@ -134,6 +138,33 @@ func (m branchModel) updateInput(msg tea.KeyMsg, rename bool) (tea.Model, tea.Cm
 	return m, cmd
 }
 
+// askDelete opens the delete confirmation for the selected branch, or explains
+// why it cannot be deleted.
+func (m branchModel) askDelete(filtered []string, force bool) branchModel {
+	if m.cursor >= len(filtered) {
+		return m
+	}
+	target := filtered[m.cursor]
+	switch {
+	case target == m.current:
+		m.err = fmt.Errorf("%s", i18n.T("branch.err_cur"))
+		return m
+	case git.IsRemoteBranch(target):
+		m.err = fmt.Errorf("%s", i18n.T("branch.err_remote"))
+		return m
+	}
+	if m.protectedBy != nil {
+		if pattern, ok := m.protectedBy(target); ok {
+			m.err = fmt.Errorf("%s", i18n.Tf("branch.err_protected", target, pattern))
+			return m
+		}
+	}
+	m.err = nil
+	m.confirm = true
+	m.confirmForce = force
+	return m
+}
+
 func (m branchModel) updateList(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	filtered := m.filteredBranches()
 
@@ -210,37 +241,9 @@ func (m branchModel) updateList(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case "ctrl+d": // delete (safe)
-		if m.cursor < len(filtered) {
-			target := filtered[m.cursor]
-			if target == m.current {
-				m.err = fmt.Errorf("%s", i18n.T("branch.err_cur"))
-				return m, nil
-			}
-			if git.IsRemoteBranch(target) {
-				m.err = fmt.Errorf("%s", i18n.T("branch.err_remote"))
-				return m, nil
-			}
-			m.err = nil
-			m.confirm = true
-			m.confirmForce = false
-		}
-		return m, nil
+		return m.askDelete(filtered, false), nil
 	case "ctrl+x": // force delete
-		if m.cursor < len(filtered) {
-			target := filtered[m.cursor]
-			if target == m.current {
-				m.err = fmt.Errorf("%s", i18n.T("branch.err_cur"))
-				return m, nil
-			}
-			if git.IsRemoteBranch(target) {
-				m.err = fmt.Errorf("%s", i18n.T("branch.err_remote"))
-				return m, nil
-			}
-			m.err = nil
-			m.confirm = true
-			m.confirmForce = true
-		}
-		return m, nil
+		return m.askDelete(filtered, true), nil
 	}
 
 	prevFilter := m.filter.Value()
@@ -332,6 +335,7 @@ func RunBranch() {
 	}
 
 	m := newBranchModel(branches, current)
+	m.protectedBy = config.Load().ProtectedBy
 	p := tea.NewProgram(m)
 	result, err := p.Run()
 	if err != nil {

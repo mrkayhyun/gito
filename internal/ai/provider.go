@@ -62,3 +62,16 @@ func newProviderFromEnv() (Provider, error) {
 		return nil, fmt.Errorf("unknown GITO_AI_PROVIDER %q (use %q or %q)", name, ProviderOrcaRouter, ProviderOpenAI)
 	}
 }
+
+// Available reports whether the selected provider is configured, and the name
+// to show for it, so the user can see where the diff would go.
+func Available() (name string, ok bool) {
+	p, err := newProviderFromEnv()
+	if err != nil {
+		return "", false
+	}
+	if c, isOpenAI := p.(*OpenAICompatClient); isOpenAI {
+		return c.Model, true
+	}
+	return "OrcaRouter AI", true
+}

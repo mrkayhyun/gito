@@ -13,7 +13,7 @@
 
 [English](README.md) · 한국어
 
-[설치](#설치) · [명령어 18개](#명령어) · [단축키](docs/commands.md) · [기여 방법](CONTRIBUTING.md)
+[설치](#설치) · [명령어 19개](#명령어) · [단축키](docs/commands.md) · [기여 방법](CONTRIBUTING.md)
 
 <img src="docs/demo.gif" alt="gito에서 server.toml의 두 번째 변경 구간만 스테이징한 뒤 timeout을 검색해 커밋을 여는 모습" width="920">
 
@@ -61,13 +61,13 @@ gito blame main.go
 
 ## 명령어
 
-런처에는 기본 명령 16개가 표시됩니다. `gito hooks`와 `gito run <name>`은 셸에서 직접 실행하세요. 메뉴에서 이동하려면 `↑`와 `↓`를, 처음 10개 항목을 바로 실행하려면 `1`~`9`와 `0`을 사용합니다.
+런처에는 기본 명령 17개가 표시됩니다. `gito hooks`와 `gito run <name>`은 셸에서 직접 실행하세요. 메뉴에서 이동하려면 `↑`와 `↓`를, 처음 10개 항목을 바로 실행하려면 `1`~`9`와 `0`을 사용합니다.
 
 | 명령 | 기능 | 주요 키 |
 | --- | --- | --- |
 | [`status`](docs/commands.md#status) | 파일 전체 또는 선택한 변경 구간만 스테이징 | `d` 차이 보기 · `n` / `p` 구간 이동 · `Space` 적용 |
 | [`commit`](docs/commands.md#commit) | 5단계로 커밋 메시지 작성 | `y` 커밋 · `e` 편집 · 확인 화면에서 `a` 이전 커밋 수정 |
-| [`log [path...]`](docs/commands.md#log) | 제목·작성자·해시로 커밋 검색 | `/` 검색 · `Enter` 검색 확정 후 다시 눌러 상세 보기 |
+| [`log [option] [path...]`](docs/commands.md#log) | 제목·작성자·해시·변경 내용·날짜로 커밋 검색 | `/` 검색 · `Enter` 검색 확정 후 다시 눌러 상세 보기 |
 | [`branch`](docs/commands.md#branch) | 브랜치 검색·전환·생성·이름 변경·삭제 | `Enter` 전환 · `Ctrl+B` 생성 · `Ctrl+R` 이름 변경 |
 | [`diff`](docs/commands.md#diff) | 브랜치나 태그 두 개 비교 | `Enter`로 기준과 대상을 차례로 선택 |
 | [`stash`](docs/commands.md#stash) | 추적 중인 파일의 변경 사항을 임시 저장하거나 복원 | `s` 파일 선택 · 선택 화면에서 `h` 구간 보기 · `p` 복원 후 제거 |
@@ -75,6 +75,7 @@ gito blame main.go
 | [`remote`](docs/commands.md#remote) | 원격 변경 사항을 가져오고 커밋 차이 확인 | `f` 선택한 원격에서 가져오기 · `F` 전체 · `r` 새로고침 |
 | [`reflog`](docs/commands.md#reflog) | 이전 커밋을 새 브랜치로 복구 | `b` 선택한 지점에서 브랜치 생성 |
 | [`blame [file]`](docs/commands.md#blame) | 각 줄을 마지막으로 변경한 커밋 확인 | `Enter` 파일 선택 |
+| [`sync`](docs/commands.md#sync) | 현재 브랜치 fetch, fast-forward pull, push | `f` fetch · `l` pull · `p` push |
 | [`rebase`](docs/commands.md#rebase) | 커밋 순서 변경·합치기·메시지 수정·제외 | `K` / `J` 이동 · `Enter` 검토 · `y` 실행 |
 | [`cherry-pick`](docs/commands.md#cherry-pick) | 다른 브랜치에서 선택한 커밋 적용 | `Space` 선택 · `Enter` 검토 · `y` 실행 |
 | [`conflict`](docs/commands.md#conflict) | 병합·리베이스·체리픽 충돌 해결 | `o` / `t` / `b` 한쪽 또는 양쪽 선택 · `w` 저장 후 스테이징 |
@@ -117,6 +118,8 @@ gito completion fish > ~/.config/fish/completions/gito.fish
   ]
 }
 ```
+
+`"protected_branches": ["main", "release/*"]`를 넣으면 일치하는 브랜치를 `gito branch`에서 삭제할 수 없습니다. `*`는 `/`를 넘어 일치하지 않습니다. 설정 파일은 하나만 읽으므로, 저장소에 `./gito.json`이 있으면 그 파일에도 넣으세요.
 
 설정 파일을 직접 편집하는 대신 `gito config`로 `lang`, `theme`, `commit_types`를 TUI에서 바꿀 수 있습니다.
 위 파일에 저장하며(없으면 `~/.config/gito/config.json`을 만듭니다) 다른 키는 그대로 두고, 변경 내용은 다음 실행부터 적용됩니다.

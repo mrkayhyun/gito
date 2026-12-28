@@ -18,6 +18,8 @@ PATH="$PWD:$PATH" vhs demo.tape
 
 [`commands.md`](commands.md) lists the key bindings for every command. Update it when a screen's keys change.
 
+[`destructive-actions.md`](destructive-actions.md) lists every action that can lose work and how it is confirmed.
+
 [`translation-guide.md`](translation-guide.md) explains how to add a UI language and check for missing translations. [한국어 번역 가이드](translation-guide.ko.md)
 
 ## Design documents

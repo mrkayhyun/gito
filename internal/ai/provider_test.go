@@ -93,3 +93,27 @@ func TestNewProviderFromEnv(t *testing.T) {
 		t.Fatal("expected unknown provider error")
 	}
 }
+
+func TestAvailable(t *testing.T) {
+	for _, k := range []string{"GITO_AI_PROVIDER", "GITO_AI_BASE_URL", "GITO_AI_MODEL", "ORCAROUTER_API_KEY"} {
+		t.Setenv(k, "")
+	}
+	if _, ok := Available(); ok {
+		t.Error("nothing configured should not be available")
+	}
+	t.Setenv("ORCAROUTER_API_KEY", "k")
+	if name, ok := Available(); !ok || name != "OrcaRouter AI" {
+		t.Errorf("OrcaRouter: %q, %v", name, ok)
+	}
+	// A local server needs no key at all.
+	t.Setenv("ORCAROUTER_API_KEY", "")
+	t.Setenv("GITO_AI_PROVIDER", "openai")
+	if _, ok := Available(); ok {
+		t.Error("openai without a base URL should not be available")
+	}
+	t.Setenv("GITO_AI_BASE_URL", "http://localhost:11434/v1")
+	t.Setenv("GITO_AI_MODEL", "llama3")
+	if name, ok := Available(); !ok || name != "llama3" {
+		t.Errorf("openai: %q, %v", name, ok)
+	}
+}

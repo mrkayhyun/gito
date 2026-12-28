@@ -44,7 +44,7 @@ If a key is bound to two actions on the same screen, or is reserved (`ctrl+c` an
 | Scope, Subject, Body | `enter` | Next step (subject must not be empty) |
 | Scope, Subject, Body | `esc` | Previous step |
 | Confirm | `y`, `enter` | Create the commit |
-| Confirm | `a` | Amend the previous commit with this message |
+| Confirm | `a` | Amend the previous commit with this message (asks `y` to confirm) |
 | Confirm | `e` | Edit the subject |
 | Confirm | `r` | Regenerate the AI suggestion (only when AI is configured) |
 | Confirm | `esc` | Back to the body |
@@ -60,7 +60,17 @@ Set `"commit_lint": true` in `gito.json` (or `~/.config/gito/config.json`) to ch
 
 ## log
 
-`gito log [path...]`. With paths, only commits touching those paths are shown.
+`gito log [option] [path...]`. With paths, only commits touching those paths are shown.
+
+| Option | Shows commits |
+|--------|---------------|
+| `-S <text>` | that add or remove an occurrence of the text |
+| `-G <regex>` | whose changed lines match the regex (not together with `-S`) |
+| `--author <regex>` | whose author name or email matches |
+| `--since <date>`, `--until <date>` | in a date range, in any form git accepts (`2026-01-31`, `"2 weeks ago"`) |
+| `--` | treats everything after it as a path |
+
+For example, `gito log -S retryLimit --since "3 months ago" internal/`. Options combine, and `/` searches within the result. The list loads 500 commits and reads more when you reach the end.
 
 | Key | Action |
 |-----|--------|
@@ -88,7 +98,7 @@ In the search box, `enter` keeps the filter and returns to navigation (on a trun
 | `ctrl+x` | Force-delete the selected branch (asks `y` to confirm) |
 | `esc` | Quit |
 
-The current branch and remote branches cannot be deleted. In the create and rename prompts, `enter` submits and `esc` cancels.
+The current branch, remote branches and branches matching `protected_branches` in the [config](../README.md#configuration-optional) cannot be deleted. In the create and rename prompts, `enter` submits and `esc` cancels.
 
 ## status
 
@@ -162,6 +172,21 @@ In the create form, `tab`/`↓` and `shift+tab`/`↑` switch between name and me
 | `q`, `esc` | Quit |
 
 In the fetch output view, `q` or `esc` goes back.
+
+## sync
+
+`gito sync` fetches, pulls and pushes the current branch, and shows how far it is ahead of (`↑`) and behind (`↓`) its upstream as of the last fetch.
+
+| Key | Action |
+|-----|--------|
+| `f` | Fetch the tracked remote and prune deleted branches |
+| `l` | Pull, fast-forward only |
+| `p` | Push (asks `y` to confirm) |
+| `tab` | Choose the remote to publish to, when the branch has no upstream and there are several remotes |
+| `r` | Refresh the counts without fetching |
+| `q`, `esc` | Quit |
+
+Pull never creates a merge commit, and gito never adds a force option to push. If the two sides have diverged, merge or rebase with git first. The first push of a branch sets its upstream. git cannot ask for a password here, so use a credential helper or an SSH agent.
 
 ## diff
 

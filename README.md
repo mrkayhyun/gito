@@ -13,7 +13,7 @@ Stage part of a file, find the commit that changed it, or resolve a conflict one
 
 English · [한국어](README.ko.md)
 
-[Install](#install) · [18 commands](#commands) · [Key bindings](docs/commands.md) · [Contribute](CONTRIBUTING.md)
+[Install](#install) · [19 commands](#commands) · [Key bindings](docs/commands.md) · [Contribute](CONTRIBUTING.md)
 
 <img src="docs/demo.gif" alt="Select the second hunk in server.toml, then search the log for timeout and open the matching commit" width="920">
 
@@ -61,13 +61,13 @@ When a rebase or cherry-pick stops on a conflict, gito opens the [conflict scree
 
 ## Commands
 
-The launcher lists 16 built-in commands. Use `↑` and `↓` to move or `1`–`9` and `0` to open the first ten directly. Run `gito hooks` and `gito run <name>` from the shell.
+The launcher lists 17 built-in commands. Use `↑` and `↓` to move or `1`–`9` and `0` to open the first ten directly. Run `gito hooks` and `gito run <name>` from the shell.
 
 | Command | Task | Key bindings |
 | --- | --- | --- |
 | [`status`](docs/commands.md#status) | Stage a file or just one hunk | `d` diff · `n` / `p` hunk · `Space` toggle |
 | [`commit`](docs/commands.md#commit) | Compose a commit in five steps | `y` commit · `e` edit · `a` amend at confirmation |
-| [`log [path...]`](docs/commands.md#log) | Search commits by subject, author or hash | `/` search · `Enter` confirm, then open |
+| [`log [option] [path...]`](docs/commands.md#log) | Search commits by subject, author, hash, changed text or date | `/` search · `Enter` confirm, then open |
 | [`branch`](docs/commands.md#branch) | Filter, switch, create, rename or delete branches | `Enter` switch · `Ctrl+B` create · `Ctrl+R` rename |
 | [`diff`](docs/commands.md#diff) | Compare branches or tags | `Enter` select base, then target |
 | [`stash`](docs/commands.md#stash) | Stash tracked changes or restore a stash | `s` select files · `h` hunks in selection · `p` pop |
@@ -75,6 +75,7 @@ The launcher lists 16 built-in commands. Use `↑` and `↓` to move or `1`–`9
 | [`remote`](docs/commands.md#remote) | Fetch and inspect ahead/behind counts | `f` fetch · `F` fetch all · `r` refresh |
 | [`reflog`](docs/commands.md#reflog) | Recover a commit on a new branch | `b` create branch here |
 | [`blame [file]`](docs/commands.md#blame) | Trace the last change to each line | `Enter` open file |
+| [`sync`](docs/commands.md#sync) | Fetch, fast-forward pull and push the current branch | `f` fetch · `l` pull · `p` push |
 | [`rebase`](docs/commands.md#rebase) | Reorder, combine, reword or drop commits | `K` / `J` move · `Enter` review · `y` run |
 | [`cherry-pick`](docs/commands.md#cherry-pick) | Apply selected commits from another branch | `Space` select · `Enter` review · `y` run |
 | [`conflict`](docs/commands.md#conflict) | Resolve merge, rebase or cherry-pick conflicts | `o` / `t` / `b` choose sides · `w` write and stage |
@@ -119,6 +120,8 @@ Define commit types to match your team's conventions. Config is resolved in this
 ```
 
 The launcher menu keys can be changed with a `keys` section, for example `"keys": {"menu": {"quit": ["q"]}}`. Conflicting keys are reported as an error. See [docs/commands.md](docs/commands.md#launcher-menu).
+
+`"protected_branches": ["main", "release/*"]` makes `gito branch` refuse to delete the branches it matches. `*` does not cross a `/`. Only one config file is read, so repeat the setting in `./gito.json` if a repository has one.
 
 Run `gito config` to change `lang`, `theme` and `commit_types` from a TUI instead of editing the file by hand.
 It saves to the file above (creating `~/.config/gito/config.json` if none exists), keeps other keys, and the changes apply on the next run.
