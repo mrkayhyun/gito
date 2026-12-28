@@ -2,7 +2,7 @@
 
 > English summary: [ROADMAP.en.md](ROADMAP.en.md)
 
-이 문서는 gito를 앞으로 어떻게 발전시킬지 정리한 계획입니다. 최신 릴리스는 v1.5.0이며, 모든 항목은 이슈와 PR로 논의하고 바꿀 수 있습니다. 항목 크기는 대략적인 작업량입니다: S(하루 이내), M(며칠), L(1주 이상).
+이 문서는 gito를 앞으로 어떻게 발전시킬지 정리한 계획입니다. 최신 릴리스는 v1.6.0이며, 모든 항목은 이슈와 PR로 논의하고 바꿀 수 있습니다. 항목 크기는 대략적인 작업량입니다: S(하루 이내), M(며칠), L(1주 이상).
 
 ## 비전과 원칙
 
@@ -20,11 +20,11 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 - 다국어 메시지: en, ko, ja, zh (`internal/i18n/messages.go`).
 - AI 커밋 메시지: OrcaRouter 기본, OpenAI 호환 제공자 선택 가능 (`internal/ai`, `docs/ai-commit.md`).
 - 설정 파일: `./gito.json` 또는 `~/.config/gito/config.json`에서 `lang`, `theme`, `commit_types`, `protected_branches`, `keys`, `hooks`, `hooks_policy`를 읽습니다 (`internal/config`).
-- 릴리스: 태그 기반 GoReleaser, linux/darwin/windows 및 amd64/arm64 빌드, Homebrew tap 배포 (`.goreleaser.yaml`, `.github/workflows/release.yml`). 최신 태그는 v1.5.0입니다.
+- 릴리스: 태그 기반 GoReleaser, linux/darwin/windows 및 amd64/arm64 빌드, Homebrew tap 배포 (`.goreleaser.yaml`, `.github/workflows/release.yml`). 최신 태그는 v1.6.0입니다.
 - CI(`.github/workflows/ci.yml`): gofmt, build, vet, `go test -race`(커버리지 요약 포함), gosec, 설치 스모크 테스트, shellcheck. windows-latest 러너는 Go 1.24로 build와 test(-race 제외)만 실행합니다. build-test는 ubuntu-latest와 macos-latest, Go 1.24와 최신 안정 버전의 조합 4개로 실행하고, gofmt, gosec, 커버리지 요약은 ubuntu-latest와 Go 1.24 조합에서만 실행합니다. Dependabot이 주간 단위로 의존성을 갱신합니다.
 - 테스트 커버리지: `internal/git` 약 84%, `internal/ai` 약 80%, `internal/i18n` 약 93%, `internal/config` 약 89%, `internal/hooks` 약 87%.
 - `internal/ui` 테스트가 있는 명령: 서브커맨드 화면 모두(blame, branch, cherry-pick, commit, config, conflict, diff, hooks(run 포함), log, rebase, reflog, remote, stash(push 포함), status(hunk 단위 스테이징), tag, undo, worktree)와 메뉴.
-- 변경 내역: `CHANGELOG.md`(Keep a Changelog 형식, v1.5.0까지 작성)와 GitHub 릴리스 노트(GoReleaser 생성)를 함께 씁니다. 릴리스 주기는 4~6주이며 `CONTRIBUTING.md`에 적혀 있습니다.
+- 변경 내역: `CHANGELOG.md`(Keep a Changelog 형식, v1.6.0까지 작성)와 GitHub 릴리스 노트(GoReleaser 생성)를 함께 씁니다. 릴리스 주기는 4~6주이며 `CONTRIBUTING.md`에 적혀 있습니다.
 - 아직 없는 것: 릴리스 노트와 `CHANGELOG.md`를 자동으로 맞추는 도구. 지금은 릴리스 PR에서 손으로 옮깁니다.
 
 ## P0. 안정성과 품질
@@ -162,13 +162,13 @@ A7, I2는 작아서 순서와 별개로 v1.7에 묶었습니다. 자세한 이�
 
 ## 마일스톤
 
-v1.5.0이 최신 릴리스이며 다음 버전은 v1.6부터입니다. 아래 기준은 제안이며 진행하면서 조정합니다.
+v1.6.0이 최신 릴리스이며 다음 버전은 v1.7부터입니다. 아래 기준은 제안이며 진행하면서 조정합니다.
 
 | 버전 | 목표 | 완료 기준 |
 | --- | --- | --- |
 | v1.5 | 품질 기반 | P0의 UI 테스트 확대 중 절반 이상, CI 커버리지 리포트, Windows CI, CHANGELOG 도입 |
-| v1.6 | 채택 확대와 알려진 한계 | 남은 P1(패키지 채널 최소 2개 추가, 데모 갱신), 알려진 한계 2(완료), 4, 5 수정, G1 가리기(완료, 미리 보기 제외), `gito config`(완료), A1 sync(완료, 강제 push 제외) |
-| v1.7 | 안전과 훅 | B2(완료), B4(완료), A1 강제 push, H1과 신뢰 해시 결정, A7(완료), I2 |
+| v1.6 | 채택 확대와 알려진 한계 | 데모 갱신(완료), 알려진 한계 2, 4, 5 수정(완료), G1 가리기(완료, 미리 보기 제외), `gito config`(완료), A1 sync(완료, 강제 push 제외) |
+| v1.7 | 안전과 훅 | B2(완료), B4(완료), A1 강제 push, H1과 신뢰 해시 결정, A7(완료), I2, 남은 P1(패키지 채널 최소 2개 추가, v1.6에서 옮김) |
 | v1.8 | 워크플로 확장 | A2 merge, A3, A4, B1, B3, C2 |
 | v2.0 | 확장성과 완성도 | D1 모든 화면 키, 한계 3 메뉴, F1과 D2, C1, A5, E1. 모든 명령의 UI 테스트(완료). 설정 파일이나 명령 동작이 호환되지 않게 바뀔 때(예: 신뢰 해시 범위)만 메이저 버전을 올립니다 |
 
