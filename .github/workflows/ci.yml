@@ -87,7 +87,7 @@ jobs:
       # The exclusion and its reasoning are also documented in SECURITY.md.
       - name: Security scan (gosec)
         if: env.PRIMARY == 'true'
-        uses: securego/gosec@v2.29.0
+        uses: securego/gosec@v2.31.0
         with:
           args: '-exclude=G204 ./...'
 
