@@ -223,3 +223,26 @@ func TestRebaseConflictHandsOverToConflictScreen(t *testing.T) {
 		t.Error("a plain error must not hand over to the conflict screen")
 	}
 }
+
+// A second "y" (key repeat, impatient user) while the rebase runs must not
+// start a second rebase on the same repository.
+func TestRebaseConfirmStartsOnlyOnce(t *testing.T) {
+	m := newRebaseTestModel()
+	m = rebaseStep(m, keyMsg("d"))
+	m = rebaseStep(m, enterKey())
+	u, cmd := m.Update(keyMsg("y"))
+	if cmd == nil {
+		t.Fatal("first y must start the rebase")
+	}
+	m = u.(rebaseModel)
+	for _, k := range []string{"y", "Y", "n", "esc", "q"} {
+		u, cmd = m.Update(keyMsg(k))
+		m = u.(rebaseModel)
+		if cmd != nil {
+			t.Fatalf("key %q while the rebase runs returned a command", k)
+		}
+	}
+	if !strings.Contains(m.View(), "…") && !strings.Contains(m.View(), "...") {
+		t.Errorf("running state is not shown:\n%s", m.View())
+	}
+}

@@ -30,6 +30,8 @@ type undoModel struct {
 	info *git.UndoInfo
 
 	useHard bool // whether to use --hard (user choice)
+	// running is true while the reset runs; keys are ignored meanwhile.
+	running bool
 
 	resultMsg string
 	resultErr bool
@@ -82,6 +84,7 @@ func (m undoModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.resultErr = true
 		m.resultMsg = msg.err.Error()
 	case undoDoneMsg:
+		m.running = false
 		m.pane = undoPaneResult
 		if msg.err != nil {
 			m.resultErr = true
@@ -95,6 +98,9 @@ func (m undoModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 	case tea.KeyMsg:
+		if m.running {
+			return m, nil
+		}
 		if m.pane == undoPaneResult {
 			return m, tea.Quit
 		}
@@ -131,6 +137,7 @@ func (m undoModel) updateInfo(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 func (m undoModel) updateConfirm(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "y", "Y":
+		m.running = true
 		return m, doRunUndo(m.info, m.useHard)
 	case "ctrl+c":
 		return m, tea.Quit
