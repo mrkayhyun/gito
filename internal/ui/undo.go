@@ -53,15 +53,10 @@ func doLoadUndoInfo() tea.Cmd {
 	}
 }
 
-func doRunUndo(hard bool) tea.Cmd {
+func doRunUndo(info *git.UndoInfo, hard bool) tea.Cmd {
 	return func() tea.Msg {
-		var err error
-		if hard {
-			err = git.RunUndoHard()
-		} else {
-			err = git.RunUndo()
-		}
-		return undoDoneMsg{err}
+		// Undo exactly what the preview showed; refused if HEAD moved since.
+		return undoDoneMsg{git.RunUndoFrom(info, hard)}
 	}
 }
 
@@ -136,7 +131,7 @@ func (m undoModel) updateInfo(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 func (m undoModel) updateConfirm(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "y", "Y":
-		return m, doRunUndo(m.useHard)
+		return m, doRunUndo(m.info, m.useHard)
 	case "ctrl+c":
 		return m, tea.Quit
 	default:
