@@ -157,3 +157,30 @@ func TestResolveDeletedMatchesPathLiterally(t *testing.T) {
 		}()
 	}
 }
+
+// Binary detection reads the conflicted file at its root-relative path, also
+// when gito runs from a subdirectory.
+func TestGetConflictStateBinaryFromSubdir(t *testing.T) {
+	defer setupRepo(t)()
+	base := revOut(t, "rev-parse", "--abbrev-ref", "HEAD")
+	if err := os.MkdirAll("sub", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeRepoFile(t, filepath.Join("sub", "keep"), "k\n")
+	commitFile(t, "bin.dat", "a\x00b", "add bin")
+	run(t, ".", "checkout", "-q", "-b", "topic")
+	commitFile(t, "bin.dat", "t\x00t", "topic bin")
+	run(t, ".", "checkout", "-q", base)
+	commitFile(t, "bin.dat", "m\x00m", "main bin")
+	gitIgnoreErr("merge", "topic")
+	if err := os.Chdir("sub"); err != nil {
+		t.Fatal(err)
+	}
+	st, err := GetConflictState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(st.Files) != 1 || st.Files[0].Path != "bin.dat" || !st.Files[0].Binary {
+		t.Errorf("files = %+v, want bin.dat marked binary", st.Files)
+	}
+}
