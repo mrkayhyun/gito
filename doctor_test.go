@@ -256,3 +256,28 @@ func TestDoctorIsDocumentedCommand(t *testing.T) {
 		t.Error("completion does not offer doctor")
 	}
 }
+
+// ai.send_full_diff only counts in the user config, matching ai.userFullDiff:
+// a repository gito.json that sets it is ignored and must not be reported.
+func TestDoctorFullDiffReadsUserConfigOnly(t *testing.T) {
+	d, home := fakeDoctor(t)
+	t.Setenv("ORCAROUTER_API_KEY", "set-for-test")
+	const fullDiff = "secret redaction is off"
+	if err := os.WriteFile("gito.json", []byte(`{"ai":{"send_full_diff":true}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out, _ := doctorOutput(t, d); strings.Contains(out, fullDiff) {
+		t.Errorf("repository gito.json must not turn redaction off:\n%s", out)
+	}
+
+	userDir := filepath.Join(home, ".config", "gito")
+	if err := os.MkdirAll(userDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(userDir, "config.json"), []byte(`{"ai":{"send_full_diff":true}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out, _ := doctorOutput(t, d); !strings.Contains(out, "[warn] "+fullDiff) {
+		t.Errorf("user config send_full_diff should warn:\n%s", out)
+	}
+}

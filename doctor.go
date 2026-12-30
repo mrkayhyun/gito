@@ -127,7 +127,10 @@ func doctorChecks(d doctorDeps) []doctorCheck {
 	}
 	var active config.Config
 	activePath := ""
-	for _, p := range paths {
+	// ai.send_full_diff is read from the user config only (see
+	// ai.userFullDiff), so a repository gito.json cannot turn redaction off.
+	userFullDiff := false
+	for i, p := range paths {
 		if _, err := os.Stat(p); err != nil {
 			continue
 		}
@@ -135,6 +138,9 @@ func doctorChecks(d doctorDeps) []doctorCheck {
 		if err != nil {
 			add(secCfg, doctorFail, i18n.Tf("doctor.cfg.invalid_json", p), i18n.T("doctor.cfg.invalid_json_hint"))
 			continue
+		}
+		if i == 1 {
+			userFullDiff = cfg.AI.SendFullDiff
 		}
 		if activePath == "" {
 			activePath, active = p, cfg
@@ -227,7 +233,7 @@ func doctorChecks(d doctorDeps) []doctorCheck {
 		if s.KeySet && s.PlainHTTP() {
 			add(secAI, doctorWarn, i18n.T("doctor.ai.plain_http"), i18n.T("doctor.ai.plain_http_hint"))
 		}
-		if s.FullDiffEnv || active.AI.SendFullDiff {
+		if s.FullDiffEnv || userFullDiff {
 			add(secAI, doctorWarn, i18n.T("doctor.ai.full_diff"), "")
 		}
 		add(secAI, doctorInfo, i18n.T("doctor.ai.no_network"), "")
