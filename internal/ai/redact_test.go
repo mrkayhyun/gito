@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 // Every fixture secret is assembled at runtime from short pieces, so no
@@ -104,8 +105,21 @@ func TestPrepareDiff_FullDiffSkipsRedaction(t *testing.T) {
 	}
 }
 
+func TestPrepareDiff_RedactsBeforeByteLimit(t *testing.T) {
+	// Cutting first would leave a partial token too short to match.
+	prefix := strings.Repeat("x", maxDiffBytes-len("\n+"+RedactionMarker+"\nOK")) + "\n+"
+	diff := prefix + testGHP + "\nOK"
+	want := prefix + RedactionMarker + "\nOK"
+	got := PrepareDiff(diff, false)
+	if got.Text != want || got.Truncated || got.Redactions != 1 ||
+		got.OriginalBytes != len(diff) || got.SentBytes != maxDiffBytes {
+		t.Fatalf("expected one replacement and an exact fit, got replacements=%d truncated=%t original=%d sent=%d",
+			got.Redactions, got.Truncated, got.OriginalBytes, got.SentBytes)
+	}
+}
+
 func TestPrepareDiff_TruncatesWithNote(t *testing.T) {
-	big := strings.Repeat("é", maxDiffBytes) // multi-byte, cut must stay valid UTF-8
+	big := strings.Repeat("x", maxDiffBytes-1) + "한글" // multi-byte, cut must stay valid UTF-8
 	p := PrepareDiff(big, false)
 	if !p.Truncated || !strings.Contains(p.Text, "[diff truncated by gito: first ") {
 		t.Fatalf("missing truncation note: %v", p.Truncated)
@@ -113,7 +127,7 @@ func TestPrepareDiff_TruncatesWithNote(t *testing.T) {
 	if !strings.Contains(p.Text, "bytes sent]") || p.OriginalBytes != len(big) {
 		t.Errorf("bad preview facts: %+v", p)
 	}
-	if strings.ContainsRune(p.Text, '\uFFFD') {
+	if !utf8.ValidString(p.Text) || !strings.HasPrefix(p.Text, big[:maxDiffBytes-1]+"\n\n") {
 		t.Error("cut split a multi-byte character")
 	}
 	// The cap also applies to the opt-in full diff.
