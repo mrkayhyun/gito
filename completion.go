@@ -17,6 +17,7 @@ import (
 var extraCommands = []struct{ name, descKey string }{
 	{"hooks", "help.hooks"},
 	{"run", "help.run"},
+	{"doctor", "help.doctor"},
 	{"completion", "help.completion"},
 	{"menu", "help.menu"},
 	{"version", "help.version"},

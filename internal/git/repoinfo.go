@@ -24,3 +24,17 @@ func HeadHash() string {
 	}
 	return strings.TrimSpace(out)
 }
+
+// Version returns the output of `git --version`, such as
+// "git version 2.45.1". It fails when git is not on PATH.
+func Version() (string, error) { return outGit("", nil, "--version") }
+
+// ConfigValue returns the effective value of a git config key, or "" when the
+// key is unset or git fails.
+func ConfigValue(key string) string {
+	out, err := outGit("", nil, "config", "--get", "--", key)
+	if err != nil {
+		return ""
+	}
+	return out
+}

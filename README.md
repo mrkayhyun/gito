@@ -13,7 +13,7 @@ Stage part of a file, find the commit that changed it, or resolve a conflict one
 
 English · [한국어](README.ko.md)
 
-[Install](#install) · [19 commands](#commands) · [Key bindings](docs/commands.md) · [Contribute](CONTRIBUTING.md)
+[Install](#install) · [19 commands](#commands) · [Key bindings](docs/commands.md) · [FAQ](docs/faq.md) · [vs lazygit/gitui](docs/comparison.md) · [Contribute](CONTRIBUTING.md)
 
 <img src="docs/demo.gif" alt="Select the second hunk in server.toml, then search the log for timeout and open the matching commit" width="920">
 
@@ -26,6 +26,7 @@ You need Git on your `PATH`. Choose one installation method.
 | Platform | Install |
 | --- | --- |
 | macOS or Linux with Homebrew | `brew install mrkayhyun/tap/gito` |
+| Windows with [Scoop](https://scoop.sh) | `scoop install https://raw.githubusercontent.com/mrkayhyun/gito/main/packaging/scoop/gito.json` |
 | Go 1.24.7 or newer | `go install github.com/mrkayhyun/gito@latest` |
 | macOS, Linux or Windows | Download the [release archive](https://github.com/mrkayhyun/gito/releases/latest) for your OS and CPU, extract it and put the binary on your `PATH`. |
 
@@ -87,7 +88,7 @@ The launcher lists 17 built-in commands. Use `↑` and `↓` to move or `1`–`9
 
 `gito undo` refuses to reset immediately after a branch switch. Use `git switch -` to return to the previous branch. A hard reset can discard uncommitted work. Review `gito status` first.
 
-Run `gito help` for the command list. `gito config` also works outside a repository. Use `Esc` to leave most lists and `q` or `Esc` to return from a detail view.
+Run `gito help` for the command list. `gito config` also works outside a repository. If something does not work after installing, run [`gito doctor`](docs/commands.md#doctor). It checks git, the config files, hooks and the AI provider settings, and never prints a key. Use `Esc` to leave most lists and `q` or `Esc` to return from a detail view.
 
 ### Shell completion
 

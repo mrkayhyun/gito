@@ -22,6 +22,10 @@ PATH="$PWD:$PATH" vhs demo.tape
 
 [`translation-guide.md`](translation-guide.md) explains how to add a UI language and check for missing translations. [한국어 번역 가이드](translation-guide.ko.md)
 
+## Release notes
+
+Hand-written highlights and upgrade notes for upcoming releases live in [`release/`](release/), starting with [v1.6.0](release/v1.6.0.md). The full list of changes stays in [`CHANGELOG.md`](../CHANGELOG.md).
+
 ## Design documents
 
 Design proposals for large roadmap items (written in Korean, to match [`ROADMAP.md`](ROADMAP.md)):
