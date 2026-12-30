@@ -1,12 +1,16 @@
 # FAQ
 
-Short answers to the questions people ask before and right after installing gito. For key bindings see [commands.md](commands.md).
+Short answers to the questions people ask before and right after installing gito. For key bindings see [commands.md](commands.md). For how gito differs from lazygit and gitui see [comparison.md](comparison.md).
 
 ## Getting started
 
 ### What is gito?
 
 A terminal program that runs one Git task per screen: stage part of a file, search the log, pick commits to cherry-pick, resolve a conflict hunk by hunk. Each command (`gito status`, `gito log`, `gito conflict` ...) opens its screen and returns to the shell when you quit. Running `gito` with no arguments opens a launcher that lists every command.
+
+### How is it different from lazygit or gitui?
+
+lazygit and gitui are workspaces you stay in, with more features such as line staging. gito opens one screen per task and asks before anything that can lose work. See [comparison.md](comparison.md) for a table.
 
 ### What do I need?
 

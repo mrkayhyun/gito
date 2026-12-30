@@ -13,7 +13,7 @@
 
 [English](README.md) · 한국어
 
-[설치](#설치) · [명령어 19개](#명령어) · [단축키](docs/commands.md) · [FAQ(영문)](docs/faq.md) · [기여 방법](CONTRIBUTING.md)
+[설치](#설치) · [명령어 19개](#명령어) · [단축키](docs/commands.md) · [FAQ(영문)](docs/faq.md) · [lazygit·gitui 비교(영문)](docs/comparison.md) · [기여 방법](CONTRIBUTING.md)
 
 <img src="docs/demo.gif" alt="gito에서 server.toml의 두 번째 변경 구간만 스테이징한 뒤 timeout을 검색해 커밋을 여는 모습" width="920">
 

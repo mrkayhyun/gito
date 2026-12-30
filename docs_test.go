@@ -140,3 +140,19 @@ func TestGithubSlug(t *testing.T) {
 		}
 	}
 }
+
+// TestOnboardingDocsLinkedFromReadme keeps the FAQ and the lazygit/gitui
+// comparison reachable from both READMEs, where first-time visitors start.
+func TestOnboardingDocsLinkedFromReadme(t *testing.T) {
+	for _, readme := range []string{"README.md", "README.ko.md"} {
+		data, err := os.ReadFile(readme) // #nosec G304 -- fixed file name
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, link := range []string{"](docs/faq.md)", "](docs/comparison.md)"} {
+			if !strings.Contains(string(data), link) {
+				t.Errorf("%s does not link %s", readme, strings.Trim(link, "]()"))
+			}
+		}
+	}
+}
