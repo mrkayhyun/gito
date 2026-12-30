@@ -475,7 +475,7 @@ func RunRebase() {
 		input:       input,
 	}
 
-	p := tea.NewProgram(m, tea.WithAltScreen())
+	p := newProgram(m, tea.WithAltScreen())
 	final, err := p.Run()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)

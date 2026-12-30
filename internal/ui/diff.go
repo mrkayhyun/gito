@@ -211,7 +211,7 @@ func RunDiff() {
 		fmt.Println(i18n.T("diff.no_compare"))
 		return
 	}
-	p := tea.NewProgram(diffModel{refs: refs}, tea.WithAltScreen())
+	p := newProgram(diffModel{refs: refs}, tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)

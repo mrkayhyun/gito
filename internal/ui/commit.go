@@ -16,6 +16,7 @@ import (
 	"github.com/mrkayhyun/gito/internal/git"
 	"github.com/mrkayhyun/gito/internal/i18n"
 	"github.com/mrkayhyun/gito/internal/style"
+	"github.com/mrkayhyun/gito/internal/termsafe"
 )
 
 // subjectRecommendedLen is the Conventional Commits recommended maximum length
@@ -473,7 +474,7 @@ func RunCommit() {
 	}
 
 	m := newCommitModel()
-	p := tea.NewProgram(m)
+	p := newProgram(m)
 	result, err := p.Run()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
@@ -482,7 +483,7 @@ func RunCommit() {
 
 	final := result.(commitModel)
 	if final.err != nil {
-		fmt.Fprintln(os.Stderr, style.Failure.Render(i18n.T("commit.failed")+final.err.Error()))
+		fmt.Fprintln(os.Stderr, style.Failure.Render(i18n.T("commit.failed")+termsafe.Strip(final.err.Error())))
 		os.Exit(1)
 	}
 	if final.done {
@@ -491,6 +492,6 @@ func RunCommit() {
 		} else {
 			fmt.Println(style.Success.Render("✓ " + i18n.T("commit.committed")))
 		}
-		fmt.Println(style.Dimmed.Render(final.buildMessage()))
+		fmt.Println(style.Dimmed.Render(termsafe.Strip(final.buildMessage())))
 	}
 }

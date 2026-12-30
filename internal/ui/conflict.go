@@ -10,6 +10,7 @@ import (
 	"github.com/mrkayhyun/gito/internal/git"
 	"github.com/mrkayhyun/gito/internal/i18n"
 	"github.com/mrkayhyun/gito/internal/style"
+	"github.com/mrkayhyun/gito/internal/termsafe"
 )
 
 // conflictMaxLines caps how many lines of each side are drawn per hunk.
@@ -610,13 +611,13 @@ func RunConflict() {
 		return
 	}
 	m := newConflictModel(state, gitConflictOps())
-	p := tea.NewProgram(m, tea.WithAltScreen())
+	p := newProgram(m, tea.WithAltScreen())
 	final, err := p.Run()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
 	}
 	if fm, ok := final.(conflictModel); ok && fm.finished != "" {
-		fmt.Println(fm.finished)
+		fmt.Println(termsafe.Strip(fm.finished))
 	}
 }
