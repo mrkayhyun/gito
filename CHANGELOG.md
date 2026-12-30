@@ -12,6 +12,10 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 
 ## [Unreleased]
 
+### Added
+
+- Scoop manifest (`packaging/scoop/gito.json`) for installing on Windows from its raw URL, and winget manifests ready to submit. `packaging/update-manifests.sh` regenerates them from a release's `checksums.txt`, and `go test` checks the committed copies. (#43, #46)
+
 ## [1.6.0] - 2026-12-28
 
 ### Changed

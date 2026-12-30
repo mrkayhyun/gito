@@ -26,6 +26,7 @@
 | 환경 | 설치 방법 |
 | --- | --- |
 | macOS 또는 Linux에서 Homebrew 사용 | `brew install mrkayhyun/tap/gito` |
+| Windows에서 [Scoop](https://scoop.sh) 사용 | `scoop install https://raw.githubusercontent.com/mrkayhyun/gito/main/packaging/scoop/gito.json` |
 | Go 1.24.7 이상 | `go install github.com/mrkayhyun/gito@latest` |
 | macOS, Linux, Windows | [최신 릴리스](https://github.com/mrkayhyun/gito/releases/latest)에서 운영체제와 CPU에 맞는 파일을 내려받아 압축을 풀고 실행 파일을 `PATH`에 추가합니다. |
 
