@@ -47,9 +47,21 @@ func NewProviderFromEnv() (Provider, error) {
 	return p, nil
 }
 
-// configFullDiff reads ai.send_full_diff from the gito config. It is a
-// variable so tests can replace it.
-var configFullDiff = func() bool { return config.Load().AI.SendFullDiff }
+// configFullDiff reads ai.send_full_diff. It is a variable so tests can
+// replace it.
+var configFullDiff = userFullDiff
+
+// userFullDiff reads ai.send_full_diff from the user config only. A
+// repository's ./gito.json is attacker controlled in a cloned repository and
+// must not be able to switch off secret redaction.
+func userFullDiff() bool {
+	path, err := config.UserPath()
+	if err != nil {
+		return false
+	}
+	cfg, err := config.Read(path)
+	return err == nil && cfg.AI.SendFullDiff
+}
 
 func newProviderFromEnv() (Provider, error) {
 	name := strings.ToLower(strings.TrimSpace(os.Getenv("GITO_AI_PROVIDER")))

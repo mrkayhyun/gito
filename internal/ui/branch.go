@@ -11,6 +11,7 @@ import (
 	"github.com/mrkayhyun/gito/internal/git"
 	"github.com/mrkayhyun/gito/internal/i18n"
 	"github.com/mrkayhyun/gito/internal/style"
+	"github.com/mrkayhyun/gito/internal/termsafe"
 )
 
 type branchMode int
@@ -336,7 +337,7 @@ func RunBranch() {
 
 	m := newBranchModel(branches, current)
 	m.protectedBy = config.Load().ProtectedBy
-	p := tea.NewProgram(m)
+	p := newProgram(m)
 	result, err := p.Run()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
@@ -345,10 +346,10 @@ func RunBranch() {
 
 	final := result.(branchModel)
 	if final.err != nil && final.done {
-		fmt.Fprintln(os.Stderr, style.Failure.Render(i18n.T("branch.switch_failed")+final.err.Error()))
+		fmt.Fprintln(os.Stderr, style.Failure.Render(i18n.T("branch.switch_failed")+termsafe.Strip(final.err.Error())))
 		os.Exit(1)
 	}
 	if final.done {
-		fmt.Println(style.Success.Render("✓ " + i18n.T("branch.switched") + final.switched))
+		fmt.Println(style.Success.Render("✓ " + i18n.T("branch.switched") + termsafe.Strip(final.switched)))
 	}
 }

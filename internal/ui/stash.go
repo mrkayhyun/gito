@@ -155,7 +155,7 @@ func (m stashModel) updateList(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		case "y", "Y":
 			m.confirmDrop = false
 			if m.cursor < len(m.stashes) {
-				if err := git.StashDrop(m.stashes[m.cursor].Ref); err != nil {
+				if err := git.StashDropEntry(m.stashes[m.cursor]); err != nil {
 					m.errMsg = err.Error()
 					return m, nil
 				}
@@ -185,7 +185,7 @@ func (m stashModel) updateList(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "enter", "p": // pop
 		if m.cursor < len(m.stashes) {
 			ref := m.stashes[m.cursor].Ref
-			if err := git.StashPop(ref); err != nil {
+			if err := git.StashPopEntry(m.stashes[m.cursor]); err != nil {
 				m.errMsg = err.Error()
 				return m, nil
 			}
@@ -195,7 +195,7 @@ func (m stashModel) updateList(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "a": // apply (keep stash)
 		if m.cursor < len(m.stashes) {
 			ref := m.stashes[m.cursor].Ref
-			if err := git.StashApply(ref); err != nil {
+			if err := git.StashApplyEntry(m.stashes[m.cursor]); err != nil {
 				m.errMsg = err.Error()
 				return m, nil
 			}
@@ -296,7 +296,7 @@ func (m stashModel) viewShow() string {
 // ── RunStash ─────────────────────────────────────────────────────────────────
 
 func RunStash() {
-	p := tea.NewProgram(stashModel{}, tea.WithAltScreen())
+	p := newProgram(stashModel{}, tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)

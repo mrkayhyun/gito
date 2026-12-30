@@ -40,20 +40,6 @@ func isSecretEnv(name string) bool {
 	return false
 }
 
-func protectedKey(k string) bool {
-	u := strings.ToUpper(k)
-	switch u {
-	case "PATH", "LD_PRELOAD", "LD_LIBRARY_PATH":
-		return true
-	}
-	for _, p := range []string{"DYLD_", "GIT_", "GITO_"} {
-		if strings.HasPrefix(u, p) {
-			return true
-		}
-	}
-	return false
-}
-
 // BuildEnv returns the child environment as KEY=VALUE entries, sorted by key.
 // It starts empty and copies only a small allowlist from parent. Passthrough
 // names are honored for user hooks only and may include secret-looking names.
@@ -83,7 +69,7 @@ func BuildEnv(parent []string, h config.Hook, source config.Source, vals Values)
 		}
 	}
 	for k, v := range h.Env {
-		if source == config.SourceRepo && protectedKey(k) {
+		if source == config.SourceRepo && config.ProtectedEnvKey(k) {
 			continue
 		}
 		set(k, v)

@@ -480,7 +480,7 @@ func (m statusModel) viewDiff() string {
 // ── RunStatus ────────────────────────────────────────────────────────────────
 
 func RunStatus() {
-	p := tea.NewProgram(statusModel{}, tea.WithAltScreen())
+	p := newProgram(statusModel{}, tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)

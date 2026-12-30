@@ -210,12 +210,37 @@ func GetFileStatuses() ([]FileStatus, error) {
 	return files, nil
 }
 
-func StageFile(path string) error {
-	out, err := exec.Command("git", "add", "--", path).CombinedOutput()
+// repoPathCmd builds a git command for a path reported by GetFileStatuses,
+// which is relative to the repository root. The command runs at the root so
+// the path names the same file from any subdirectory, and with
+// --literal-pathspecs so a file named like a glob ("*.txt") matches only
+// itself instead of every file the pattern would match.
+func repoPathCmd(args ...string) (*exec.Cmd, error) {
+	out, err := exec.Command("git", "rev-parse", "--show-toplevel").Output()
+	if err != nil {
+		return nil, fmt.Errorf("git repository root: %w", err)
+	}
+	cmd := exec.Command("git", append([]string{"--literal-pathspecs"}, args...)...)
+	cmd.Dir = strings.TrimSuffix(string(out), "\n")
+	return cmd, nil
+}
+
+// runRepoPath runs repoPathCmd and returns git's output as the error on failure.
+func runRepoPath(args ...string) error {
+	cmd, err := repoPathCmd(args...)
+	if err != nil {
+		return err
+	}
+	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("%s", strings.TrimSpace(string(out)))
 	}
 	return nil
+}
+
+// StageFile stages path (relative to the repository root).
+func StageFile(path string) error {
+	return runRepoPath("add", "--", path)
 }
 
 func StageAll() error {
@@ -226,29 +251,29 @@ func StageAll() error {
 	return nil
 }
 
+// UnstageFile unstages path (relative to the repository root).
 func UnstageFile(path string) error {
-	out, err := exec.Command("git", "restore", "--staged", "--", path).CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("%s", strings.TrimSpace(string(out)))
-	}
-	return nil
+	return runRepoPath("restore", "--staged", "--", path)
 }
 
+// DiscardFile restores the working tree copy of path (relative to the
+// repository root) from the index, discarding its unstaged changes.
 func DiscardFile(path string) error {
-	out, err := exec.Command("git", "restore", "--", path).CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("%s", strings.TrimSpace(string(out)))
-	}
-	return nil
+	return runRepoPath("restore", "--", path)
 }
 
+// GetFileDiff returns the colored diff of path (relative to the repository root).
 func GetFileDiff(path string, staged bool) (string, error) {
 	args := []string{"diff", "--color=always"}
 	if staged {
 		args = append(args, "--cached")
 	}
 	args = append(args, "--", path)
-	out, err := exec.Command("git", args...).Output()
+	cmd, err := repoPathCmd(args...)
+	if err != nil {
+		return "", err
+	}
+	out, err := cmd.Output()
 	if err != nil {
 		return "", fmt.Errorf("git diff: %w", err)
 	}
@@ -259,13 +284,14 @@ func GetFileDiff(path string, staged bool) (string, error) {
 
 type StashEntry struct {
 	Ref     string // e.g. "stash@{0}"
+	Hash    string // commit hash of the stash entry
 	Branch  string
 	Subject string
 }
 
 func GetStashes() ([]StashEntry, error) {
 	out, err := exec.Command("git", "stash", "list",
-		"--pretty=format:%gd%x00%gs",
+		"--pretty=format:%gd%x00%H%x00%gs",
 	).Output()
 	if err != nil {
 		return nil, fmt.Errorf("git stash list: %w", err)
@@ -275,12 +301,12 @@ func GetStashes() ([]StashEntry, error) {
 		if line == "" {
 			continue
 		}
-		parts := strings.SplitN(line, "\x00", 2)
-		if len(parts) < 2 {
+		parts := strings.SplitN(line, "\x00", 3)
+		if len(parts) < 3 {
 			continue
 		}
-		ref := parts[0]
-		subj := parts[1]
+		ref, hash := parts[0], parts[1]
+		subj := parts[2]
 		branch := ""
 		// "WIP on main: abc message"  or  "On main: message"
 		if after, ok := strings.CutPrefix(subj, "WIP on "); ok {
@@ -294,7 +320,7 @@ func GetStashes() ([]StashEntry, error) {
 				subj = strings.TrimSpace(after[idx+1:])
 			}
 		}
-		entries = append(entries, StashEntry{Ref: ref, Branch: branch, Subject: subj})
+		entries = append(entries, StashEntry{Ref: ref, Hash: hash, Branch: branch, Subject: subj})
 	}
 	return entries, nil
 }
@@ -305,6 +331,52 @@ func StashPop(ref string) error {
 		return fmt.Errorf("%s", strings.TrimSpace(string(out)))
 	}
 	return nil
+}
+
+// currentStashRef returns the ref that names e's stash commit now. Stash refs
+// are positional (stash@{0} is always the newest), so a ref loaded earlier
+// can name a different entry after another stash push or drop.
+func currentStashRef(e StashEntry) (string, error) {
+	if e.Hash == "" {
+		return e.Ref, nil
+	}
+	list, err := GetStashes()
+	if err != nil {
+		return "", err
+	}
+	for _, s := range list {
+		if s.Hash == e.Hash {
+			return s.Ref, nil
+		}
+	}
+	return "", fmt.Errorf("stash %s no longer exists; refresh the list", e.Ref)
+}
+
+// StashPopEntry pops the stash entry e, wherever it is in the list now.
+func StashPopEntry(e StashEntry) error {
+	ref, err := currentStashRef(e)
+	if err != nil {
+		return err
+	}
+	return StashPop(ref)
+}
+
+// StashApplyEntry applies the stash entry e, wherever it is in the list now.
+func StashApplyEntry(e StashEntry) error {
+	ref, err := currentStashRef(e)
+	if err != nil {
+		return err
+	}
+	return StashApply(ref)
+}
+
+// StashDropEntry drops the stash entry e, wherever it is in the list now.
+func StashDropEntry(e StashEntry) error {
+	ref, err := currentStashRef(e)
+	if err != nil {
+		return err
+	}
+	return StashDrop(ref)
 }
 
 func StashApply(ref string) error {

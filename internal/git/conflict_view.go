@@ -46,7 +46,7 @@ func LoadConflictHunks(path string) ([]*ConflictHunk, error) {
 	if bytes.IndexByte(data, 0) >= 0 {
 		return nil, fmt.Errorf("%q is binary: %w", path, ErrManualConflict)
 	}
-	segs, err := ParseConflicts(data, ConflictMarkerSize(path))
+	segs, err := ParseConflicts(data, ConflictMarkerSize(abs))
 	if err != nil {
 		return nil, fmt.Errorf("%v: %w", err, ErrManualConflict)
 	}

@@ -39,6 +39,12 @@ func setupRepo(t *testing.T) func() {
 	if err := os.Chdir(dir); err != nil {
 		t.Fatal(err)
 	}
+	// Also restore the directory in a cleanup that runs after any cleanup a
+	// test registers later (cleanups run last-in, first-out) and before
+	// t.TempDir removes dir. Otherwise a test that chdirs with t.Cleanup is
+	// left inside the removed repository: later tests fail with "getwd: no
+	// such file or directory" on Linux, and Windows cannot remove the dir.
+	t.Cleanup(func() { _ = os.Chdir(orig) })
 	return func() { _ = os.Chdir(orig) }
 }
 

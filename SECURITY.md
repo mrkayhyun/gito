@@ -134,7 +134,11 @@ privileges.
   `GITO_AI_API_KEY` and names ending in `_TOKEN`, `_SECRET`, `_KEY` or
   `_PASSWORD` are not passed unless you list them in a user hook's
   `env_passthrough`. Repository hooks cannot use `env_passthrough` or set
-  `PATH`, `LD_*`, `DYLD_*`, `GIT_*` or `GITO_*`.
+  `PATH`, `IFS`, `LD_*`, `DYLD_*`, `GIT_*`, `GITO_*`, or variables that make a
+  shell or interpreter load other code (`BASH_ENV`, `ENV`, `NODE_OPTIONS`,
+  `PYTHONPATH`, `PERL5OPT`, `RUBYOPT`, `JAVA_TOOL_OPTIONS` and similar; the full
+  list is in `internal/config/hooks.go`). The trust and confirmation screens
+  show each hook's `env` and `cwd`.
 - **Resource limits (`output: "capture"`).** Default timeout is 60 seconds
   (`timeout_sec`, at most 600). Captured output is capped at 1 MiB and the rest
   is discarded. On timeout or cancel (`esc`), the whole process tree is killed

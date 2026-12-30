@@ -84,42 +84,64 @@ func GetUndoInfo() (*UndoInfo, error) {
 
 // RunUndo resets HEAD to HEAD@{1} using --soft so work is preserved in the
 // index. This undoes the last commit/merge/rebase without destroying changes.
-func RunUndo() error {
-	if _, err := undoAction(); err != nil {
-		return err
-	}
-	// Refuse on dirty tracked files (uncommitted staged changes are OK since
-	// --soft only moves HEAD; but unstaged changes could conflict).
-	statusOut, sErr := exec.Command("git", "status", "--porcelain", "--untracked-files=no").Output()
-	if sErr != nil {
-		return fmt.Errorf("git status: %w", sErr)
-	}
-	// Allow staged-only changes (X column set, Y column ' ') but reject unstaged modifications.
-	for _, line := range strings.Split(string(statusOut), "\n") {
-		if len(line) < 2 {
-			continue
-		}
-		y := line[1]
-		if y != ' ' && y != '?' {
-			return fmt.Errorf("unstaged changes detected — commit or stash before undoing")
-		}
-	}
-
-	out, err := exec.Command("git", "reset", "--soft", "HEAD@{1}").CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("git reset --soft HEAD@{1}: %s", strings.TrimSpace(string(out)))
-	}
-	return nil
-}
+func RunUndo() error { return runUndoNow(false) }
 
 // RunUndoHard resets HEAD to HEAD@{1} using --hard, discarding all changes.
-func RunUndoHard() error {
+func RunUndoHard() error { return runUndoNow(true) }
+
+func runUndoNow(hard bool) error {
+	info, err := GetUndoInfo()
+	if err != nil {
+		return err
+	}
+	if info == nil {
+		return fmt.Errorf("nothing to undo")
+	}
+	return RunUndoFrom(info, hard)
+}
+
+// RunUndoFrom performs the undo that info previewed: it resets HEAD to
+// info.PreviousHash, with --hard when hard is set and --soft otherwise. It
+// refuses when HEAD or HEAD@{1} no longer match info (another command ran
+// while the confirmation was open), so the reset target is always the
+// commit the user saw.
+func RunUndoFrom(info *UndoInfo, hard bool) error {
+	if info == nil || info.CurrentHash == "" || info.PreviousHash == "" {
+		return fmt.Errorf("nothing to undo")
+	}
 	if _, err := undoAction(); err != nil {
 		return err
 	}
-	out, err := exec.Command("git", "reset", "--hard", "HEAD@{1}").CombinedOutput()
+	cur, err := outGit("", nil, "rev-parse", "--verify", "--quiet", "HEAD")
+	if err != nil || cur != info.CurrentHash {
+		return fmt.Errorf("HEAD changed since the undo preview; run gito undo again")
+	}
+	prev, err := outGit("", nil, "rev-parse", "--verify", "--quiet", "HEAD@{1}")
+	if err != nil || prev != info.PreviousHash {
+		return fmt.Errorf("the reflog changed since the undo preview; run gito undo again")
+	}
+	mode := "--soft"
+	if hard {
+		mode = "--hard"
+	} else {
+		// Refuse on dirty tracked files (uncommitted staged changes are OK
+		// since --soft only moves HEAD; but unstaged changes could conflict).
+		statusOut, sErr := exec.Command("git", "status", "--porcelain", "--untracked-files=no").Output()
+		if sErr != nil {
+			return fmt.Errorf("git status: %w", sErr)
+		}
+		for _, line := range strings.Split(string(statusOut), "\n") {
+			if len(line) < 2 {
+				continue
+			}
+			if y := line[1]; y != ' ' && y != '?' {
+				return fmt.Errorf("unstaged changes detected — commit or stash before undoing")
+			}
+		}
+	}
+	out, err := exec.Command("git", "reset", mode, "--end-of-options", info.PreviousHash).CombinedOutput()
 	if err != nil {
-		return fmt.Errorf("git reset --hard HEAD@{1}: %s", strings.TrimSpace(string(out)))
+		return fmt.Errorf("git reset %s %s: %s", mode, info.PreviousHash, strings.TrimSpace(string(out)))
 	}
 	return nil
 }
