@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -252,5 +253,38 @@ func TestAURPackageMatchesChecksums(t *testing.T) {
 		if got := fields["sha256sums_"+arch]; len(got) != 1 || got[0] != sums[name] || sums[name] == "" {
 			t.Errorf("sha256sums_%s = %v, want %s", arch, got, sums[name])
 		}
+	}
+}
+
+// TestNixDerivationDraft keeps packaging/nix/package.nix in step with the
+// other manifests: same version, the tag built from it, the version stamped
+// into the binary, and real SRI hashes rather than lib.fakeHash. It cannot
+// check that a hash is current; that needs nix (see packaging/README.md#nix).
+func TestNixDerivationDraft(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("packaging", "nix", "package.nix"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	nix := string(data)
+	version := readScoop(t).Version
+	for _, want := range []string{
+		`version = "` + version + `";`,
+		`tag = "v${finalAttrs.version}";`,
+		`"-X main.version=${finalAttrs.version}"`,
+		`owner = "mrkayhyun";`,
+		`repo = "gito";`,
+		`mainProgram = "gito";`,
+		`license = lib.licenses.mit;`,
+	} {
+		if !strings.Contains(nix, want) {
+			t.Errorf("package.nix lacks %s", want)
+		}
+	}
+	if strings.Contains(nix, "fakeHash") {
+		t.Error("package.nix still uses lib.fakeHash")
+	}
+	sri := regexp.MustCompile(`(?m)^\s*(hash|vendorHash) = "sha256-[A-Za-z0-9+/]{43}=";`)
+	if got := len(sri.FindAllString(nix, -1)); got != 2 {
+		t.Errorf("want hash and vendorHash as sha256 SRI strings, found %d", got)
 	}
 }
