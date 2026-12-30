@@ -52,6 +52,8 @@ func main() {
 		if cmd, args := ui.RunMenu(); cmd != "" {
 			dispatch(cmd, args)
 		}
+	case "doctor":
+		os.Exit(runDoctor(os.Stdout, os.Args[2:], defaultDoctorDeps()))
 	case hookNamesCommand:
 		writeHookNames(os.Stdout)
 	case "completion":
@@ -162,6 +164,7 @@ func printHelp() {
 	sb.WriteString("  gito run <name>              " + i18n.T("help.run") + "\n")
 	sb.WriteString("  gito hooks                   " + i18n.T("help.hooks") + "\n")
 	sb.WriteString("\nOther:\n")
+	sb.WriteString("  gito doctor     " + i18n.T("help.doctor") + "\n")
 	sb.WriteString("  gito completion bash|zsh|fish  " + i18n.T("help.completion") + "\n")
 	sb.WriteString("  gito menu       " + i18n.T("help.menu") + "\n")
 	sb.WriteString("  gito version    " + i18n.T("help.version") + "\n")

@@ -88,7 +88,7 @@ gito blame main.go
 
 `gito undo`는 브랜치 전환 직후에는 실행되지 않습니다. 이전 브랜치로 돌아가려면 `git switch -`를 사용하세요. `hard`는 커밋하지 않은 변경을 잃을 수 있으므로 먼저 `gito status`로 확인하세요.
 
-`gito help`로 전체 명령을 확인하세요. `gito config`는 저장소 밖에서도 실행됩니다. 일반 목록에서는 `Esc`로 나가고, 상세 화면에서는 `q` 또는 `Esc`로 돌아갑니다.
+`gito help`로 전체 명령을 확인하세요. `gito config`는 저장소 밖에서도 실행됩니다. 설치 후 무언가 동작하지 않으면 [`gito doctor`](docs/commands.md#doctor)를 실행하세요. git, 설정 파일, 훅, AI 제공자 설정을 점검하며 키 값은 출력하지 않습니다. 일반 목록에서는 `Esc`로 나가고, 상세 화면에서는 `q` 또는 `Esc`로 돌아갑니다.
 
 ### 셸 자동완성
 

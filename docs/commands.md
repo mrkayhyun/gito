@@ -352,6 +352,19 @@ Result screen:
 
 `gito run <name>` runs one hook without opening the list. It goes through the same confirmation (or trust) screen, runs the hook, and shows the result. `q`, `esc` or `enter` on the result screen exits gito, and `esc` on the confirmation screen exits as well. Hook names complete in bash, zsh and fish. Hooks are never run by the launcher or completion on their own.
 
+## doctor
+
+`gito doctor` prints a report of what gito depends on, for the first run or when something stops working. It works outside a Git repository, reads only local files and environment variables, and makes no network requests.
+
+| Section | What it checks |
+| --- | --- |
+| Git | `git` is on `PATH` and is 2.23 or newer (`git restore --staged` is the newest command gito uses); the current repository; `user.name` and `user.email` are set |
+| Config | which file is in use (`./gito.json` in the current directory first, then `~/.config/gito/config.json`); invalid JSON, which gito otherwise ignores silently; invalid `lang`, `theme`, `commit_types` or `keys`; `protected_branches` globs that do not parse; unsupported `GITO_THEME` or `GITO_LANG` values |
+| Hooks | hooks that are disabled and why; repository hooks that wait for trust in `gito hooks` |
+| AI commit | the selected provider (`GITO_AI_PROVIDER`), model and endpoint; required variables that are missing; an API key sent over plain HTTP to a non-local host; secret redaction turned off |
+
+Each line starts with `[ok]`, `[info]`, `[warn]` or `[fail]`. The exit code is 1 when any line is `[fail]` and 0 otherwise, so `gito doctor` can run in a script. API keys are only reported as `set` or `not set`. The endpoint is printed without user info, query string or fragment, so credentials embedded in a URL are not shown. doctor does not check that a key works, because that would send a request to the provider.
+
 ## config
 
 `gito config` edits `lang`, `theme` and `commit_types` without hand-editing JSON. It works outside a Git repository.

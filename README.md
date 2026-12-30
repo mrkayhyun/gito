@@ -88,7 +88,7 @@ The launcher lists 17 built-in commands. Use `↑` and `↓` to move or `1`–`9
 
 `gito undo` refuses to reset immediately after a branch switch. Use `git switch -` to return to the previous branch. A hard reset can discard uncommitted work. Review `gito status` first.
 
-Run `gito help` for the command list. `gito config` also works outside a repository. Use `Esc` to leave most lists and `q` or `Esc` to return from a detail view.
+Run `gito help` for the command list. `gito config` also works outside a repository. If something does not work after installing, run [`gito doctor`](docs/commands.md#doctor). It checks git, the config files, hooks and the AI provider settings, and never prints a key. Use `Esc` to leave most lists and `q` or `Esc` to return from a detail view.
 
 ### Shell completion
 

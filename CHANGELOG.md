@@ -15,6 +15,7 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 ### Added
 
 - Scoop manifest (`packaging/scoop/gito.json`) for installing on Windows from its raw URL, and winget manifests and an AUR `PKGBUILD` (`gito-tui-bin`) ready to submit. `packaging/update-manifests.sh` regenerates them from a release's `checksums.txt`, and `go test` checks the committed copies. (#43, #44, #46)
+- `gito doctor` checks the git version (2.23 or newer), git identity, config files, hooks and AI provider settings, and exits 1 when something is broken. It reports API keys only as set or not set and strips credentials from base URLs. It works outside a repository and makes no network requests.
 
 ## [1.6.0] - 2026-12-28
 
