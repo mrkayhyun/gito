@@ -402,6 +402,9 @@ func (m hooksModel) viewConfirm() string {
 	sb.WriteString(style.Title.Render(i18n.T("hooks.confirm.title")+": "+hooks.Title(h.Hook)) + "\n\n")
 	sb.WriteString(style.Label.Render(i18n.T("hooks.field.command")+":") + " " + m.plan.CommandLine + "\n")
 	sb.WriteString(style.Label.Render(i18n.T("hooks.field.cwd")+":") + " " + hooks.SanitizeDisplay(m.plan.Spec.Dir) + "\n")
+	if env := hooks.EnvLine(h.Hook.Env); env != "" {
+		sb.WriteString(style.Label.Render(i18n.T("hooks.field.env")+":") + " " + env + "\n")
+	}
 	sb.WriteString(style.Label.Render(i18n.T("hooks.field.source")+":") + " " + sourceLabel(h.Source) + "\n")
 	sb.WriteString(style.Label.Render(i18n.T("hooks.field.status")+":") + " " + statusLabel(h) + "\n")
 	sb.WriteString("\n" + style.Dimmed.Render(i18n.T("hooks.confirm_help")) + "\n")
@@ -416,6 +419,12 @@ func (m hooksModel) viewTrust() string {
 	for _, h := range hooks.RepoHooks(m.res) {
 		sb.WriteString("  " + hooks.SanitizeDisplay(h.Hook.Name) + ": " +
 			hooks.SanitizeDisplay(hooks.CommandLine(h.Hook.Command, h.Hook.Args)) + "\n")
+		if h.Hook.Cwd != "" {
+			sb.WriteString("    " + style.Dimmed.Render(i18n.T("hooks.field.cwd")+": ") + hooks.SanitizeDisplay(h.Hook.Cwd) + "\n")
+		}
+		if env := hooks.EnvLine(h.Hook.Env); env != "" {
+			sb.WriteString("    " + style.Dimmed.Render(i18n.T("hooks.field.env")+": ") + env + "\n")
+		}
 	}
 	sb.WriteString("\n" + style.Failure.Render(i18n.T("hooks.trust.scope")) + "\n")
 	sb.WriteString("\n" + style.Dimmed.Render(i18n.T("hooks.trust_help")) + "\n")

@@ -169,7 +169,7 @@ func validateHook(h Hook, source Source) error {
 		return restricted("env_passthrough", "a repository cannot request user environment variables")
 	}
 	for k := range h.Env {
-		if protectedEnvKey(k) {
+		if ProtectedEnvKey(k) {
 			return restricted("env", "variable %q is protected", k)
 		}
 	}
@@ -223,13 +223,31 @@ func StripRepoPolicy(cfg Config) (Config, bool) {
 	return cfg, stripped
 }
 
-func protectedEnvKey(k string) bool {
+// protectedEnvNames are variables a repository hook may not set because they
+// make a harmless-looking command load or run other code: shell startup files
+// and options, interpreter option and module path variables, and glibc's
+// charset module path.
+var protectedEnvNames = map[string]bool{
+	"PATH": true, "IFS": true,
+	"BASH_ENV": true, "ENV": true, "ZDOTDIR": true, "PROMPT_COMMAND": true, "SHELLOPTS": true, "BASHOPTS": true,
+	"NODE_OPTIONS": true, "NODE_PATH": true,
+	"PYTHONSTARTUP": true, "PYTHONPATH": true, "PYTHONHOME": true,
+	"PERL5OPT": true, "PERL5LIB": true, "PERLLIB": true,
+	"RUBYOPT": true, "RUBYLIB": true,
+	"JAVA_TOOL_OPTIONS": true, "_JAVA_OPTIONS": true, "JDK_JAVA_OPTIONS": true,
+	"GCONV_PATH": true,
+}
+
+// ProtectedEnvKey reports whether a repository hook may not set k: the names
+// above plus every LD_*, DYLD_*, GIT_* and GITO_* variable. The dynamic
+// loader honors many LD_* names (LD_AUDIT, LD_PRELOAD, ...), so the whole
+// prefix is refused. User hooks are not restricted.
+func ProtectedEnvKey(k string) bool {
 	u := strings.ToUpper(k)
-	switch u {
-	case "PATH", "LD_PRELOAD", "LD_LIBRARY_PATH":
+	if protectedEnvNames[u] {
 		return true
 	}
-	for _, p := range []string{"DYLD_", "GIT_", "GITO_"} {
+	for _, p := range []string{"LD_", "DYLD_", "GIT_", "GITO_"} {
 		if strings.HasPrefix(u, p) {
 			return true
 		}

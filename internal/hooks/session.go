@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -149,6 +150,25 @@ func CommandLine(path string, args []string) string {
 		parts = append(parts, a)
 	}
 	return strings.Join(parts, " ")
+}
+
+// EnvLine lists env as KEY=VALUE pairs sorted by key, quoting values that
+// contain spaces or quotes, sanitized for display. It is "" for no entries.
+func EnvLine(env map[string]string) string {
+	keys := make([]string, 0, len(env))
+	for k := range env {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	parts := make([]string, 0, len(keys))
+	for _, k := range keys {
+		v := env[k]
+		if v == "" || strings.ContainsAny(v, " \t\n\"'\\") {
+			v = strconv.Quote(v)
+		}
+		parts = append(parts, k+"="+v)
+	}
+	return SanitizeDisplay(strings.Join(parts, " "))
 }
 
 // ErrRepoHooksDisabled is returned by TrustRepo when the user config does not
