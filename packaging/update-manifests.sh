@@ -98,7 +98,7 @@ JSON
 # Copy these three files to manifests/m/mrkayhyun/gito/<version>/ in a fork of
 # microsoft/winget-pkgs, run `winget validate` on that folder and open a PR.
 WINGET_ID="mrkayhyun.gito"
-WINGET_SCHEMA="1.9.0"
+WINGET_SCHEMA="1.28.0"
 
 cat > "$OUT_DIR/winget/${WINGET_ID}.yaml" <<YAML
 # yaml-language-server: \$schema=https://aka.ms/winget-manifest.version.${WINGET_SCHEMA}.schema.json
