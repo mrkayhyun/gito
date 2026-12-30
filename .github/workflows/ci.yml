@@ -8,24 +8,78 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels that PR's older run. Pushes to main are
+# never cancelled, so every main commit keeps a complete result.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # Decides which legs a run needs. A PR that touches only Markdown and docs/
+  # still runs the Linux legs, because docs_test.go checks the links in those
+  # files, but skips macOS and Windows. Paths are filtered here instead of with
+  # on.pull_request.paths, so the `ci-ok` check below always reports and a
+  # docs-only PR is never stuck waiting for a required check.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      docs_only: ${{ steps.filter.outputs.docs_only }}
+    steps:
+      - name: Classify changed files
+        id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          docs_only=false
+          if [ "$EVENT" = pull_request ]; then
+            # Fetched first so an API error fails the job instead of reading
+            # as an empty, docs-only file list.
+            files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename')
+            docs_only=true
+            while IFS= read -r f; do
+              case "$f" in
+                *.md|docs/*) ;;
+                *) docs_only=false; break ;;
+              esac
+            done <<< "$files"
+          fi
+          echo "docs_only=$docs_only"
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+
   build-test:
     name: build-test (${{ matrix.os }}, Go ${{ matrix.go-version }})
+    needs: changes
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
         go-version: ['1.24', 'stable']
+        # macOS runners are scarce: on 2026-12-30 GitHub failed to assign one
+        # several times and cancelled the job after 15 minutes. timeout-minutes
+        # does not help, because it only counts once a runner has the job. So
+        # pull requests run a single macOS leg (Go 1.24, the release toolchain)
+        # and docs-only PRs run none; pushes to main keep the full matrix.
+        exclude:
+          - os: ${{ github.event_name == 'pull_request' && 'macos-latest' || 'none' }}
+            go-version: stable
+          - os: ${{ needs.changes.outputs.docs_only == 'true' && 'macos-latest' || 'none' }}
     env:
       # Formatting, gosec and the coverage summary run once, on the baseline leg.
       PRIMARY: ${{ matrix.os == 'ubuntu-latest' && matrix.go-version == '1.24' }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ matrix.go-version }}
           cache: true
@@ -74,7 +128,7 @@ jobs:
 
       - name: Upload coverage profile
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-${{ matrix.os }}-go${{ matrix.go-version }}
           path: coverage.out
@@ -87,7 +141,7 @@ jobs:
       # The exclusion and its reasoning are also documented in SECURITY.md.
       - name: Security scan (gosec)
         if: env.PRIMARY == 'true'
-        uses: securego/gosec@v2.31.0
+        uses: securego/gosec@3e309094c05c469c5b2b2c6c07a8514f24a639f0 # v2.31.0
         with:
           args: '-exclude=G204 ./...'
 
@@ -95,13 +149,16 @@ jobs:
   # out: it needs cgo and a C toolchain, which the Linux job already covers. Tests
   # that cannot run on Windows call t.Skip with a stated reason.
   windows:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.24'
           cache: true
@@ -125,12 +182,13 @@ jobs:
   # builds never check the declared module path. This job does.
   install-smoke:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.24'
           cache: true
@@ -178,9 +236,76 @@ jobs:
   # INSTALL_DIR/ZSHRC break-out is guarded in the script itself by reject_unsafe_path.
   shellcheck:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Run shellcheck
         run: shellcheck --severity=warning install.sh
+
+  # One stable check name for branch protection. Matrix legs that a PR skips
+  # (macOS, or Windows on a docs-only PR) never report, so requiring them by name
+  # would block the merge; this job passes when every needed job succeeded or
+  # was skipped on purpose, and fails on any failure or cancellation.
+  #
+  # Exception, pull requests only: a macOS build-test leg that fails or is
+  # cancelled does not fail ci-ok. GitHub often cannot assign a macOS runner and
+  # cancels the job after 15 minutes, which would otherwise block every merge.
+  # The macOS result stays visible on the PR, and pushes to main still fail on it.
+  # needs.build-test.result folds all matrix legs into one value, so the legs are
+  # read one by one from the jobs API instead.
+  ci-ok:
+    if: always()
+    needs: [changes, build-test, windows, install-smoke, shellcheck]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - name: Check job results
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          WINDOWS_RESULT: ${{ needs.windows.result }}
+          INSTALL_SMOKE_RESULT: ${{ needs.install-smoke.result }}
+          SHELLCHECK_RESULT: ${{ needs.shellcheck.result }}
+          BUILD_TEST_RESULT: ${{ needs.build-test.result }}
+        run: |
+          fail=0
+          check() { # check <name> <result>
+            case "$2" in
+              success|skipped) echo "ok:      $1 = $2" ;;
+              *) echo "::error::$1 ended with '$2'"; fail=1 ;;
+            esac
+          }
+          check changes "$CHANGES_RESULT"
+          check windows "$WINDOWS_RESULT"
+          check install-smoke "$INSTALL_SMOKE_RESULT"
+          check shellcheck "$SHELLCHECK_RESULT"
+          if [ "$EVENT" = pull_request ] && [ "$BUILD_TEST_RESULT" != success ] && [ "$BUILD_TEST_RESULT" != skipped ]; then
+            # filter=latest keeps only the newest attempt of each job, so a
+            # successful `rerun --failed` replaces the earlier failure.
+            legs=$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/jobs?filter=latest" \
+              --jq '.jobs[] | select(.name | startswith("build-test (")) | "\(.name)\t\(.conclusion)"')
+            if [ -z "$legs" ]; then
+              check build-test "$BUILD_TEST_RESULT"
+            fi
+            while IFS=$'\t' read -r name result; do
+              [ -n "$name" ] || continue
+              case "$name" in
+                "build-test (macos-"*)
+                  case "$result" in
+                    success|skipped) echo "ok:      $name = $result" ;;
+                    *) echo "::warning::$name ended with '$result'; ignored on pull requests" ;;
+                  esac ;;
+                *) check "$name" "$result" ;;
+              esac
+            done <<< "$legs"
+          else
+            check build-test "$BUILD_TEST_RESULT"
+          fi
+          exit "$fail"
