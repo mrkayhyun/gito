@@ -255,14 +255,20 @@ func StageAll() error {
 	return nil
 }
 
-// UnstageFile unstages path (relative to the repository root).
-func UnstageFile(path string) error {
+// UnstageFile resets the index entry of path (relative to the repository
+// root) to HEAD and leaves the working tree alone.
+func UnstageFile(path string) error { return UnstagePaths(path) }
+
+// UnstagePaths is UnstageFile for several paths. Pass both sides of a staged
+// rename so the old path's deletion is unstaged with the new path.
+func UnstagePaths(paths ...string) error {
+	args := []string{"restore", "--staged", "--"}
 	if !HasCommits() {
 		// restore --staged needs HEAD; before the first commit, reset of a
 		// path removes it from the index and leaves the working tree alone.
-		return runRepoPath("reset", "-q", "--", path)
+		args = []string{"reset", "-q", "--"}
 	}
-	return runRepoPath("restore", "--staged", "--", path)
+	return runRepoPath(append(args, paths...)...)
 }
 
 // DiscardFile restores the working tree copy of path (relative to the
