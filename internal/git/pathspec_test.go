@@ -123,3 +123,32 @@ func TestFileOpsFromSubdirectory(t *testing.T) {
 		t.Errorf("not discarded: %q", b)
 	}
 }
+
+// Non-ASCII names must come back as they are, not C-quoted, so the blame
+// picker can open them.
+func TestListTrackedFilesUnquotedAndBlameable(t *testing.T) {
+	defer setupRepo(t)()
+	const name = "한글 파일.txt"
+	addCommit(t, name, "hello\n", "korean name")
+
+	files, err := ListTrackedFiles()
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, f := range files {
+		if f == name {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("ListTrackedFiles = %q, want it to contain %q", files, name)
+	}
+	out, err := GetBlame(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "hello") {
+		t.Errorf("blame = %q", out)
+	}
+}

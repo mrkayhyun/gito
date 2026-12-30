@@ -733,13 +733,15 @@ func CreateBranchAt(name, ref string) error {
 
 // ListTrackedFiles returns all files tracked by git in the working tree.
 func ListTrackedFiles() ([]string, error) {
-	out, err := exec.Command("git", "ls-files").Output()
+	// -z keeps names verbatim; without it non-ASCII names come back C-quoted
+	// and cannot be opened.
+	out, err := exec.Command("git", "ls-files", "-z").Output()
 	if err != nil {
 		return nil, fmt.Errorf("git ls-files: %w", err)
 	}
 	var files []string
-	for _, l := range strings.Split(strings.TrimSpace(string(out)), "\n") {
-		if l = strings.TrimSpace(l); l != "" {
+	for _, l := range strings.Split(string(out), "\x00") {
+		if l != "" {
 			files = append(files, l)
 		}
 	}
