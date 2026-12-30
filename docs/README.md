@@ -24,7 +24,7 @@ PATH="$PWD:$PATH" vhs demo.tape
 
 ## Release notes
 
-Hand-written highlights and upgrade notes for upcoming releases live in [`release/`](release/), starting with the [v1.6.0 draft](release/v1.6.0.md). The full list of changes stays in [`CHANGELOG.md`](../CHANGELOG.md).
+Hand-written highlights and upgrade notes for upcoming releases live in [`release/`](release/), starting with [v1.6.0](release/v1.6.0.md). The full list of changes stays in [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Design documents
 
