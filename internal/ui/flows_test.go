@@ -16,6 +16,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/mrkayhyun/gito/internal/ai"
 	"github.com/mrkayhyun/gito/internal/git"
+	"github.com/mrkayhyun/gito/internal/i18n"
 )
 
 // isolateUIEnv keeps the developer's own gito config and AI credentials out
@@ -714,5 +715,248 @@ func TestStatusErrorClearsOnNextAction(t *testing.T) {
 	res, _ := feed(t, m, keyMsg(" "))
 	if em := res.(statusModel).errMsg; em != "" {
 		t.Errorf("stale error after a successful stage: %q", em)
+	}
+}
+
+// ── stash ─────────────────────────────────────────────────────────────────────
+
+func loadStash(t *testing.T, m tea.Model) stashModel {
+	t.Helper()
+	m, _ = m.Update(doStashLoad()())
+	return m.(stashModel)
+}
+
+func TestStashApplyDropPopFlow(t *testing.T) {
+	flowRepo(t)
+	write := func(s string) {
+		if err := os.WriteFile("README.md", []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	read := func() string { b, _ := os.ReadFile("README.md"); return string(b) }
+	write("first\n")
+	runGit(t, ".", "stash", "push", "-q", "-m", "first change")
+	write("second\n")
+	runGit(t, ".", "stash", "push", "-q", "-m", "second change")
+
+	m := loadStash(t, stashModel{width: 80, height: 24})
+	if len(m.stashes) != 2 || m.stashes[0].Subject != "second change" || m.stashes[1].Subject != "first change" {
+		t.Fatalf("stashes = %+v", m.stashes)
+	}
+
+	// d shows the selected stash's diff.
+	m.cursor = 1
+	res, cmd := feed(t, m, keyMsg("d"))
+	res, _ = res.Update(cmd())
+	if v := res.View(); !strings.Contains(v, "first") {
+		t.Errorf("stash diff view = %q", v)
+	}
+	res, _ = feed(t, res, escKey())
+
+	// a applies stash@{1} and keeps it.
+	res, _ = feed(t, res, keyMsg("a"))
+	if sm := res.(stashModel); sm.errMsg != "" || sm.successMsg == "" {
+		t.Fatalf("apply: err %q", sm.errMsg)
+	}
+	if read() != "first\n" {
+		t.Errorf("after apply README = %q", read())
+	}
+	if got := gitText(t, "stash", "list"); strings.Count(got, "\n")+1 != 2 {
+		t.Errorf("apply must keep the stash: %q", got)
+	}
+	runGit(t, ".", "checkout", "-q", "--", "README.md")
+
+	// D asks, then drops only the selected stash.
+	res, _ = feed(t, res, keyMsg("D"))
+	if !res.(stashModel).confirmDrop {
+		t.Fatal("D must ask first")
+	}
+	res, _ = feed(t, res, keyMsg("y"))
+	m = loadStash(t, res)
+	if len(m.stashes) != 1 || m.stashes[0].Subject != "second change" {
+		t.Fatalf("after drop: %+v", m.stashes)
+	}
+
+	// enter pops: changes come back and the stash is gone.
+	m.cursor = 0
+	res, _ = feed(t, m, enterKey())
+	m = loadStash(t, res)
+	if m.errMsg != "" || len(m.stashes) != 0 {
+		t.Fatalf("pop: err %q stashes %+v", m.errMsg, m.stashes)
+	}
+	if read() != "second\n" {
+		t.Errorf("after pop README = %q", read())
+	}
+}
+
+func TestStashPopConflictKeepsStash(t *testing.T) {
+	flowRepo(t)
+	if err := os.WriteFile("README.md", []byte("stashed\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	runGit(t, ".", "stash", "push", "-q")
+	if err := os.WriteFile("README.md", []byte("local edit\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m := loadStash(t, stashModel{width: 80, height: 24})
+	res, _ := feed(t, m, keyMsg("p"))
+	if res.(stashModel).errMsg == "" {
+		t.Fatal("pop over a conflicting local edit must report git's error")
+	}
+	if got := gitText(t, "stash", "list"); got == "" {
+		t.Error("a failed pop must keep the stash")
+	}
+	if b, _ := os.ReadFile("README.md"); string(b) != "local edit\n" {
+		t.Errorf("local edit lost: %q", b)
+	}
+}
+
+// ── undo ──────────────────────────────────────────────────────────────────────
+
+func undoFlow(t *testing.T, hard bool) undoModel {
+	t.Helper()
+	m := tea.Model(undoModel{width: 80, height: 24})
+	m, _ = m.Update(doLoadUndoInfo()())
+	um := m.(undoModel)
+	if um.info == nil || um.pane != undoPaneInfo {
+		t.Fatalf("nothing to undo: %+v", um)
+	}
+	key := "s"
+	if hard {
+		key = "h"
+	}
+	m, cmd := feed(t, m, keyMsg(key), keyMsg("y"))
+	if cmd == nil {
+		t.Fatal("y must run the undo")
+	}
+	m, _ = m.Update(cmd())
+	return m.(undoModel)
+}
+
+func TestUndoSoftKeepsChangesStaged(t *testing.T) {
+	flowRepo(t)
+	first := gitText(t, "rev-parse", "HEAD")
+	stageFile(t, "a.txt", "a\n")
+	runGit(t, ".", "commit", "-q", "-m", "second")
+
+	um := undoFlow(t, false)
+	if um.resultErr || um.pane != undoPaneResult {
+		t.Fatalf("undo: %q", um.resultMsg)
+	}
+	if got := gitText(t, "rev-parse", "HEAD"); got != first {
+		t.Errorf("HEAD = %s, want %s", got, first)
+	}
+	if got := gitText(t, "diff", "--cached", "--name-only"); got != "a.txt" {
+		t.Errorf("soft undo must keep the change staged, got %q", got)
+	}
+}
+
+func TestUndoHardDiscardsCommit(t *testing.T) {
+	flowRepo(t)
+	first := gitText(t, "rev-parse", "HEAD")
+	stageFile(t, "a.txt", "a\n")
+	runGit(t, ".", "commit", "-q", "-m", "second")
+
+	um := undoFlow(t, true)
+	if um.resultErr {
+		t.Fatalf("undo: %q", um.resultMsg)
+	}
+	if got := gitText(t, "rev-parse", "HEAD"); got != first {
+		t.Errorf("HEAD = %s, want %s", got, first)
+	}
+	if _, err := os.Stat("a.txt"); !os.IsNotExist(err) {
+		t.Errorf("hard undo must remove the commit's file: %v", err)
+	}
+}
+
+// Soft undo refuses unstaged edits, and nothing moves.
+func TestUndoSoftRefusesUnstagedChanges(t *testing.T) {
+	flowRepo(t)
+	stageFile(t, "a.txt", "a\n")
+	runGit(t, ".", "commit", "-q", "-m", "second")
+	head := gitText(t, "rev-parse", "HEAD")
+	if err := os.WriteFile("a.txt", []byte("edited\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	um := undoFlow(t, false)
+	if !um.resultErr {
+		t.Fatal("soft undo with unstaged changes must fail")
+	}
+	if got := gitText(t, "rev-parse", "HEAD"); got != head {
+		t.Error("HEAD moved despite the refusal")
+	}
+}
+
+// After a branch switch, reset to HEAD@{1} would move the wrong branch.
+func TestUndoRefusesAfterCheckout(t *testing.T) {
+	flowRepo(t)
+	runGit(t, ".", "checkout", "-q", "-b", "other")
+	m, _ := tea.Model(undoModel{}).Update(doLoadUndoInfo()())
+	if um := m.(undoModel); !um.resultErr || um.pane != undoPaneResult {
+		t.Errorf("undo after checkout: err=%v msg=%q", um.resultErr, um.resultMsg)
+	}
+}
+
+// ── blame ─────────────────────────────────────────────────────────────────────
+
+func TestBlamePickerFilterScrollAndOpen(t *testing.T) {
+	flowRepo(t)
+	files := []string{"README.md"}
+	for i := 0; i < 20; i++ {
+		files = append(files, filepath.ToSlash(filepath.Join("pkg", "file"+string(rune('a'+i))+".go")))
+	}
+	filter := textinput.New()
+	filter.Focus()
+	m := tea.Model(blameModel{files: files, filter: filter, width: 80, height: 10}) // 5 visible rows
+
+	for i := 0; i < 7; i++ {
+		m, _ = feed(t, m, tea.KeyMsg{Type: tea.KeyDown})
+	}
+	bm := m.(blameModel)
+	if bm.cursor != 7 || bm.offset != 3 {
+		t.Fatalf("cursor %d offset %d, want 7 and 3", bm.cursor, bm.offset)
+	}
+	if v := bm.View(); !strings.Contains(v, files[7]) || strings.Contains(v, files[0]) {
+		t.Errorf("view does not follow the cursor:\n%s", v)
+	}
+	// Moving past the end stays on the last entry.
+	for i := 0; i < 40; i++ {
+		m, _ = feed(t, m, tea.KeyMsg{Type: tea.KeyDown})
+	}
+	if bm := m.(blameModel); bm.cursor != len(files)-1 {
+		t.Errorf("cursor at end = %d, want %d", bm.cursor, len(files)-1)
+	}
+
+	// Typing filters case-insensitively and resets the position.
+	m, _ = feed(t, m, keyMsg("READ"))
+	bm = m.(blameModel)
+	if got := bm.filtered(); len(got) != 1 || got[0] != "README.md" || bm.cursor != 0 || bm.offset != 0 {
+		t.Fatalf("filtered %v cursor %d offset %d", got, bm.cursor, bm.offset)
+	}
+
+	m, cmd := feed(t, m, enterKey())
+	if m.(blameModel).pane != blamePaneView || cmd == nil {
+		t.Fatal("enter must open the blame view")
+	}
+	m, _ = m.Update(cmd())
+	if v := m.View(); !strings.Contains(v, "Test User") || !strings.Contains(v, "hello") {
+		t.Errorf("blame view = %q", v)
+	}
+
+	// No match: enter does nothing.
+	nm, _ := feed(t, blameModel{files: files, filter: filter, height: 10}, keyMsg("zzz"))
+	if !strings.Contains(nm.View(), i18n.T("blame.none")) || nm.(blameModel).filtered() != nil {
+		t.Fatalf("filter zzz = %v", nm.(blameModel).filtered())
+	}
+	if res, cmd := feed(t, nm, enterKey()); cmd != nil || res.(blameModel).pane != blamePanePick {
+		t.Error("enter with no match must do nothing")
+	}
+}
+
+func TestBlameUntrackedFileShowsError(t *testing.T) {
+	flowRepo(t)
+	msg := doBlame("missing.txt")()
+	if c := msg.(blameContentMsg).content; !strings.HasPrefix(c, "Error: ") {
+		t.Errorf("blame of a missing file = %q", c)
 	}
 }
