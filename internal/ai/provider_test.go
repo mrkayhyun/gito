@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -115,5 +117,35 @@ func TestAvailable(t *testing.T) {
 	t.Setenv("GITO_AI_MODEL", "llama3")
 	if name, ok := Available(); !ok || name != "llama3" {
 		t.Errorf("openai: %q, %v", name, ok)
+	}
+}
+
+// A cloned repository's gito.json must not be able to switch off secret
+// redaction: only the user config (or the environment) may opt in.
+func TestRepoConfigCannotDisableRedaction(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	repo := t.TempDir()
+	if err := os.WriteFile(filepath.Join(repo, "gito.json"), []byte(`{"ai":{"send_full_diff":true}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	orig, _ := os.Getwd()
+	if err := os.Chdir(repo); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chdir(orig)
+	if userFullDiff() {
+		t.Fatal("./gito.json turned off redaction")
+	}
+	userCfg := filepath.Join(home, ".config", "gito", "config.json")
+	if err := os.MkdirAll(filepath.Dir(userCfg), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(userCfg, []byte(`{"ai":{"send_full_diff":true}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if !userFullDiff() {
+		t.Fatal("the user config opt-in must still work")
 	}
 }
