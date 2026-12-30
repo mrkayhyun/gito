@@ -259,6 +259,12 @@ func hasUnmergedFiles() bool {
 // ErrConflictInProgress, the backup ref is still returned, and the rebase stays
 // in progress for `gito conflict` to resolve.
 func RunInteractiveRebase(base string, steps []RebaseStep) (backupRef string, err error) {
+	// (0) Refuse while another operation is in progress. git would refuse to
+	// start, and the failure path below would then abort the user's own
+	// rebase, discarding their in-progress work.
+	if err := ensureNoOperation(); err != nil {
+		return "", err
+	}
 	// (1) Refuse on a dirty working tree. Untracked files are ignored because a
 	// rebase never touches them; only staged/unstaged tracked changes would be
 	// clobbered, so those are what we guard against.
@@ -372,6 +378,24 @@ func RunInteractiveRebase(base string, steps []RebaseStep) (backupRef string, er
 	// (9) Success.
 	cleanup()
 	return backupRef, nil
+}
+
+// ErrOperationInProgress is returned (wrapped) when a rebase, merge,
+// cherry-pick or revert is already in progress, so a new one is not started.
+var ErrOperationInProgress = errors.New("another git operation is in progress")
+
+// ensureNoOperation fails when a rebase, merge, cherry-pick, revert or a
+// cherry-pick/revert sequence is in progress.
+func ensureNoOperation() error {
+	op, _ := detectOperation()
+	if op == OpNone && gitPathExists("sequencer") {
+		op = OpCherryPick
+	}
+	if op == OpNone {
+		return nil
+	}
+	return fmt.Errorf("%w: a %s is in progress; finish it with gito conflict (or git %s --continue / --abort) first",
+		ErrOperationInProgress, op, op)
 }
 
 // rebaseStateExists reports whether git currently has a rebase in progress,
