@@ -171,8 +171,10 @@ func countAbove(t *testing.T, base string) int {
 	return n
 }
 
+// revParse resolves ref to a hash. --verify is needed for --end-of-options:
+// plain rev-parse echoes the option back as if it were an argument.
 func revParse(t *testing.T, ref string) (string, error) {
-	out, err := exec.Command("git", "rev-parse", "--end-of-options", ref).Output()
+	out, err := exec.Command("git", "rev-parse", "--verify", "--end-of-options", ref).Output()
 	return strings.TrimSpace(string(out)), err
 }
 
