@@ -12,11 +12,13 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 
 ## [Unreleased]
 
-## [1.6.0] - 2026-12-28
+## [1.6.0] - 2026-12-30
 
 ### Changed
 
-- AI commit suggestions now redact secret-like strings (AWS keys, GitHub tokens, private key blocks, JWT-like strings, `password`/`secret`/`token`/`api_key` values) from the staged diff before sending it, for both OrcaRouter and OpenAI-compatible providers. This is best-effort, not a guarantee. Truncated diffs now say how many bytes were sent. To send the full diff, set `GITO_AI_FULL_DIFF=1` or `"ai": {"send_full_diff": true}`.
+- AI commit suggestions now redact secret-like strings (AWS keys, GitHub tokens, private key blocks, JWT-like strings, `password`/`secret`/`token`/`api_key` values) from the staged diff before sending it, for both OrcaRouter and OpenAI-compatible providers. This is best-effort, not a guarantee. Truncated diffs now say how many bytes were sent. To send the full diff, set `GITO_AI_FULL_DIFF=1` or `"ai": {"send_full_diff": true}` in the user config.
+- **Behavior change:** `ai.send_full_diff` is read only from the user config (`~/.config/gito/config.json`) or `GITO_AI_FULL_DIFF`. A repository `gito.json` that sets it is ignored, so a cloned repository can no longer turn secret redaction off.
+- **Behavior change:** repository hooks may not set any `LD_*` variable or the shell and interpreter variables that make a command load other code (such as `BASH_ENV`, `NODE_OPTIONS`, `PYTHONPATH`, `PERL5OPT`, `JAVA_TOOL_OPTIONS`). A repository hook that sets one is disabled, even if it was trusted before, and `gito hooks` shows the reason. User config hooks are not affected. The trust screen now lists each hook's `cwd` and `env`, and the confirmation screen shows `env`.
 - `gito commit`: `a` (amend) on the confirm step now asks before replacing the last commit.
 - `gito log` parses options. Put `--` before a path that starts with `-`.
 
@@ -36,6 +38,13 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 - `gito config`: the last commit type can now be deleted. With none configured the defaults apply, and the screen says so. Other `gito.json` keys are kept.
 - `gito config`: `ctrl+c` now asks before discarding unsaved changes, like `esc` and `q`. From the commit type screens it returns to the list and shows the same prompt.
 - `gito stash` push now lists new (untracked) files, marked `(new)`. Selecting one asks for confirmation, then stashes it with `-u` and removes it from the working tree. Ignored files are not listed.
+- `gito status` and `gito stash` act on the exact file when run from a subdirectory or when a file name contains glob characters such as `*`. Before, they could stage, discard or stash a different file.
+- `gito rebase` and `gito cherry-pick` refuse to start while a rebase, merge, cherry-pick or revert is already in progress, instead of aborting the operation the user had open.
+- Commit subjects, author and branch names and diff text are shown with terminal escape sequences removed (colors are kept), so a repository cannot write the clipboard, change the window title or redraw the screen.
+- `gito undo` resets to the commit the preview showed and refuses if HEAD moved while the prompt was open. Before, a commit made in another terminal could be discarded.
+- `gito stash` drops, pops and applies the entry the user selected, even if another stash was pushed meanwhile.
+- `gito rebase`, `gito cherry-pick` and `gito undo` ignore keys while the command runs, so a repeated `y` no longer starts it twice.
+- `install.sh --uninstall` no longer drops the rest of `~/.zshrc` when the end marker is missing, and keeps a symlinked rc file and its permissions.
 
 ## [1.5.0] - 2026-12-11
 

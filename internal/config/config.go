@@ -62,6 +62,7 @@ type Config struct {
 type AIConfig struct {
 	// SendFullDiff sends the staged diff to the AI provider without secret
 	// redaction. Default false (redaction on). GITO_AI_FULL_DIFF=1 does the same.
+	// It is honored only from the user config, never from a repository gito.json.
 	SendFullDiff bool `json:"send_full_diff,omitempty"`
 }
 

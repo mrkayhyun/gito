@@ -68,7 +68,10 @@ func StashPushPathsUntracked(message string, paths []string, includeUntracked bo
 	if len(paths) == 0 {
 		return fmt.Errorf("no files selected")
 	}
-	args := []string{"--literal-pathspecs", "stash", "push"}
+	// paths come from StashChangedFiles and StashUntrackedFiles, which are
+	// relative to the repository root; runRepoPath runs at the root with
+	// --literal-pathspecs.
+	args := []string{"stash", "push"}
 	if includeUntracked {
 		args = append(args, "--include-untracked")
 	}
@@ -77,10 +80,7 @@ func StashPushPathsUntracked(message string, paths []string, includeUntracked bo
 	}
 	args = append(args, "--")
 	args = append(args, paths...)
-	if out, err := exec.Command("git", args...).CombinedOutput(); err != nil {
-		return fmt.Errorf("%s", strings.TrimSpace(string(out)))
-	}
-	return nil
+	return runRepoPath(args...)
 }
 
 // StashPushHunks stashes only the selected hunks of a patch from GetHeadPatch.

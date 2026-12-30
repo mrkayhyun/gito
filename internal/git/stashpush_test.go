@@ -228,3 +228,57 @@ func TestStashPushUntrackedOnly(t *testing.T) {
 		t.Errorf("files = %v", files)
 	}
 }
+
+// The stash list is loaded once; if a stash is pushed in another terminal
+// while it is open, stash@{0} names a different entry. Dropping or popping
+// the selected entry must act on the stash the user selected.
+func TestStashEntryOpsFollowTheSelectedStash(t *testing.T) {
+	for _, op := range []string{"drop", "pop"} {
+		t.Run(op, func(t *testing.T) {
+			defer setupRepo(t)()
+			writeFile(t, "README.md", "first\n")
+			run(t, ".", "stash", "push", "-q", "-m", "selected")
+			list, err := GetStashes()
+			if err != nil || len(list) != 1 {
+				t.Fatalf("GetStashes: %+v %v", list, err)
+			}
+			selected := list[0]
+			writeFile(t, "README.md", "second\n")
+			run(t, ".", "stash", "push", "-q", "-m", "pushed meanwhile")
+
+			if op == "drop" {
+				err = StashDropEntry(selected)
+			} else {
+				err = StashPopEntry(selected)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			left, err := GetStashes()
+			if err != nil || len(left) != 1 || left[0].Subject != "pushed meanwhile" {
+				t.Fatalf("wrong stash removed, left: %+v %v", left, err)
+			}
+			if op == "pop" {
+				if got := readFile(t, "README.md"); got != "first\n" {
+					t.Errorf("popped the wrong stash: README.md = %q", got)
+				}
+			}
+		})
+	}
+}
+
+func TestStashEntryOpsRefuseVanishedStash(t *testing.T) {
+	defer setupRepo(t)()
+	writeFile(t, "README.md", "first\n")
+	run(t, ".", "stash", "push", "-q")
+	list, _ := GetStashes()
+	run(t, ".", "stash", "drop", "-q")
+	writeFile(t, "README.md", "other\n")
+	run(t, ".", "stash", "push", "-q")
+	if err := StashDropEntry(list[0]); err == nil {
+		t.Fatal("dropping a stash that no longer exists must fail")
+	}
+	if left, _ := GetStashes(); len(left) != 1 {
+		t.Errorf("an unrelated stash was dropped: %+v", left)
+	}
+}

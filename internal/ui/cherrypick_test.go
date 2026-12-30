@@ -248,3 +248,21 @@ func TestCpConflictHandsOverToConflictScreen(t *testing.T) {
 		t.Error("a plain error must not hand over to the conflict screen")
 	}
 }
+
+func TestCpConfirmStartsOnlyOnce(t *testing.T) {
+	m := newCpCommitTestModel()
+	m.selected[0] = true
+	m.pane = cpPaneConfirm
+	u, cmd := m.Update(keyMsg("y"))
+	if cmd == nil {
+		t.Fatal("first y must start the cherry-pick")
+	}
+	m = u.(cpModel)
+	for _, k := range []string{"y", "n", "esc"} {
+		u, cmd = m.Update(keyMsg(k))
+		m = u.(cpModel)
+		if cmd != nil {
+			t.Fatalf("key %q while the cherry-pick runs returned a command", k)
+		}
+	}
+}

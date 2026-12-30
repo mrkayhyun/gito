@@ -76,4 +76,4 @@ export GITO_AI_FULL_DIFF=1          # also accepts true, yes, on
 { "ai": { "send_full_diff": true } }
 ```
 
-The JSON goes in `gito.json` or `~/.config/gito/config.json`. `gito config` leaves the `ai` section as it is. The preview of the exact text before sending is not available in the UI yet (see the roadmap, G1).
+The JSON goes in `~/.config/gito/config.json` only. A repository's `gito.json` cannot turn redaction off, because a cloned repository could otherwise switch it off for you. `gito config` leaves the `ai` section as it is. The preview of the exact text before sending is not available in the UI yet (see the roadmap, G1).

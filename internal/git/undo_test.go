@@ -167,3 +167,47 @@ func TestRunUndoDirtyGuard(t *testing.T) {
 		t.Errorf("unexpected error: %v", err)
 	}
 }
+
+// The undo screen shows a target and waits for confirmation. If another git
+// command moves HEAD meanwhile, HEAD@{1} names a different commit; undo must
+// refuse instead of resetting (or hard-resetting) to something not shown.
+func TestRunUndoFromRefusesWhenHeadMoved(t *testing.T) {
+	for _, hard := range []bool{false, true} {
+		t.Run(map[bool]string{false: "soft", true: "hard"}[hard], func(t *testing.T) {
+			defer setupRepo(t)()
+			addCommit(t, "a.txt", "a\n", "add a")
+			addCommit(t, "b.txt", "b\n", "add b")
+			info, err := GetUndoInfo()
+			if err != nil || info == nil {
+				t.Fatalf("GetUndoInfo: %+v %v", info, err)
+			}
+			addCommit(t, "c.txt", "c\n", "add c (another terminal)")
+			before := revOut(t, "rev-parse", "HEAD")
+			if err := RunUndoFrom(info, hard); err == nil {
+				t.Fatal("undo must refuse after HEAD moved")
+			}
+			if got := revOut(t, "rev-parse", "HEAD"); got != before {
+				t.Errorf("HEAD moved: %s -> %s", before, got)
+			}
+			if _, err := os.Stat("c.txt"); err != nil {
+				t.Errorf("the newer commit's file was lost: %v", err)
+			}
+		})
+	}
+}
+
+func TestRunUndoFromResetsToPreviewedCommit(t *testing.T) {
+	defer setupRepo(t)()
+	addCommit(t, "a.txt", "a\n", "add a")
+	addCommit(t, "b.txt", "b\n", "add b")
+	info, err := GetUndoInfo()
+	if err != nil || info == nil {
+		t.Fatalf("GetUndoInfo: %+v %v", info, err)
+	}
+	if err := RunUndoFrom(info, false); err != nil {
+		t.Fatal(err)
+	}
+	if got := revOut(t, "rev-parse", "HEAD"); got != info.PreviousHash {
+		t.Errorf("HEAD = %s, want %s", got, info.PreviousHash)
+	}
+}

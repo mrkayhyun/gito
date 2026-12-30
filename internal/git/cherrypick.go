@@ -67,6 +67,11 @@ func RunCherryPick(hashes []string) error {
 	if len(hashes) == 0 {
 		return fmt.Errorf("no commits to cherry-pick")
 	}
+	// Refuse while another operation is in progress: the failure path below
+	// aborts, which would throw away the user's own cherry-pick or rebase.
+	if err := ensureNoOperation(); err != nil {
+		return err
+	}
 
 	// Refuse on dirty working tree (tracked files only).
 	statusOut, sErr := exec.Command("git", "status", "--porcelain", "--untracked-files=no").Output()

@@ -52,6 +52,9 @@ type rebaseModel struct {
 	errMsg     string
 	successMsg string
 
+	// running is true from the confirmation until rebaseDoneMsg; keys are
+	// ignored meanwhile so a second "y" cannot start another rebase.
+	running   bool
 	finished  bool
 	resultMsg string
 	resultErr bool
@@ -157,6 +160,7 @@ func (m rebaseModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 	case rebaseDoneMsg:
+		m.running = false
 		m.finished = true
 		if errors.Is(msg.err, git.ErrConflictInProgress) {
 			m.resultErr = true
@@ -174,6 +178,9 @@ func (m rebaseModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case tea.KeyMsg:
+		if m.running {
+			return m, nil
+		}
 		if m.finished {
 			return m, tea.Quit
 		}
@@ -218,6 +225,7 @@ func (m rebaseModel) updateReword(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 func (m rebaseModel) updateConfirm(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "y", "Y":
+		m.running = true
 		return m, doRebase(m.base, m.buildSteps())
 	case "ctrl+c":
 		return m, tea.Quit
@@ -316,6 +324,9 @@ func (m rebaseModel) View() string {
 	case rebaseModeReword:
 		return m.viewReword()
 	case rebaseModeConfirm:
+		if m.running {
+			return m.viewConfirm() + "\n" + style.Dimmed.Render(i18n.Tf("sync.running", "rebase")) + "\n"
+		}
 		return m.viewConfirm()
 	default:
 		return m.viewList()
@@ -475,7 +486,7 @@ func RunRebase() {
 		input:       input,
 	}
 
-	p := tea.NewProgram(m, tea.WithAltScreen())
+	p := newProgram(m, tea.WithAltScreen())
 	final, err := p.Run()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)

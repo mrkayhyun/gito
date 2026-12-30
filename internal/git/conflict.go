@@ -128,8 +128,15 @@ func GetConflictState() (ConflictState, error) {
 	if err != nil {
 		return ConflictState{}, err
 	}
-	for i := range files {
-		files[i].Binary = isBinaryConflict(files[i].Path)
+	if len(files) > 0 {
+		// Paths are relative to the repository root, not the current directory.
+		root, err := repoRoot()
+		if err != nil {
+			return ConflictState{}, err
+		}
+		for i := range files {
+			files[i].Binary = isBinaryConflict(root, files[i].Path)
+		}
 	}
 	op, progress := detectOperation()
 	return ConflictState{Op: op, Files: files, Progress: progress}, nil
@@ -194,25 +201,27 @@ func conflictKindFromXY(xy string) (ConflictKind, bool) {
 // isBinaryConflict reports whether the working-tree copy of path looks binary,
 // using a NUL byte in the first 8000 bytes (git's own heuristic), or git
 // diff --numstat reporting "-\t-".
-func isBinaryConflict(path string) bool {
+func isBinaryConflict(root, path string) bool {
 	// Only regular files are read: a symlink in the repo must not make gito
 	// open its target.
-	if fi, err := os.Lstat(path); err == nil && fi.Mode().IsRegular() {
-		// #nosec G304 -- path is a regular file (Lstat) named by git status in the current repository
-		if f, err := os.Open(path); err == nil {
-			buf := make([]byte, 8000)
-			n, _ := f.Read(buf)
-			_ = f.Close()
-			if bytes.IndexByte(buf[:n], 0) >= 0 {
-				return true
+	if abs, err := resolveRepoPath(root, path); err == nil {
+		if fi, err := os.Lstat(abs); err == nil && fi.Mode().IsRegular() {
+			// #nosec G304 -- abs comes from resolveRepoPath, which confines it to the repository
+			if f, err := os.Open(abs); err == nil {
+				buf := make([]byte, 8000)
+				n, _ := f.Read(buf)
+				_ = f.Close()
+				if bytes.IndexByte(buf[:n], 0) >= 0 {
+					return true
+				}
 			}
 		}
 	}
-	out, err := exec.Command("git", "diff", "--numstat", "--", path).Output()
+	out, err := outGitRaw(root, "--literal-pathspecs", "diff", "--numstat", "--", path)
 	if err != nil {
 		return false
 	}
-	return strings.HasPrefix(string(out), "-\t-\t")
+	return strings.HasPrefix(out, "-\t-\t")
 }
 
 // gitPathExists reports whether the given path under the git dir exists.

@@ -30,6 +30,8 @@ type undoModel struct {
 	info *git.UndoInfo
 
 	useHard bool // whether to use --hard (user choice)
+	// running is true while the reset runs; keys are ignored meanwhile.
+	running bool
 
 	resultMsg string
 	resultErr bool
@@ -53,15 +55,10 @@ func doLoadUndoInfo() tea.Cmd {
 	}
 }
 
-func doRunUndo(hard bool) tea.Cmd {
+func doRunUndo(info *git.UndoInfo, hard bool) tea.Cmd {
 	return func() tea.Msg {
-		var err error
-		if hard {
-			err = git.RunUndoHard()
-		} else {
-			err = git.RunUndo()
-		}
-		return undoDoneMsg{err}
+		// Undo exactly what the preview showed; refused if HEAD moved since.
+		return undoDoneMsg{git.RunUndoFrom(info, hard)}
 	}
 }
 
@@ -87,6 +84,7 @@ func (m undoModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.resultErr = true
 		m.resultMsg = msg.err.Error()
 	case undoDoneMsg:
+		m.running = false
 		m.pane = undoPaneResult
 		if msg.err != nil {
 			m.resultErr = true
@@ -100,6 +98,9 @@ func (m undoModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 	case tea.KeyMsg:
+		if m.running {
+			return m, nil
+		}
 		if m.pane == undoPaneResult {
 			return m, tea.Quit
 		}
@@ -136,7 +137,8 @@ func (m undoModel) updateInfo(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 func (m undoModel) updateConfirm(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "y", "Y":
-		return m, doRunUndo(m.useHard)
+		m.running = true
+		return m, doRunUndo(m.info, m.useHard)
 	case "ctrl+c":
 		return m, tea.Quit
 	default:
@@ -229,7 +231,7 @@ func (m undoModel) viewResult() string {
 
 func RunUndo() {
 	m := undoModel{}
-	p := tea.NewProgram(m, tea.WithAltScreen())
+	p := newProgram(m, tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)

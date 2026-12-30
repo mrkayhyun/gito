@@ -168,3 +168,15 @@ func TestUndoViews(t *testing.T) {
 		t.Errorf("info view with nil info should render a loading line")
 	}
 }
+
+func TestUndoConfirmStartsOnlyOnce(t *testing.T) {
+	m := undoModel{pane: undoPaneConfirm, info: &git.UndoInfo{CurrentHash: strings.Repeat("a", 40), PreviousHash: strings.Repeat("b", 40)}}
+	u, cmd := m.Update(keyMsg("y"))
+	if cmd == nil {
+		t.Fatal("first y must start the undo")
+	}
+	m = u.(undoModel)
+	if _, cmd = m.Update(keyMsg("y")); cmd != nil {
+		t.Fatal("a second y while the undo runs must not start another reset")
+	}
+}

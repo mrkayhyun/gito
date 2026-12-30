@@ -308,7 +308,7 @@ func (m syncModel) outputTail(used int) string {
 
 // RunSync opens the fetch/pull/push screen for the current branch.
 func RunSync() {
-	if _, err := tea.NewProgram(syncModel{}, tea.WithAltScreen()).Run(); err != nil {
+	if _, err := newProgram(syncModel{}, tea.WithAltScreen()).Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
 	}

@@ -177,7 +177,7 @@
 - 사용자가 `env_passthrough`에 변수 이름을 나열하면 그 변수만 추가로 상속합니다. 저장소 훅의 `env_passthrough`는 무시합니다. 저장소가 사용자의 비밀을 요청할 수 없게 하기 위해서입니다.
 - 항상 제외하는 변수: `ORCAROUTER_API_KEY`, `GITO_AI_API_KEY` 및 `*_TOKEN`, `*_SECRET`, `*_KEY`, `*_PASSWORD`로 끝나는 이름. 사용자 설정의 `env_passthrough`에 직접 나열한 경우에만 예외로 전달합니다.
 - gito가 설정하는 변수(`GITO_HOOK=1`, `GITO_REPO`, `GITO_BRANCH`, `GITO_HEAD`, 해당 시 `GITO_FILE`, `GITO_COMMIT`)는 치환 자리표시자와 같은 값이며 인자 대신 환경 변수로 받고 싶은 훅을 위한 것입니다.
-- 훅 정의의 `env`(키-값)로 고정 변수를 추가할 수 있습니다. 저장소 훅의 `env`에서는 `PATH`, `LD_PRELOAD`, `LD_LIBRARY_PATH`, `DYLD_*`, `GIT_*`, `GITO_*` 설정을 거부합니다. `PATH` 변경으로 5.3의 해석 규칙이 우회되는 것을 막기 위해서입니다.
+- 훅 정의의 `env`(키-값)로 고정 변수를 추가할 수 있습니다. 저장소 훅의 `env`에서는 `PATH`, `IFS`, `LD_*`, `DYLD_*`, `GIT_*`, `GITO_*`와, 무해해 보이는 명령이 다른 코드를 읽게 만드는 변수(`BASH_ENV`, `ENV`, `ZDOTDIR`, `PROMPT_COMMAND`, `SHELLOPTS`, `BASHOPTS`, `NODE_OPTIONS`, `NODE_PATH`, `PYTHONSTARTUP`, `PYTHONPATH`, `PYTHONHOME`, `PERL5OPT`, `PERL5LIB`, `PERLLIB`, `RUBYOPT`, `RUBYLIB`, `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS`, `JDK_JAVA_OPTIONS`, `GCONV_PATH`) 설정을 거부합니다. `PATH` 변경으로 5.3의 해석 규칙이 우회되거나 동적 로더·셸·인터프리터가 저장소의 코드를 몰래 읽는 것을 막기 위해서입니다. 신뢰 화면과 실행 확인 화면은 `env`와 `cwd`를 함께 보여 줍니다.
 - git을 호출하는 훅이 있어도 `GIT_DIR` 등을 gito가 임의로 지정하지 않습니다.
 
 ### 5.6 작업 디렉터리와 입출력

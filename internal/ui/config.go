@@ -442,7 +442,7 @@ func RunConfig() {
 	if err == nil {
 		var cfg config.Config
 		if cfg, err = config.Read(path); err == nil {
-			p := tea.NewProgram(newConfigModel(path, cfg), tea.WithAltScreen())
+			p := newProgram(newConfigModel(path, cfg), tea.WithAltScreen())
 			if _, err = p.Run(); err == nil {
 				return
 			}

@@ -214,7 +214,7 @@ func RunReflog() {
 	input.Placeholder = "recovered-branch"
 	input.CharLimit = 100
 
-	p := tea.NewProgram(reflogModel{entries: entries, input: input}, tea.WithAltScreen())
+	p := newProgram(reflogModel{entries: entries, input: input}, tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)

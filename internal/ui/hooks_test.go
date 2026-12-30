@@ -318,3 +318,35 @@ func TestHooksTerminalCommandRefused(t *testing.T) {
 		t.Fatalf("pane=%v cmd=%v notice=%q commands=%d", m.pane, cmd != nil, m.notice, f.commands)
 	}
 }
+
+// The env and cwd of a repository hook are part of what the user approves,
+// so the trust and confirmation screens must show them.
+func TestHooksTrustAndConfirmShowEnvAndCwd(t *testing.T) {
+	h := repoHook("build")
+	h.Hook.Env = map[string]string{"MODE": "release", "CI": "1"}
+	h.Hook.Cwd = "tools"
+	f := &fakeHooks{res: hooks.LoadResult{Hooks: []hooks.LoadedHook{h}, RepoHash: "deadbeef"}}
+	m := newHooksModel(f.deps(), false)
+	m, _ = step(t, m, keyMsg("t"))
+	v := m.View()
+	for _, want := range []string{"CI=1", "MODE=release", "tools"} {
+		if !strings.Contains(v, want) {
+			t.Errorf("trust screen missing %q:\n%s", want, v)
+		}
+	}
+	if strings.Index(v, "CI=1") > strings.Index(v, "MODE=release") {
+		t.Errorf("env is not listed in a stable (sorted) order:\n%s", v)
+	}
+
+	u := userHook("deploy")
+	u.Hook.Env = map[string]string{"TARGET": "prod"}
+	f = &fakeHooks{res: hooks.LoadResult{Hooks: []hooks.LoadedHook{u}}}
+	m = newHooksModel(f.deps(), false)
+	m, _ = step(t, m, keyMsg("enter"))
+	if m.pane != hooksPaneConfirm {
+		t.Fatalf("pane = %v", m.pane)
+	}
+	if v := m.View(); !strings.Contains(v, "TARGET=prod") {
+		t.Errorf("confirm screen missing env:\n%s", v)
+	}
+}

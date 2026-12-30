@@ -98,7 +98,7 @@ func ResolveFile(path string, content []byte) error {
 	if err := atomicReplace(abs, content, info.Mode().Perm()); err != nil {
 		return err
 	}
-	return runGit(root, nil, "", "add", "--", path)
+	return runGit(root, nil, "", "--literal-pathspecs", "add", "--", path)
 }
 
 func atomicReplace(abs string, content []byte, perm os.FileMode) error {
@@ -147,10 +147,10 @@ func ResolveFileSide(path string, side Choice) error {
 	if _, err := resolveRepoPath(root, path); err != nil {
 		return err
 	}
-	if err := runGit(root, nil, "", "checkout", flag, "--", path); err != nil {
+	if err := runGit(root, nil, "", "--literal-pathspecs", "checkout", flag, "--", path); err != nil {
 		return err
 	}
-	return runGit(root, nil, "", "add", "--", path)
+	return runGit(root, nil, "", "--literal-pathspecs", "add", "--", path)
 }
 
 // ResolveDeleted resolves a delete/modify conflict (DU, UD): keep stages the
@@ -164,9 +164,9 @@ func ResolveDeleted(path string, keep bool) error {
 		return err
 	}
 	if keep {
-		return runGit(root, nil, "", "add", "--", path)
+		return runGit(root, nil, "", "--literal-pathspecs", "add", "--", path)
 	}
-	return runGit(root, nil, "", "rm", "-q", "--force", "--", path)
+	return runGit(root, nil, "", "--literal-pathspecs", "rm", "-q", "--force", "--", path)
 }
 
 // operationHasState reports whether git still holds in-progress state for op.
@@ -334,7 +334,7 @@ func ResolveFileHunks(path string, choices []Choice) error {
 	if err != nil {
 		return fmt.Errorf("read %q: %w", path, err)
 	}
-	segs, err := ParseConflicts(data, ConflictMarkerSize(path))
+	segs, err := ParseConflicts(data, ConflictMarkerSize(abs))
 	if err != nil {
 		return fmt.Errorf("%v: %w", err, ErrManualConflict)
 	}

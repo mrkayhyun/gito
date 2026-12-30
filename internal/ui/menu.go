@@ -173,7 +173,7 @@ func RunMenu() (string, []string) {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
 	}
-	result, err := tea.NewProgram(menuModel{keys: keys, hooks: menuHooks()}).Run()
+	result, err := newProgram(menuModel{keys: keys, hooks: menuHooks()}).Run()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)

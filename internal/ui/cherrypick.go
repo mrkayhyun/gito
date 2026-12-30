@@ -41,6 +41,9 @@ type cpModel struct {
 	commitCursor int
 	offset       int
 
+	// running is true from the confirmation until cpDoneMsg; keys are
+	// ignored meanwhile so a second "y" cannot start another cherry-pick.
+	running   bool
 	resultMsg string
 	resultErr bool
 	// conflict is set when the cherry-pick stopped on a conflict and is still
@@ -126,6 +129,7 @@ func (m cpModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.pane = cpPaneCommit
 		}
 	case cpDoneMsg:
+		m.running = false
 		m.pane = cpPaneResult
 		if errors.Is(msg.err, git.ErrConflictInProgress) {
 			m.resultErr = true
@@ -143,6 +147,9 @@ func (m cpModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.resultErr = true
 		m.resultMsg = msg.err.Error()
 	case tea.KeyMsg:
+		if m.running {
+			return m, nil
+		}
 		if m.pane == cpPaneResult {
 			return m, tea.Quit
 		}
@@ -259,6 +266,7 @@ func (m cpModel) updateConfirm(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				hashes = append(hashes, m.commits[i].Hash)
 			}
 		}
+		m.running = true
 		return m, doCherryPick(hashes)
 	case "ctrl+c":
 		return m, tea.Quit
@@ -386,7 +394,7 @@ func (m cpModel) viewResult() string {
 
 func RunCherryPick() {
 	m := cpModel{}
-	p := tea.NewProgram(m, tea.WithAltScreen())
+	p := newProgram(m, tea.WithAltScreen())
 	final, err := p.Run()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)

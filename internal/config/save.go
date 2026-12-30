@@ -36,6 +36,16 @@ func Path() (string, error) {
 	return filepath.Join(home, ".config", "gito", "config.json"), nil
 }
 
+// UserPath returns the user-level config file, ~/.config/gito/config.json.
+// Settings that a repository must not control are read only from it.
+func UserPath() (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", fmt.Errorf("cannot locate home directory: %w", err)
+	}
+	return filepath.Join(home, ".config", "gito", "config.json"), nil
+}
+
 // Read loads the settings stored in path without applying defaults or changing
 // the active language, so an editor sees exactly what is on disk. A missing
 // file yields an empty Config; invalid JSON is an error (Save would refuse to
