@@ -257,6 +257,11 @@ func StageAll() error {
 
 // UnstageFile unstages path (relative to the repository root).
 func UnstageFile(path string) error {
+	if !HasCommits() {
+		// restore --staged needs HEAD; before the first commit, reset of a
+		// path removes it from the index and leaves the working tree alone.
+		return runRepoPath("reset", "-q", "--", path)
+	}
 	return runRepoPath("restore", "--staged", "--", path)
 }
 

@@ -269,3 +269,48 @@ func TestListTrackedFilesExcludesUntracked(t *testing.T) {
 		t.Error("blame of an untracked file must fail")
 	}
 }
+
+func TestUnstageFileBeforeFirstCommit(t *testing.T) {
+	dir := t.TempDir()
+	run(t, dir, "init", "-q")
+	chdirTemp(t, dir)
+	if err := os.WriteFile("a.txt", []byte("a\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := StageFile("a.txt"); err != nil {
+		t.Fatal(err)
+	}
+	if err := UnstageFile("a.txt"); err != nil {
+		t.Fatalf("UnstageFile in a repository without commits: %v", err)
+	}
+	files, err := GetFileStatuses()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(files) != 1 || !files[0].IsUntracked() {
+		t.Errorf("after unstage: %+v, want a.txt untracked", files)
+	}
+	if data, _ := os.ReadFile("a.txt"); string(data) != "a\n" {
+		t.Errorf("working tree changed: %q", data)
+	}
+}
+
+func TestUnstageFileKeepsWorkingTree(t *testing.T) {
+	cleanup := setupRepo(t)
+	defer cleanup()
+	if err := os.WriteFile("README.md", []byte("staged\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := StageFile("README.md"); err != nil {
+		t.Fatal(err)
+	}
+	if err := UnstageFile("README.md"); err != nil {
+		t.Fatal(err)
+	}
+	if got := gitOut(t, ".", "diff", "--cached", "--name-only"); got != "" {
+		t.Errorf("still staged: %q", got)
+	}
+	if data, _ := os.ReadFile("README.md"); string(data) != "staged\n" {
+		t.Errorf("working tree changed: %q", data)
+	}
+}
