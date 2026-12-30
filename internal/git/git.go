@@ -99,13 +99,48 @@ func GetLastCommitSubject() string {
 	return strings.TrimSpace(string(out))
 }
 
+// SwitchBranch checks out a branch as listed by GetBranches. For a
+// remote-tracking entry ("remotes/<remote>/<branch>") it switches to the local
+// <branch>, creating it to track the remote branch when it does not exist yet,
+// instead of detaching HEAD at the remote ref.
 func SwitchBranch(name string) error {
-	name = strings.TrimPrefix(name, "remotes/origin/")
-	out, err := exec.Command("git", "checkout", "--end-of-options", name).CombinedOutput()
+	args := []string{"checkout", "--end-of-options", name}
+	if rest, ok := strings.CutPrefix(name, "remotes/"); ok {
+		if branch, ok := remoteBranchName(rest); ok {
+			if err := ValidateRefName(branch); err != nil {
+				return err
+			}
+			args = []string{"checkout", "--end-of-options", branch}
+			if exec.Command("git", "show-ref", "--verify", "--quiet", "refs/heads/"+branch).Run() != nil {
+				// -b consumes the next token; branch was validated above.
+				args = []string{"checkout", "-b", branch, "--track", "--end-of-options", rest}
+			}
+		}
+	}
+	out, err := exec.Command("git", args...).CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("%s", strings.TrimSpace(string(out)))
 	}
 	return nil
+}
+
+// remoteBranchName splits "<remote>/<branch>" using the configured remote
+// names (which may contain slashes) and returns <branch>.
+func remoteBranchName(ref string) (string, bool) {
+	out, err := exec.Command("git", "remote").Output()
+	if err != nil {
+		return "", false
+	}
+	best := ""
+	for _, r := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+		if r != "" && strings.HasPrefix(ref, r+"/") && len(r) > len(best) {
+			best = r
+		}
+	}
+	if best == "" || len(ref) == len(best)+1 {
+		return "", false
+	}
+	return ref[len(best)+1:], true
 }
 
 // CreateBranch creates a new branch. When checkout is true it also switches to it.
