@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"strings"
@@ -154,4 +155,67 @@ func gitOut(t *testing.T, args ...string) string {
 		t.Fatalf("git %v: %v\n%s", args, err, out)
 	}
 	return string(out)
+}
+
+// The list scrolls with the cursor, long actions are cut, and both panes
+// render their entry and messages.
+func TestReflogViewsAndScrolling(t *testing.T) {
+	var entries []git.ReflogEntry
+	for i := 0; i < 30; i++ {
+		entries = append(entries, git.ReflogEntry{
+			Short: fmt.Sprintf("%07d", i), Selector: fmt.Sprintf("HEAD@{%d}", i),
+			Action: "checkout: moving from a-very-long-branch-name to another", Subject: fmt.Sprintf("subject %d", i),
+		})
+	}
+	m := newReflogTestModel(entries)
+	updated, _ := m.Update(tea.WindowSizeMsg{Width: 100, Height: 10})
+	m = updated.(reflogModel)
+	vis := m.visibleRows()
+	for i := 0; i < vis+2; i++ {
+		updated, _ = m.Update(keyMsg("j"))
+		m = updated.(reflogModel)
+	}
+	if m.offset != m.cursor-vis+1 {
+		t.Errorf("offset %d for cursor %d and %d rows", m.offset, m.cursor, vis)
+	}
+	v := m.View()
+	if !strings.Contains(v, fmt.Sprintf("subject %d", m.cursor)) || strings.Contains(v, "subject 0\n") {
+		t.Errorf("list does not follow the cursor:\n%s", v)
+	}
+	if !strings.Contains(v, "…") || !strings.Contains(v, "30 entries") {
+		t.Errorf("long actions must be cut and the count shown:\n%s", v)
+	}
+	for i := 0; i < vis+2; i++ {
+		updated, _ = m.Update(keyMsg("k"))
+		m = updated.(reflogModel)
+	}
+	if m.cursor != 0 || m.offset != 0 {
+		t.Errorf("k to the top: cursor %d offset %d", m.cursor, m.offset)
+	}
+	updated, _ = m.Update(keyMsg("G"))
+	m = updated.(reflogModel)
+	if m.cursor != 29 || m.offset != 29-vis+1 {
+		t.Errorf("G: cursor %d offset %d", m.cursor, m.offset)
+	}
+
+	updated, _ = m.Update(keyMsg("b"))
+	m = updated.(reflogModel)
+	updated, _ = m.Update(enterKey())
+	m = updated.(reflogModel)
+	if v := m.View(); !strings.Contains(v, "subject 29") || !strings.Contains(v, m.errMsg) || m.errMsg == "" {
+		t.Errorf("branch view:\n%s", v)
+	}
+	if _, cmd := m.Update(ctrlCKey()); cmd == nil {
+		t.Error("ctrl+c in the prompt must quit")
+	}
+
+	// Error and success lines and the empty list.
+	m = newReflogTestModel(nil)
+	m.errMsg, m.successMsg = "boom", "made it"
+	if v := m.View(); !strings.Contains(v, "boom") || !strings.Contains(v, "made it") {
+		t.Errorf("messages:\n%s", v)
+	}
+	if m.Init() != nil {
+		t.Error("reflog has nothing to load on Init")
+	}
 }
