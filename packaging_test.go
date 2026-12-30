@@ -222,3 +222,35 @@ func TestUpdateManifestsRejectsUnsafeVersion(t *testing.T) {
 		}
 	}
 }
+
+func TestAURPackageMatchesChecksums(t *testing.T) {
+	sums := readChecksums(t)
+	version := readScoop(t).Version
+	data, err := os.ReadFile(filepath.Join("packaging", "aur", ".SRCINFO"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fields := map[string][]string{}
+	for _, line := range strings.Split(string(data), "\n") {
+		if k, v, ok := strings.Cut(strings.TrimSpace(line), " = "); ok {
+			fields[k] = append(fields[k], v)
+		}
+	}
+	if got := fields["pkgver"]; len(got) != 1 || got[0] != version {
+		t.Errorf("pkgver = %v, want %s (same as the Scoop manifest)", got, version)
+	}
+	// gito-bin on the AUR is an unrelated project that also installs /usr/bin/gito.
+	if got := fields["conflicts"]; len(got) != 1 || got[0] != "gito-bin" {
+		t.Errorf("conflicts = %v, want [gito-bin]", got)
+	}
+	for arch, goarch := range map[string]string{"x86_64": "amd64", "aarch64": "arm64"} {
+		name := "gito_" + version + "_linux_" + goarch + ".tar.gz"
+		src := fields["source_"+arch]
+		if len(src) != 1 || !strings.HasSuffix(src[0], "::"+releaseBase+version+"/"+name) {
+			t.Errorf("source_%s = %v, want a download of %s", arch, src, name)
+		}
+		if got := fields["sha256sums_"+arch]; len(got) != 1 || got[0] != sums[name] || sums[name] == "" {
+			t.Errorf("sha256sums_%s = %v, want %s", arch, got, sums[name])
+		}
+	}
+}

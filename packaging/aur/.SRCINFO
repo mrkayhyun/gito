@@ -1,0 +1,18 @@
+pkgbase = gito-tui-bin
+	pkgdesc = A fast, subcommand-based Git TUI for people who live in the terminal
+	pkgver = 1.5.0
+	pkgrel = 1
+	url = https://github.com/mrkayhyun/gito
+	arch = x86_64
+	arch = aarch64
+	license = MIT
+	depends = git
+	conflicts = gito-bin
+	options = !debug
+	options = !strip
+	source_x86_64 = gito-tui-bin-1.5.0-x86_64.tar.gz::https://github.com/mrkayhyun/gito/releases/download/v1.5.0/gito_1.5.0_linux_amd64.tar.gz
+	sha256sums_x86_64 = af237e74ca7fa453df877a317d1990c11fd7c4a34e438ebfc991bf53fb460059
+	source_aarch64 = gito-tui-bin-1.5.0-aarch64.tar.gz::https://github.com/mrkayhyun/gito/releases/download/v1.5.0/gito_1.5.0_linux_arm64.tar.gz
+	sha256sums_aarch64 = 3dfe69f2e2b7cf8bac5545071725ed7cb8ca71b538d05038b33fa93ab85fcf2c
+
+pkgname = gito-tui-bin
