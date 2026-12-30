@@ -299,6 +299,7 @@ func (m statusModel) updateList(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
+	m.errMsg = "" // a new action replaces the last error
 	switch msg.String() {
 	case "ctrl+c", "q", "esc":
 		return m, tea.Quit
@@ -315,7 +316,11 @@ func (m statusModel) updateList(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			e := m.entries[m.cursor]
 			var err error
 			if e.section == secStaged {
-				err = git.UnstageFile(e.file.Path)
+				paths := []string{e.file.Path}
+				if e.file.OldPath != "" {
+					paths = append(paths, e.file.OldPath) // the rename's other half
+				}
+				err = git.UnstagePaths(paths...)
 			} else {
 				err = git.StageFile(e.file.Path)
 			}

@@ -83,6 +83,7 @@ func (m reflogModel) updateBranch(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				m.errMsg = err.Error()
 				return m, nil
 			}
+			m.errMsg = "" // clear an earlier "name required" or git error
 			m.successMsg = i18n.Tf("reflog.created_at", name, ref)
 		}
 		m.mode = reflogModeList

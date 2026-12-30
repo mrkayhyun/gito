@@ -56,9 +56,13 @@ func GetBranches() ([]string, string, error) {
 	var current string
 	for _, line := range strings.Split(string(out), "\n") {
 		line = strings.TrimSpace(line)
-		if line == "" || strings.HasSuffix(line, "/HEAD") {
+		// Symbolic refs are printed as "remotes/origin/HEAD -> origin/main";
+		// they are aliases, not branches, and cannot be checked out by that text.
+		if line == "" || strings.HasSuffix(line, "/HEAD") || strings.Contains(line, " -> ") {
 			continue
 		}
+		// "+ " marks a branch checked out in another linked worktree.
+		line = strings.TrimPrefix(line, "+ ")
 		if strings.HasPrefix(line, "* ") {
 			current = strings.TrimPrefix(line, "* ")
 			branches = append(branches, current)
@@ -95,13 +99,48 @@ func GetLastCommitSubject() string {
 	return strings.TrimSpace(string(out))
 }
 
+// SwitchBranch checks out a branch as listed by GetBranches. For a
+// remote-tracking entry ("remotes/<remote>/<branch>") it switches to the local
+// <branch>, creating it to track the remote branch when it does not exist yet,
+// instead of detaching HEAD at the remote ref.
 func SwitchBranch(name string) error {
-	name = strings.TrimPrefix(name, "remotes/origin/")
-	out, err := exec.Command("git", "checkout", "--end-of-options", name).CombinedOutput()
+	args := []string{"checkout", "--end-of-options", name}
+	if rest, ok := strings.CutPrefix(name, "remotes/"); ok {
+		if branch, ok := remoteBranchName(rest); ok {
+			if err := ValidateRefName(branch); err != nil {
+				return err
+			}
+			args = []string{"checkout", "--end-of-options", branch}
+			if exec.Command("git", "show-ref", "--verify", "--quiet", "refs/heads/"+branch).Run() != nil {
+				// -b consumes the next token; branch was validated above.
+				args = []string{"checkout", "-b", branch, "--track", "--end-of-options", rest}
+			}
+		}
+	}
+	out, err := exec.Command("git", args...).CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("%s", strings.TrimSpace(string(out)))
 	}
 	return nil
+}
+
+// remoteBranchName splits "<remote>/<branch>" using the configured remote
+// names (which may contain slashes) and returns <branch>.
+func remoteBranchName(ref string) (string, bool) {
+	out, err := exec.Command("git", "remote").Output()
+	if err != nil {
+		return "", false
+	}
+	best := ""
+	for _, r := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+		if r != "" && strings.HasPrefix(ref, r+"/") && len(r) > len(best) {
+			best = r
+		}
+	}
+	if best == "" || len(ref) == len(best)+1 {
+		return "", false
+	}
+	return ref[len(best)+1:], true
 }
 
 // CreateBranch creates a new branch. When checkout is true it also switches to it.
@@ -251,9 +290,20 @@ func StageAll() error {
 	return nil
 }
 
-// UnstageFile unstages path (relative to the repository root).
-func UnstageFile(path string) error {
-	return runRepoPath("restore", "--staged", "--", path)
+// UnstageFile resets the index entry of path (relative to the repository
+// root) to HEAD and leaves the working tree alone.
+func UnstageFile(path string) error { return UnstagePaths(path) }
+
+// UnstagePaths is UnstageFile for several paths. Pass both sides of a staged
+// rename so the old path's deletion is unstaged with the new path.
+func UnstagePaths(paths ...string) error {
+	args := []string{"restore", "--staged", "--"}
+	if !HasCommits() {
+		// restore --staged needs HEAD; before the first commit, reset of a
+		// path removes it from the index and leaves the working tree alone.
+		args = []string{"reset", "-q", "--"}
+	}
+	return runRepoPath(append(args, paths...)...)
 }
 
 // DiscardFile restores the working tree copy of path (relative to the
@@ -424,7 +474,9 @@ func GetTags() ([]TagEntry, error) {
 		"%(objecttype)",
 		"%(*authordate:short)%(authordate:short)",
 		"%(contents:subject)",
-		"%(*objectname:short)%(objectname:short)",
+		// An annotated tag has both %(*objectname) (the commit) and
+		// %(objectname) (the tag object); show the commit when there is one.
+		"%(if)%(*objectname)%(then)%(*objectname:short)%(else)%(objectname:short)%(end)",
 		"%(subject)",
 	}, "%00")
 
@@ -722,13 +774,15 @@ func CreateBranchAt(name, ref string) error {
 
 // ListTrackedFiles returns all files tracked by git in the working tree.
 func ListTrackedFiles() ([]string, error) {
-	out, err := exec.Command("git", "ls-files").Output()
+	// -z keeps names verbatim; without it non-ASCII names come back C-quoted
+	// and cannot be opened.
+	out, err := exec.Command("git", "ls-files", "-z").Output()
 	if err != nil {
 		return nil, fmt.Errorf("git ls-files: %w", err)
 	}
 	var files []string
-	for _, l := range strings.Split(strings.TrimSpace(string(out)), "\n") {
-		if l = strings.TrimSpace(l); l != "" {
+	for _, l := range strings.Split(string(out), "\x00") {
+		if l != "" {
 			files = append(files, l)
 		}
 	}

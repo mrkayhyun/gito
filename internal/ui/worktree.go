@@ -192,6 +192,7 @@ func (m wtModel) updateAdd(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.errMsg = err.Error()
 			return m, nil
 		}
+		m.errMsg = "" // clear an earlier "required" or git error
 		m.successMsg = "Created worktree at " + path
 		m.pane = wtPaneList
 		m.pathInput.Blur()
