@@ -299,6 +299,7 @@ func (m statusModel) updateList(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
+	m.errMsg = "" // a new action replaces the last error
 	switch msg.String() {
 	case "ctrl+c", "q", "esc":
 		return m, tea.Quit

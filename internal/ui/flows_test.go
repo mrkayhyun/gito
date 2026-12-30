@@ -606,3 +606,113 @@ func TestReflogRecoverClearsEarlierError(t *testing.T) {
 		t.Errorf("rescue branch at %s, want HEAD", got)
 	}
 }
+
+// ── status ────────────────────────────────────────────────────────────────────
+
+// loadStatus runs the status loader and applies its result.
+func loadStatus(t *testing.T, m tea.Model) statusModel {
+	t.Helper()
+	m, _ = m.Update(doStatusLoad()())
+	return m.(statusModel)
+}
+
+func statusIndex(t *testing.T, m statusModel, path string, sec statusSection) int {
+	t.Helper()
+	for i, e := range m.entries {
+		if e.file.Path == path && e.section == sec {
+			return i
+		}
+	}
+	t.Fatalf("%s not in section %v: %+v", path, sec, m.entries)
+	return -1
+}
+
+func TestStatusStageUnstageDiscardFlow(t *testing.T) {
+	flowRepo(t)
+	if err := os.WriteFile("README.md", []byte("changed\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile("new.txt", []byte("n\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m := loadStatus(t, statusModel{width: 80, height: 24})
+	if len(m.entries) != 2 {
+		t.Fatalf("entries = %+v", m.entries)
+	}
+
+	// space stages an untracked file ...
+	m.cursor = statusIndex(t, m, "new.txt", secUntracked)
+	res, cmd := feed(t, m, keyMsg(" "))
+	m = loadStatus(t, res)
+	if cmd == nil || m.errMsg != "" {
+		t.Fatalf("stage: err %q", m.errMsg)
+	}
+	// ... and unstages a staged one.
+	m.cursor = statusIndex(t, m, "new.txt", secStaged)
+	res, _ = feed(t, m, keyMsg(" "))
+	m = loadStatus(t, res)
+	statusIndex(t, m, "new.txt", secUntracked)
+
+	// D asks only for unstaged changes, and y restores the file.
+	m.cursor = statusIndex(t, m, "new.txt", secUntracked)
+	if res, _ := feed(t, m, keyMsg("D")); res.(statusModel).confirmDiscard {
+		t.Fatal("untracked files must not offer discard")
+	}
+	m.cursor = statusIndex(t, m, "README.md", secUnstaged)
+	res, _ = feed(t, m, keyMsg("D"))
+	if !res.(statusModel).confirmDiscard || !strings.Contains(res.View(), "README.md") {
+		t.Fatal("D must ask before discarding")
+	}
+	res, _ = feed(t, res, keyMsg("n"))
+	if data, _ := os.ReadFile("README.md"); string(data) != "changed\n" {
+		t.Fatal("n must keep the change")
+	}
+	res, _ = feed(t, res, keyMsg("D"), keyMsg("y"))
+	m = loadStatus(t, res)
+	if data, _ := os.ReadFile("README.md"); string(data) != "hello\n" {
+		t.Errorf("README.md after discard = %q", data)
+	}
+
+	// a stages everything.
+	res, _ = feed(t, m, keyMsg("a"))
+	m = loadStatus(t, res)
+	if len(m.entries) != 1 || m.entries[0].section != secStaged {
+		t.Errorf("after stage all: %+v", m.entries)
+	}
+}
+
+// In a repository without commits `git restore --staged` cannot resolve
+// HEAD, so unstaging a newly added file used to fail.
+func TestStatusUnstageInRepoWithoutCommits(t *testing.T) {
+	isolateUIEnv(t)
+	dir := t.TempDir()
+	runGit(t, dir, "init", "-q")
+	t.Chdir(dir)
+	stageFile(t, "first.txt", "1\n")
+	m := loadStatus(t, statusModel{width: 80, height: 24})
+	m.cursor = statusIndex(t, m, "first.txt", secStaged)
+	res, _ := feed(t, m, keyMsg(" "))
+	if em := res.(statusModel).errMsg; em != "" {
+		t.Fatalf("unstage failed: %s", em)
+	}
+	m = loadStatus(t, res)
+	statusIndex(t, m, "first.txt", secUntracked)
+	if data, _ := os.ReadFile("first.txt"); string(data) != "1\n" {
+		t.Errorf("working tree file changed: %q", data)
+	}
+}
+
+// An error from one key must not stay on screen after a later success.
+func TestStatusErrorClearsOnNextAction(t *testing.T) {
+	flowRepo(t)
+	if err := os.WriteFile("new.txt", []byte("n\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m := loadStatus(t, statusModel{width: 80, height: 24})
+	m.errMsg = "earlier failure"
+	m.cursor = statusIndex(t, m, "new.txt", secUntracked)
+	res, _ := feed(t, m, keyMsg(" "))
+	if em := res.(statusModel).errMsg; em != "" {
+		t.Errorf("stale error after a successful stage: %q", em)
+	}
+}

@@ -231,7 +231,13 @@ func StageAll() error {
 }
 
 func UnstageFile(path string) error {
-	out, err := exec.Command("git", "restore", "--staged", "--", path).CombinedOutput()
+	args := []string{"restore", "--staged", "--", path}
+	if !HasCommits() {
+		// restore --staged needs HEAD; before the first commit, reset of a
+		// path removes it from the index and leaves the working tree alone.
+		args = []string{"reset", "-q", "--", path}
+	}
+	out, err := exec.Command("git", args...).CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("%s", strings.TrimSpace(string(out)))
 	}
