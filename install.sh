@@ -62,11 +62,26 @@ uninstall() {
     warn "no binary at $INSTALL_DIR/$BIN_NAME"
   fi
   if [ -f "$ZSHRC" ] && grep -qF "$MARK_BEGIN" "$ZSHRC"; then
-    # delete the marked block (portable in-place edit via temp file)
+    # Delete the marked block. Lines after a begin marker are held back until
+    # the end marker is seen; if it never comes (the user edited it away),
+    # they are printed unchanged so nothing after the marker is lost.
+    tmp="$(mktemp)"
     awk -v b="$MARK_BEGIN" -v e="$MARK_END" '
-      $0==b {skip=1} skip && $0==e {skip=0; next} !skip {print}
-    ' "$ZSHRC" > "$ZSHRC.gito.tmp" && mv "$ZSHRC.gito.tmp" "$ZSHRC"
-    ok "removed gito PATH block from $ZSHRC"
+      !skip && $0==b {skip=1; held=$0 "\n"; next}
+      skip && $0==e  {skip=0; held=""; next}
+      skip           {held=held $0 "\n"; next}
+                     {print}
+      END            {if (skip) printf "%s", held}
+    ' "$ZSHRC" > "$tmp" || { rm -f "$tmp"; die "could not rewrite $ZSHRC"; }
+    if cmp -s "$tmp" "$ZSHRC"; then
+      warn "$ZSHRC has a gito begin marker without an end marker; left unchanged"
+    else
+      # Copy the content back instead of renaming, so a symlinked rc file
+      # stays a symlink and the file keeps its owner and permissions.
+      cat "$tmp" > "$ZSHRC"
+      ok "removed gito PATH block from $ZSHRC"
+    fi
+    rm -f "$tmp"
   fi
   info "done. open a new terminal (or 'source $ZSHRC') to apply."
   exit 0
