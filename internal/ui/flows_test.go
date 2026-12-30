@@ -45,6 +45,9 @@ func flowRepo(t *testing.T) string {
 	runGit(t, dir, "config", "user.email", "test@example.com")
 	runGit(t, dir, "config", "user.name", "Test User")
 	runGit(t, dir, "config", "commit.gpgsign", "false")
+	// Windows runners default to core.autocrlf=true, which would check files
+	// out with CRLF and break the exact content checks below.
+	runGit(t, dir, "config", "core.autocrlf", "false")
 	if err := os.WriteFile(filepath.Join(dir, "README.md"), []byte("hello\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
