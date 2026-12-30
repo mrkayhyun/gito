@@ -13,7 +13,7 @@ Stage part of a file, find the commit that changed it, or resolve a conflict one
 
 English · [한국어](README.ko.md)
 
-[Install](#install) · [19 commands](#commands) · [Key bindings](docs/commands.md) · [Contribute](CONTRIBUTING.md)
+[Install](#install) · [19 commands](#commands) · [Key bindings](docs/commands.md) · [FAQ](docs/faq.md) · [Contribute](CONTRIBUTING.md)
 
 <img src="docs/demo.gif" alt="Select the second hunk in server.toml, then search the log for timeout and open the matching commit" width="920">
 
