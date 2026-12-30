@@ -1,5 +1,5 @@
 {
-    "version": "1.5.0",
+    "version": "1.6.0",
     "description": "A fast, subcommand-based Git TUI for people who live in the terminal.",
     "homepage": "https://github.com/mrkayhyun/gito",
     "license": "MIT",
@@ -9,12 +9,12 @@
     },
     "architecture": {
         "64bit": {
-            "url": "https://github.com/mrkayhyun/gito/releases/download/v1.5.0/gito_1.5.0_windows_amd64.zip",
-            "hash": "36263145589883a6bacb340cbd48b95995d08d3623f94cded41342fd345f3438"
+            "url": "https://github.com/mrkayhyun/gito/releases/download/v1.6.0/gito_1.6.0_windows_amd64.zip",
+            "hash": "6f95def699ef011194ab9e6549464df50a793fd9d17cb3eb58b7f68feef12843"
         },
         "arm64": {
-            "url": "https://github.com/mrkayhyun/gito/releases/download/v1.5.0/gito_1.5.0_windows_arm64.zip",
-            "hash": "071543b3e1a1eae383d90057beb14e1c07dd6fdb6d52c676385eeda1da3b0de9"
+            "url": "https://github.com/mrkayhyun/gito/releases/download/v1.6.0/gito_1.6.0_windows_arm64.zip",
+            "hash": "2690786ee87b9aaca0650080659a245328fc4cd95d0fc2492794db3ca9dbe445"
         }
     },
     "bin": "gito.exe",

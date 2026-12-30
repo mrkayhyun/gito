@@ -12,17 +12,17 @@
 
 buildGoModule (finalAttrs: {
   pname = "gito";
-  version = "1.5.0";
+  version = "1.6.0";
 
   src = fetchFromGitHub {
     owner = "mrkayhyun";
     repo = "gito";
     tag = "v${finalAttrs.version}";
-    # nix hash path of the unpacked v1.5.0 tarball (see packaging/README.md#nix).
-    hash = "sha256-GA7BIRKV3R4qOgliHcbKAR/09ucE2JmGGSpVfJ9mabQ=";
+    # nix hash path of the unpacked v1.6.0 tarball (see packaging/README.md#nix).
+    hash = "sha256-cC7K+hWkHV1sCkh7nETdten3orvpWY36j3TI0Mr8nq8=";
   };
 
-  # nix hash path of `go mod vendor` output for v1.5.0. Not yet confirmed by
+  # nix hash path of `go mod vendor` output for v1.6.0. Not yet confirmed by
   # an actual nix build.
   vendorHash = "sha256-P3iFBhlDRS+bTfGRwy2bTPmi83HgIOMPKI364SRUouI=";
 

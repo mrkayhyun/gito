@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
 PackageIdentifier: mrkayhyun.gito
-PackageVersion: 1.5.0
+PackageVersion: 1.6.0
 InstallerType: zip
 NestedInstallerType: portable
 NestedInstallerFiles:
@@ -13,10 +13,10 @@ Dependencies:
     - PackageIdentifier: Git.Git
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/mrkayhyun/gito/releases/download/v1.5.0/gito_1.5.0_windows_amd64.zip
-    InstallerSha256: 36263145589883A6BACB340CBD48B95995D08D3623F94CDED41342FD345F3438
+    InstallerUrl: https://github.com/mrkayhyun/gito/releases/download/v1.6.0/gito_1.6.0_windows_amd64.zip
+    InstallerSha256: 6F95DEF699EF011194AB9E6549464DF50A793FD9D17CB3EB58B7F68FEEF12843
   - Architecture: arm64
-    InstallerUrl: https://github.com/mrkayhyun/gito/releases/download/v1.5.0/gito_1.5.0_windows_arm64.zip
-    InstallerSha256: 071543B3E1A1EAE383D90057BEB14E1C07DD6FDB6D52C676385EEDA1DA3B0DE9
+    InstallerUrl: https://github.com/mrkayhyun/gito/releases/download/v1.6.0/gito_1.6.0_windows_arm64.zip
+    InstallerSha256: 2690786EE87B9AACA0650080659A245328FC4CD95D0FC2492794DB3CA9DBE445
 ManifestType: installer
 ManifestVersion: 1.9.0
