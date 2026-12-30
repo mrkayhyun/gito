@@ -178,6 +178,7 @@ func (m tagModel) updateCreate(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.errMsg = err.Error()
 			return m, nil
 		}
+		m.errMsg = "" // clear an earlier "name required" or git error
 		m.successMsg = i18n.T("tag.created") + name
 		m.pane = tagPaneList
 		m.nameInput.Blur()

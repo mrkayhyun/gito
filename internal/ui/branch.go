@@ -119,6 +119,7 @@ func (m branchModel) updateInput(msg tea.KeyMsg, rename bool) (tea.Model, tea.Cm
 			m.err = err
 			return m, nil
 		}
+		m.err = nil // clear an earlier "name required" or git error
 		if rename {
 			m.msg = i18n.T("branch.renamed_to") + name
 		} else {
