@@ -284,13 +284,14 @@ func GetFileDiff(path string, staged bool) (string, error) {
 
 type StashEntry struct {
 	Ref     string // e.g. "stash@{0}"
+	Hash    string // commit hash of the stash entry
 	Branch  string
 	Subject string
 }
 
 func GetStashes() ([]StashEntry, error) {
 	out, err := exec.Command("git", "stash", "list",
-		"--pretty=format:%gd%x00%gs",
+		"--pretty=format:%gd%x00%H%x00%gs",
 	).Output()
 	if err != nil {
 		return nil, fmt.Errorf("git stash list: %w", err)
@@ -300,12 +301,12 @@ func GetStashes() ([]StashEntry, error) {
 		if line == "" {
 			continue
 		}
-		parts := strings.SplitN(line, "\x00", 2)
-		if len(parts) < 2 {
+		parts := strings.SplitN(line, "\x00", 3)
+		if len(parts) < 3 {
 			continue
 		}
-		ref := parts[0]
-		subj := parts[1]
+		ref, hash := parts[0], parts[1]
+		subj := parts[2]
 		branch := ""
 		// "WIP on main: abc message"  or  "On main: message"
 		if after, ok := strings.CutPrefix(subj, "WIP on "); ok {
@@ -319,7 +320,7 @@ func GetStashes() ([]StashEntry, error) {
 				subj = strings.TrimSpace(after[idx+1:])
 			}
 		}
-		entries = append(entries, StashEntry{Ref: ref, Branch: branch, Subject: subj})
+		entries = append(entries, StashEntry{Ref: ref, Hash: hash, Branch: branch, Subject: subj})
 	}
 	return entries, nil
 }
@@ -330,6 +331,52 @@ func StashPop(ref string) error {
 		return fmt.Errorf("%s", strings.TrimSpace(string(out)))
 	}
 	return nil
+}
+
+// currentStashRef returns the ref that names e's stash commit now. Stash refs
+// are positional (stash@{0} is always the newest), so a ref loaded earlier
+// can name a different entry after another stash push or drop.
+func currentStashRef(e StashEntry) (string, error) {
+	if e.Hash == "" {
+		return e.Ref, nil
+	}
+	list, err := GetStashes()
+	if err != nil {
+		return "", err
+	}
+	for _, s := range list {
+		if s.Hash == e.Hash {
+			return s.Ref, nil
+		}
+	}
+	return "", fmt.Errorf("stash %s no longer exists; refresh the list", e.Ref)
+}
+
+// StashPopEntry pops the stash entry e, wherever it is in the list now.
+func StashPopEntry(e StashEntry) error {
+	ref, err := currentStashRef(e)
+	if err != nil {
+		return err
+	}
+	return StashPop(ref)
+}
+
+// StashApplyEntry applies the stash entry e, wherever it is in the list now.
+func StashApplyEntry(e StashEntry) error {
+	ref, err := currentStashRef(e)
+	if err != nil {
+		return err
+	}
+	return StashApply(ref)
+}
+
+// StashDropEntry drops the stash entry e, wherever it is in the list now.
+func StashDropEntry(e StashEntry) error {
+	ref, err := currentStashRef(e)
+	if err != nil {
+		return err
+	}
+	return StashDrop(ref)
 }
 
 func StashApply(ref string) error {
