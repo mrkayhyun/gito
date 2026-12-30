@@ -56,9 +56,13 @@ func GetBranches() ([]string, string, error) {
 	var current string
 	for _, line := range strings.Split(string(out), "\n") {
 		line = strings.TrimSpace(line)
-		if line == "" || strings.HasSuffix(line, "/HEAD") {
+		// Symbolic refs are printed as "remotes/origin/HEAD -> origin/main";
+		// they are aliases, not branches, and cannot be checked out by that text.
+		if line == "" || strings.HasSuffix(line, "/HEAD") || strings.Contains(line, " -> ") {
 			continue
 		}
+		// "+ " marks a branch checked out in another linked worktree.
+		line = strings.TrimPrefix(line, "+ ")
 		if strings.HasPrefix(line, "* ") {
 			current = strings.TrimPrefix(line, "* ")
 			branches = append(branches, current)
@@ -352,7 +356,9 @@ func GetTags() ([]TagEntry, error) {
 		"%(objecttype)",
 		"%(*authordate:short)%(authordate:short)",
 		"%(contents:subject)",
-		"%(*objectname:short)%(objectname:short)",
+		// An annotated tag has both %(*objectname) (the commit) and
+		// %(objectname) (the tag object); show the commit when there is one.
+		"%(if)%(*objectname)%(then)%(*objectname:short)%(else)%(objectname:short)%(end)",
 		"%(subject)",
 	}, "%00")
 
