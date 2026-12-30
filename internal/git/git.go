@@ -210,12 +210,37 @@ func GetFileStatuses() ([]FileStatus, error) {
 	return files, nil
 }
 
-func StageFile(path string) error {
-	out, err := exec.Command("git", "add", "--", path).CombinedOutput()
+// repoPathCmd builds a git command for a path reported by GetFileStatuses,
+// which is relative to the repository root. The command runs at the root so
+// the path names the same file from any subdirectory, and with
+// --literal-pathspecs so a file named like a glob ("*.txt") matches only
+// itself instead of every file the pattern would match.
+func repoPathCmd(args ...string) (*exec.Cmd, error) {
+	out, err := exec.Command("git", "rev-parse", "--show-toplevel").Output()
+	if err != nil {
+		return nil, fmt.Errorf("git repository root: %w", err)
+	}
+	cmd := exec.Command("git", append([]string{"--literal-pathspecs"}, args...)...)
+	cmd.Dir = strings.TrimSuffix(string(out), "\n")
+	return cmd, nil
+}
+
+// runRepoPath runs repoPathCmd and returns git's output as the error on failure.
+func runRepoPath(args ...string) error {
+	cmd, err := repoPathCmd(args...)
+	if err != nil {
+		return err
+	}
+	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("%s", strings.TrimSpace(string(out)))
 	}
 	return nil
+}
+
+// StageFile stages path (relative to the repository root).
+func StageFile(path string) error {
+	return runRepoPath("add", "--", path)
 }
 
 func StageAll() error {
@@ -226,29 +251,29 @@ func StageAll() error {
 	return nil
 }
 
+// UnstageFile unstages path (relative to the repository root).
 func UnstageFile(path string) error {
-	out, err := exec.Command("git", "restore", "--staged", "--", path).CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("%s", strings.TrimSpace(string(out)))
-	}
-	return nil
+	return runRepoPath("restore", "--staged", "--", path)
 }
 
+// DiscardFile restores the working tree copy of path (relative to the
+// repository root) from the index, discarding its unstaged changes.
 func DiscardFile(path string) error {
-	out, err := exec.Command("git", "restore", "--", path).CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("%s", strings.TrimSpace(string(out)))
-	}
-	return nil
+	return runRepoPath("restore", "--", path)
 }
 
+// GetFileDiff returns the colored diff of path (relative to the repository root).
 func GetFileDiff(path string, staged bool) (string, error) {
 	args := []string{"diff", "--color=always"}
 	if staged {
 		args = append(args, "--cached")
 	}
 	args = append(args, "--", path)
-	out, err := exec.Command("git", args...).Output()
+	cmd, err := repoPathCmd(args...)
+	if err != nil {
+		return "", err
+	}
+	out, err := cmd.Output()
 	if err != nil {
 		return "", fmt.Errorf("git diff: %w", err)
 	}
