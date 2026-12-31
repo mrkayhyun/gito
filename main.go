@@ -111,6 +111,8 @@ func dispatch(cmd string, args []string) {
 		ui.RunRemote()
 	case "sync":
 		ui.RunSync()
+	case "pr":
+		ui.RunPR()
 	case "diff":
 		ui.RunDiff()
 	case "reflog":

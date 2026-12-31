@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/mrkayhyun/gito/internal/gh"
 	"github.com/mrkayhyun/gito/internal/git"
 )
 
@@ -26,6 +27,14 @@ func TestDestructiveActionsAskFirst(t *testing.T) {
 	finished := newConflictModel(git.ConflictState{Op: git.OpRebase}, (&conflictCalls{}).ops())
 	deleted := newConflictTestModel()
 	deleted.cursor = 2 // gone.txt, a delete/modify conflict
+	prList := prModel{loaded: true, client: &gh.Client{}, branch: "main", view: prViewMine}
+	prList.listOK[prViewMine] = true
+	prList.lists[prViewMine] = []gh.PR{{Number: 7, Title: "fix", State: "OPEN", HeadRef: "fix/y"}}
+	prForm := newPRModel()
+	prForm.loaded, prForm.client, prForm.branch = true, &gh.Client{}, "feat/x"
+	prForm.form.open, prForm.form.hasUpstream = true, true
+	prForm.form.title.SetValue("feat: x")
+	prForm.form.base.SetValue("main")
 
 	cases := []struct {
 		name  string
@@ -50,6 +59,8 @@ func TestDestructiveActionsAskFirst(t *testing.T) {
 		{"conflict continue", finished, keyMsg("c")},
 		{"conflict abort", newConflictTestModel(), keyMsg("A")},
 		{"sync push", newSyncTestModel(syncState{branch: "main", hasUpstream: true, ahead: 1}), keyMsg("p")},
+		{"pr checkout", prList, enterKey()},
+		{"pr create", prForm, tea.KeyMsg{Type: tea.KeyCtrlS}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
