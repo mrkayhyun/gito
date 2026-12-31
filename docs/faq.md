@@ -14,7 +14,7 @@ lazygit and gitui are workspaces you stay in, with more features such as line st
 
 ### What do I need?
 
-Git 2.23 or newer on your `PATH`. gito runs the `git` command for every operation, so your own git config, credential helper and hooks apply as usual. Prebuilt binaries exist for macOS, Linux and Windows on amd64 and arm64. Building from source needs Go 1.24.7 or newer.
+Git 2.23 or newer on your `PATH`. gito runs the `git` command for every operation, so your own git config, credential helper and hooks apply as usual. Prebuilt binaries exist for macOS, Linux and Windows on amd64 and arm64. Building from source needs Go 1.25 or newer.
 
 ### How do I install it?
 

@@ -19,7 +19,7 @@ gito handles common git tasks quickly and safely in a keyboard-driven TUI.
 - AI commit messages: OrcaRouter by default, OpenAI-compatible providers selectable (see [ai-commit.md](ai-commit.md)).
 - Config file (`./gito.json` or `~/.config/gito/config.json`): `lang`, `theme`, `commit_types`, `protected_branches`, `keys`, `hooks`, `hooks_policy`.
 - Releases: tag-based GoReleaser for linux/darwin/windows on amd64/arm64, plus a Homebrew tap. Latest tag is v1.6.1.
-- CI: gofmt, build, vet, `go test -race` with a coverage summary, gosec, install smoke test, shellcheck. Windows runs build and test (without `-race`). Build and test also run on ubuntu and macos with Go 1.24 and the latest stable. Dependabot updates dependencies weekly.
+- CI: gofmt, build, vet, `go test -race` with a coverage summary, gosec, install smoke test, shellcheck. Windows runs build and test (without `-race`). Build and test also run on ubuntu and macos with Go 1.25 and Go 1.26. Dependabot updates dependencies weekly.
 - Test coverage: `internal/git` about 84%, `internal/ai` about 80%, `internal/i18n` about 93%, `internal/config` about 89%, `internal/hooks` about 87%. All subcommand screens and the menu have UI tests.
 - Changes are recorded in `CHANGELOG.md` and the GitHub release notes. Release cadence is 4 to 6 weeks (see [CONTRIBUTING.md](../CONTRIBUTING.md)).
 - Not yet available: tooling that keeps release notes and `CHANGELOG.md` in sync. This is done by hand in release PRs.
