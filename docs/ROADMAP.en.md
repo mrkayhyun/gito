@@ -14,7 +14,7 @@ gito handles common git tasks quickly and safely in a keyboard-driven TUI.
 
 ## Current status
 
-- 19 subcommands (the `dispatch` cases; `help`, `version`, `menu`, `completion` not counted): commit, log, branch, status, stash, tag, remote, diff, reflog, blame, rebase, cherry-pick, conflict, undo, worktree, config, sync, hooks, run. 17 appear in the menu; hooks and run do not.
+- 20 subcommands (the `dispatch` cases; `help`, `version`, `menu`, `completion` not counted): commit, log, branch, status, stash, tag, remote, diff, reflog, blame, rebase, cherry-pick, conflict, undo, worktree, config, sync, pr, hooks, run. 18 appear in the menu; hooks and run do not.
 - Messages in en, ko, ja, zh.
 - AI commit messages: OrcaRouter by default, OpenAI-compatible providers selectable (see [ai-commit.md](ai-commit.md)).
 - Config file (`./gito.json` or `~/.config/gito/config.json`): `lang`, `theme`, `commit_types`, `protected_branches`, `keys`, `hooks`, `hooks_policy`.
@@ -79,8 +79,19 @@ Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-n
   - [ ] **B3. `gito doctor` (S)** `[GFI]`
   - [x] **B4. Confirmation audit (S)** `[GFI]` (see [destructive-actions.md](destructive-actions.md))
 - **C. Hosting integration (no dashboard)**
-  - [ ] **C1. Read-only PR/MR status via `gh`/`glab` (M)**: no tokens stored.
+  - [x] **C1. Pull request screen `gito pr` (M)**: through the user's `gh`, shows the current branch's PR (number, title, state, review, check summary), lists your PRs and those requesting your review, checks one out and opens a new one. Without `gh` or a login it only explains; actions that change a remote ask `y` first. ([commands.md](commands.md#pr), #86)
+  - [ ] **C3. GitLab merge requests via `glab` (M)**: the same screen for GitLab.
   - [ ] **C2. Open in browser (S)** `[GFI]`
+
+  **Hosting decision changed (2026-12-31).** The earlier decision was "`gh`/`glab` calls are read-only, C1 shows status only, no PR dashboard" ([research notes](design/roadmap-next-research.md), section 9). When the maintainer approved PR #86 it became:
+
+  - `gito pr` supports viewing, checking out and creating pull requests.
+  - Actions that change a remote or the checked-out branch (`gh pr create`, `gh pr checkout`) always ask `y` first.
+  - gito never reads or stores a token; `gh` handles authentication.
+  - Merging, submitting reviews and commenting stay out of scope for now.
+
+  Why: looking up the current branch's PR, moving to a PR to review and opening a PR for a pushed branch are common reasons to leave gito. Leaving authentication and the API to `gh` adds them without handling tokens, and the confirmation keeps the "safe by default" principle.
+
 - **D. Customization**
   - [ ] **D1. Key bindings on every screen (L)**: split per screen.
   - [ ] **D2. Themes (S or M)**: `NO_COLOR`, built-in palettes.
@@ -92,7 +103,7 @@ Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-n
 - **G. AI**
   - [ ] **G1. Redact secret-like strings and cap diff size before sending (S or M)**: a safety issue, done first. (done: redaction and size cap; the preview screen is a follow-up)
   - [ ] **G2. Local model docs (S)** `[GFI]`: docs only; `docs/ai-commit.md` already has Ollama and LM Studio examples, so expand with an Ollama section, model choice and troubleshooting.
-  - [ ] **G3. `gito changelog` or PR description draft (M)**
+  - [ ] **G3. `gito changelog` or PR description draft (M)** (PR description draft done: `ctrl+g` in the `gito pr` form; `gito changelog` remains)
 - **H. Hooks**
   - [ ] **H1. `gito hooks trust|untrust` (S or M)**
   - [ ] **H2. Hook events (L)**: design doc first, after sync and merge land.
@@ -105,7 +116,7 @@ Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-n
 
 1. Key bindings exist only on the launcher menu: D1 (L, per screen).
 2. stash push does not handle untracked files (S) (done).
-3. 17 menu items but only 10 number shortcuts: two-digit entry, letter shortcuts, or a `/` filter (S or M).
+3. 18 menu items but only 10 number shortcuts: two-digit entry, letter shortcuts, or a `/` filter (S or M).
 4. The last commit type cannot be deleted in config: allow it and fall back to defaults (S, `[GFI]`). (done)
 5. `ctrl+c` in the config screen quits without the unsaved prompt (S, `[GFI]`). (done)
 6. No `gito hooks trust` subcommand: H1.
@@ -121,7 +132,7 @@ Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-n
 6. D1 and limit 3 (largest item, split per screen).
 7. A3, A4.
 8. B1, B3, F1, D2.
-9. C1, C2.
+9. C1 (done), C2, C3.
 10. A5, A6, A7, E1, G3.
 11. I1 (needs external accounts, tracked separately).
 
@@ -129,7 +140,7 @@ A7 and I2 are small and are bundled into v1.7 regardless of order.
 
 ### Not doing
 
-- An issue/PR dashboard like gh-dash (C1 is read-only status only)
+- An issue/PR dashboard like gh-dash. `gito pr` only views, checks out and creates pull requests; merging, review submission, comments and issue management are out of scope for now (see the 2026-12-31 decision change)
 - Telemetry or usage analytics
 - Dynamic plugin loading (external-command hooks cover it)
 - Replacing git exec with go-git or libgit2
@@ -150,7 +161,7 @@ v1.6.1 is the latest release; the next version is v1.7. These targets are propos
 | v1.6 | Wider adoption and known limits | Demo refresh (done), known limits 2, 4, 5 (done), G1 redaction (done, except preview), `gito config` (done), A1 sync (done, no force push) |
 | v1.7 | Safety and hooks | B2 (done), B4 (done), A1 force push, H1 and the trust hash decision, A7 (done), I2, rest of P1 (at least 2 new package channels, moved from v1.6) |
 | v1.8 | Workflow expansion | A2 merge, A3, A4, B1, B3, C2 |
-| v2.0 | Extensibility and polish | D1 keys on every screen, limit 3 menu, F1 and D2, C1, A5, E1. UI tests for all commands (done). The major version is bumped only for incompatible config or behavior changes (for example the trust hash scope) |
+| v2.0 | Extensibility and polish | D1 keys on every screen, limit 3 menu, F1 and D2, C1 (done), A5, E1. UI tests for all commands (done). The major version is bumped only for incompatible config or behavior changes (for example the trust hash scope) |
 
 ## How to contribute
 

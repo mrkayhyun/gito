@@ -46,9 +46,13 @@ On the commit type screen press `a` to generate a suggestion. gito fills the com
 - `r`: regenerate with OrcaRouter
 - `n`: cancel
 
+### Pull request drafts
+
+The same provider can write a pull request title and description. In the new pull request form of [`gito pr`](commands.md#pr), press `ctrl+g`. gito sends the subjects of the commits since the base branch and the diff against it (`git diff <base>...HEAD`), with the redaction and size cap described below. Nothing is sent until you press `ctrl+g`. Without a provider, `ctrl+g` builds the body from the commit list without any network request.
+
 ## Privacy and cost
 
-Only the output of `git diff --cached` is sent to OrcaRouter. Unstaged and untracked changes are not included.
+For a commit message, only the output of `git diff --cached` is sent. Unstaged and untracked changes are not included. For a pull request draft, the commit subjects and the diff against the base branch are sent.
 
 Review staged changes before using AI generation. A staged diff can contain source code, credentials, customer data, or other sensitive information. API usage may incur charges according to your OrcaRouter account and selected model.
 

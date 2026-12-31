@@ -12,6 +12,10 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 
 ## [Unreleased]
 
+### Added
+
+- `gito pr` shows the current branch's GitHub pull request (number, title, state, review decision and a check summary), lists your open pull requests and those waiting for your review, checks one out with `gh pr checkout`, and opens a new one with `gh pr create`. It runs your own `gh` in the background and never handles a token; without `gh` or a login it only explains what is missing. The new pull request form fills the title and body from the commits since the base branch, and `ctrl+g` asks the configured AI provider for a draft, with the same secret masking as AI commit messages. Checkout and create ask first.
+
 ## [1.6.1] - 2026-12-31
 
 ### Added

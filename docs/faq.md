@@ -74,6 +74,20 @@ OrcaRouter is the default. Any OpenAI-compatible endpoint works with `GITO_AI_PR
 
 Only the staged diff (`git diff --cached`), cut to 60 KB. Strings that look like secrets (private keys, tokens, `password=` values) are replaced with `[REDACTED]` first. Redaction is pattern matching, so review your staged changes before pressing `a`. `GITO_AI_FULL_DIFF=1` or `"ai": {"send_full_diff": true}` turns redaction off.
 
+## GitHub pull requests
+
+### Does `gito pr` need a GitHub token?
+
+No. `gito pr` runs the [GitHub CLI](https://cli.github.com) (`gh`) you already use, so it sees what `gh` can see. gito never reads or stores a token. Without `gh`, or before `gh auth login`, the screen only explains what is missing. See [commands.md](commands.md#pr).
+
+### Does it work with GitLab or Bitbucket?
+
+Not yet. `gito pr` works with GitHub and GitHub Enterprise repositories that `gh` supports.
+
+### Is my diff sent anywhere when I write a pull request?
+
+Only if you set up an AI provider and press `ctrl+g` in the new pull request form. Then the commit subjects and the diff against the base branch go to that provider, with the same secret masking and size limit as AI commit messages. Without a provider, `ctrl+g` builds the body from the commit list locally.
+
 ## Hooks
 
 ### Can I add my own commands?
@@ -88,7 +102,7 @@ Not unless you allow it twice. Hooks in a repository's `gito.json` stay disabled
 
 ### Does gito collect usage data?
 
-No. gito has no telemetry and makes no network requests of its own. The only outgoing connections are the git commands you run (fetch, pull, push) and the AI provider you configured, when you ask for a suggestion.
+No. gito has no telemetry and makes no network requests of its own. The only outgoing connections are the git commands you run (fetch, pull, push), the `gh` commands `gito pr` runs for you, and the AI provider you configured, when you ask for a suggestion.
 
 ### Is the AUR package `gito-bin` this project?
 

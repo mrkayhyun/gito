@@ -19,6 +19,8 @@ Every gito action that can lose work, rewrite history or change a remote, and wh
 | `cherry-pick` | `enter` | Add commits | asks |
 | `conflict` | `O`, `T`, `x`, `c`, `A` | Take one side, delete a file, continue, abort | asks; creates a backup ref of HEAD before the first change |
 | `sync` | `p` | Push the current branch | asks; gito adds no force option |
+| `pr` | `enter`, `c` | Check out a pull request with `gh pr checkout` (switches branch) | asks |
+| `pr` | `ctrl+s` | Open a pull request on GitHub with `gh pr create` | asks; refused until the branch is pushed |
 | `hooks`, `run` | `enter` | Run an external command | asks unless the hook sets `confirm: false` in the user config |
 
 These run on one key on purpose:

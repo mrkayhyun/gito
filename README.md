@@ -62,7 +62,7 @@ When a rebase or cherry-pick stops on a conflict, gito opens the [conflict scree
 
 ## Commands
 
-The launcher lists 17 built-in commands. Use `↑` and `↓` to move or `1`–`9` and `0` to open the first ten directly. Run `gito hooks` and `gito run <name>` from the shell.
+The launcher lists 18 built-in commands. Use `↑` and `↓` to move or `1`–`9` and `0` to open the first ten directly. Run `gito hooks` and `gito run <name>` from the shell.
 
 | Command | Task | Key bindings |
 | --- | --- | --- |
@@ -77,6 +77,7 @@ The launcher lists 17 built-in commands. Use `↑` and `↓` to move or `1`–`9
 | [`reflog`](docs/commands.md#reflog) | Recover a commit on a new branch | `b` create branch here |
 | [`blame [file]`](docs/commands.md#blame) | Trace the last change to each line | `Enter` open file |
 | [`sync`](docs/commands.md#sync) | Fetch, fast-forward pull and push the current branch | `f` fetch · `l` pull · `p` push |
+| [`pr`](docs/commands.md#pr) | See the current branch's GitHub pull request, list yours and those waiting for your review, check one out or open a new one (uses `gh`) | `tab` view · `c` checkout · `n` new PR |
 | [`rebase`](docs/commands.md#rebase) | Reorder, combine, reword or drop commits | `K` / `J` move · `Enter` review · `y` run |
 | [`cherry-pick`](docs/commands.md#cherry-pick) | Apply selected commits from another branch | `Space` select · `Enter` review · `y` run |
 | [`conflict`](docs/commands.md#conflict) | Resolve merge, rebase or cherry-pick conflicts | `o` / `t` / `b` choose sides · `w` write and stage |
