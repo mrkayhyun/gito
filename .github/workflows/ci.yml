@@ -61,19 +61,19 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-        go-version: ['1.24', 'stable']
+        go-version: ['1.25', '1.26']
         # macOS runners are scarce: on 2026-12-30 GitHub failed to assign one
         # several times and cancelled the job after 15 minutes. timeout-minutes
         # does not help, because it only counts once a runner has the job. So
-        # pull requests run a single macOS leg (Go 1.24, the release toolchain)
+        # pull requests run a single macOS leg (Go 1.26, the release toolchain)
         # and docs-only PRs run none; pushes to main keep the full matrix.
         exclude:
           - os: ${{ github.event_name == 'pull_request' && 'macos-latest' || 'none' }}
-            go-version: stable
+            go-version: '1.25'
           - os: ${{ needs.changes.outputs.docs_only == 'true' && 'macos-latest' || 'none' }}
     env:
       # Formatting, gosec and the coverage summary run once, on the baseline leg.
-      PRIMARY: ${{ matrix.os == 'ubuntu-latest' && matrix.go-version == '1.24' }}
+      PRIMARY: ${{ matrix.os == 'ubuntu-latest' && matrix.go-version == '1.25' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -160,7 +160,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.24'
+          go-version: '1.25'
           cache: true
 
       - name: Configure git (for tests)
@@ -190,7 +190,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.24'
+          go-version: '1.25'
           cache: true
 
       - name: Verify declared module path

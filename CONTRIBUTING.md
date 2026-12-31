@@ -9,7 +9,7 @@ For security problems, do **not** open a public issue — follow
 
 ## Getting set up
 
-You need Go 1.24+ and git.
+You need Go 1.25+ and git.
 
 ```bash
 git clone https://github.com/mrkayhyun/gito

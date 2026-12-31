@@ -21,7 +21,7 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 - AI 커밋 메시지: OrcaRouter 기본, OpenAI 호환 제공자 선택 가능 (`internal/ai`, `docs/ai-commit.md`).
 - 설정 파일: `./gito.json` 또는 `~/.config/gito/config.json`에서 `lang`, `theme`, `commit_types`, `protected_branches`, `keys`, `hooks`, `hooks_policy`를 읽습니다 (`internal/config`).
 - 릴리스: 태그 기반 GoReleaser, linux/darwin/windows 및 amd64/arm64 빌드, Homebrew tap 배포 (`.goreleaser.yaml`, `.github/workflows/release.yml`). 최신 태그는 v1.6.1입니다.
-- CI(`.github/workflows/ci.yml`): gofmt, build, vet, `go test -race`(커버리지 요약 포함), gosec, 설치 스모크 테스트, shellcheck. windows-latest 러너는 Go 1.24로 build와 test(-race 제외)만 실행합니다. build-test는 ubuntu-latest와 macos-latest, Go 1.24와 최신 안정 버전의 조합 4개로 실행하고, gofmt, gosec, 커버리지 요약은 ubuntu-latest와 Go 1.24 조합에서만 실행합니다. Dependabot이 주간 단위로 의존성을 갱신합니다.
+- CI(`.github/workflows/ci.yml`): gofmt, build, vet, `go test -race`(커버리지 요약 포함), gosec, 설치 스모크 테스트, shellcheck. windows-latest 러너는 Go 1.25로 build와 test(-race 제외)만 실행합니다. build-test는 ubuntu-latest와 macos-latest, Go 1.25와 Go 1.26의 조합 4개로 실행하고, gofmt, gosec, 커버리지 요약은 ubuntu-latest와 Go 1.25 조합에서만 실행합니다. Dependabot이 주간 단위로 의존성을 갱신합니다.
 - 테스트 커버리지: `internal/git` 약 84%, `internal/ai` 약 80%, `internal/i18n` 약 93%, `internal/config` 약 89%, `internal/hooks` 약 87%.
 - `internal/ui` 테스트가 있는 명령: 서브커맨드 화면 모두(blame, branch, cherry-pick, commit, config, conflict, diff, hooks(run 포함), log, pr, rebase, reflog, remote, stash(push 포함), status(hunk 단위 스테이징), tag, undo, worktree)와 메뉴.
 - 변경 내역: `CHANGELOG.md`(Keep a Changelog 형식, v1.6.1까지 작성)와 GitHub 릴리스 노트(GoReleaser 생성)를 함께 씁니다. 릴리스 주기는 4~6주이며 `CONTRIBUTING.md`에 적혀 있습니다.
