@@ -12,7 +12,7 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 
 ## [Unreleased]
 
-## [1.6.1] - Unreleased
+## [1.6.1] - 2026-12-31
 
 ### Added
 
