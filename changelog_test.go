@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"regexp"
 	"strconv"
@@ -25,25 +26,39 @@ func readChangelog(t *testing.T) (string, []changelogSection) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	text, sections, problems := parseChangelog(string(data))
+	for _, p := range problems {
+		t.Error(p)
+	}
+	return text, sections
+}
+
+// parseChangelog returns the text with LF line endings, the "## [...]"
+// sections and any heading format problems.
+func parseChangelog(raw string) (string, []changelogSection, []string) {
+	text := strings.ReplaceAll(raw, "\r\n", "\n")
 	var sections []changelogSection
-	for n, line := range strings.Split(string(data), "\n") {
-		if m := changelogHeadingRe.FindStringSubmatch(line); m != nil {
-			sections = append(sections, changelogSection{label: m[1], heading: strings.TrimPrefix(line, "## "), line: n + 1})
-			if m[1] == "Unreleased" {
-				if m[2] != "" {
-					t.Errorf("CHANGELOG.md:%d: [Unreleased] takes no suffix, got %q", n+1, m[2])
-				}
-				continue
+	var problems []string
+	for n, line := range strings.Split(text, "\n") {
+		m := changelogHeadingRe.FindStringSubmatch(line)
+		if m == nil {
+			continue
+		}
+		sections = append(sections, changelogSection{label: m[1], heading: strings.TrimPrefix(line, "## "), line: n + 1})
+		if m[1] == "Unreleased" {
+			if m[2] != "" {
+				problems = append(problems, fmt.Sprintf("CHANGELOG.md:%d: [Unreleased] takes no suffix, got %q", n+1, m[2]))
 			}
-			if !changelogVersionRe.MatchString(m[1]) {
-				t.Errorf("CHANGELOG.md:%d: %q is not a x.y.z version", n+1, m[1])
-			}
-			if !changelogSuffixRe.MatchString(m[2]) {
-				t.Errorf("CHANGELOG.md:%d: want \" - YYYY-MM-DD\" or \" - Unreleased\" after [%s], got %q", n+1, m[1], m[2])
-			}
+			continue
+		}
+		if !changelogVersionRe.MatchString(m[1]) {
+			problems = append(problems, fmt.Sprintf("CHANGELOG.md:%d: %q is not a x.y.z version", n+1, m[1]))
+		}
+		if !changelogSuffixRe.MatchString(m[2]) {
+			problems = append(problems, fmt.Sprintf("CHANGELOG.md:%d: want \" - YYYY-MM-DD\" or \" - Unreleased\" after [%s], got %q", n+1, m[1], m[2]))
 		}
 	}
-	return string(data), sections
+	return text, sections, problems
 }
 
 func semver(t *testing.T, v string) [3]int {
@@ -117,5 +132,32 @@ func TestChangelogStructure(t *testing.T) {
 	anchor := "CHANGELOG.md#" + githubSlug(sections[1].heading)
 	if !strings.Contains(string(notes), anchor) {
 		t.Errorf("%s does not link %s", notesPath, anchor)
+	}
+}
+
+// TestChangelogStructureCRLF covers Windows checkouts, where core.autocrlf
+// turns every line ending into "\r\n".
+func TestChangelogStructureCRLF(t *testing.T) {
+	data, err := os.ReadFile("CHANGELOG.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lf := strings.ReplaceAll(string(data), "\r\n", "\n")
+	crlf := strings.ReplaceAll(lf, "\n", "\r\n")
+	wantText, want, wantProblems := parseChangelog(lf)
+	gotText, got, gotProblems := parseChangelog(crlf)
+	if len(wantProblems) != 0 || len(gotProblems) != 0 {
+		t.Errorf("problems: LF %v, CRLF %v", wantProblems, gotProblems)
+	}
+	if gotText != wantText {
+		t.Error("CRLF text is not normalized to LF")
+	}
+	if len(got) != len(want) {
+		t.Fatalf("CRLF: %d sections, LF: %d", len(got), len(want))
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("section %d: CRLF %+v, LF %+v", i, got[i], want[i])
+		}
 	}
 }
