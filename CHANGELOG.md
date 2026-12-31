@@ -19,6 +19,7 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 ### Security
 
 - Update golang.org/x/text from 0.3.8 to 0.39.0, which fixes an infinite loop on invalid input. x/text 0.39.0 needs Go 1.25, so building from source (`go install`) now needs Go 1.25 or newer instead of 1.24.7. Release binaries are built with Go 1.26.
+- Update golang.org/x/text to 0.41.0 (panic in `secure/precis` on crafted input) and golang.org/x/sys to 0.47.0 (integer overflow in `windows.NewNTUnicodeString`). gito calls neither function. The minimum Go version stays 1.25.
 
 ## [1.6.1] - 2026-12-31
 
