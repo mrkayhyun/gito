@@ -16,14 +16,14 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 
 저장소에서 확인한 내용입니다.
 
-- 서브커맨드 19개(`dispatch`의 case 수이며 `help`, `version`, `menu`, `completion`은 제외): commit, log, branch, status, stash, tag, remote, diff, reflog, blame, rebase, cherry-pick, conflict, undo, worktree, config, sync, hooks, run (`main.go`의 `dispatch`). 이 중 메뉴 항목은 17개이며 hooks와 run은 메뉴에 없습니다(`internal/ui/menu.go`의 `MenuItems`).
+- 서브커맨드 20개(`dispatch`의 case 수이며 `help`, `version`, `menu`, `completion`은 제외): commit, log, branch, status, stash, tag, remote, diff, reflog, blame, rebase, cherry-pick, conflict, undo, worktree, config, sync, pr, hooks, run (`main.go`의 `dispatch`). 이 중 메뉴 항목은 18개이며 hooks와 run은 메뉴에 없습니다(`internal/ui/menu.go`의 `MenuItems`).
 - 다국어 메시지: en, ko, ja, zh (`internal/i18n/messages.go`).
 - AI 커밋 메시지: OrcaRouter 기본, OpenAI 호환 제공자 선택 가능 (`internal/ai`, `docs/ai-commit.md`).
 - 설정 파일: `./gito.json` 또는 `~/.config/gito/config.json`에서 `lang`, `theme`, `commit_types`, `protected_branches`, `keys`, `hooks`, `hooks_policy`를 읽습니다 (`internal/config`).
 - 릴리스: 태그 기반 GoReleaser, linux/darwin/windows 및 amd64/arm64 빌드, Homebrew tap 배포 (`.goreleaser.yaml`, `.github/workflows/release.yml`). 최신 태그는 v1.6.1입니다.
 - CI(`.github/workflows/ci.yml`): gofmt, build, vet, `go test -race`(커버리지 요약 포함), gosec, 설치 스모크 테스트, shellcheck. windows-latest 러너는 Go 1.24로 build와 test(-race 제외)만 실행합니다. build-test는 ubuntu-latest와 macos-latest, Go 1.24와 최신 안정 버전의 조합 4개로 실행하고, gofmt, gosec, 커버리지 요약은 ubuntu-latest와 Go 1.24 조합에서만 실행합니다. Dependabot이 주간 단위로 의존성을 갱신합니다.
 - 테스트 커버리지: `internal/git` 약 84%, `internal/ai` 약 80%, `internal/i18n` 약 93%, `internal/config` 약 89%, `internal/hooks` 약 87%.
-- `internal/ui` 테스트가 있는 명령: 서브커맨드 화면 모두(blame, branch, cherry-pick, commit, config, conflict, diff, hooks(run 포함), log, rebase, reflog, remote, stash(push 포함), status(hunk 단위 스테이징), tag, undo, worktree)와 메뉴.
+- `internal/ui` 테스트가 있는 명령: 서브커맨드 화면 모두(blame, branch, cherry-pick, commit, config, conflict, diff, hooks(run 포함), log, pr, rebase, reflog, remote, stash(push 포함), status(hunk 단위 스테이징), tag, undo, worktree)와 메뉴.
 - 변경 내역: `CHANGELOG.md`(Keep a Changelog 형식, v1.6.1까지 작성)와 GitHub 릴리스 노트(GoReleaser 생성)를 함께 씁니다. 릴리스 주기는 4~6주이며 `CONTRIBUTING.md`에 적혀 있습니다.
 - 아직 없는 것: 릴리스 노트와 `CHANGELOG.md`를 자동으로 맞추는 도구. 지금은 릴리스 PR에서 손으로 옮깁니다.
 
@@ -87,8 +87,18 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 
 ### C. 호스팅 연동 (대시보드 제외)
 
-- [ ] **C1. 읽기 전용 PR/MR 상태 표시 (M)**: `gh`나 `glab`이 있으면 상태만 보여 줍니다. 토큰은 저장하지 않습니다. 완료 기준: 도구가 없으면 조용히 생략합니다.
+- [x] **C1. PR 화면 `gito pr` (M)**: 사용자의 `gh`로 현재 브랜치 PR 상태(번호, 제목, 상태, 리뷰, 검사 요약), 내 PR과 리뷰 요청 받은 PR 목록, PR 체크아웃, 새 PR 만들기를 지원합니다. 완료 기준: `gh`가 없거나 로그인이 안 됐으면 안내만 하고, 원격을 바꾸는 동작은 `y` 확인을 받습니다. ([commands.md](commands.md#pr), #86)
+- [ ] **C3. GitLab MR (`glab`) (M)**: C1과 같은 화면을 `glab`으로 지원합니다. 완료 기준: GitLab 저장소에서 같은 보기와 동작이 됩니다.
 - [ ] **C2. 브라우저로 열기 (S)** `[GFI]`: 원격, 커밋, 브랜치, PR 페이지를 `o` 키로 엽니다. 완료 기준: 호스팅 URL로 올바르게 변환됩니다.
+
+**호스팅 연동 결정 변경 (2026-12-31)**: 이전 결정은 "`gh`·`glab` 호출은 읽기 전용만, C1은 상태 표시만, PR 대시보드는 하지 않음"이었습니다([조사 문서](design/roadmap-next-research.md) 9절). 메인테이너가 PR #86을 승인하면서 다음과 같이 바꿨습니다.
+
+- `gito pr` 명령으로 PR 보기, 체크아웃, 생성을 지원합니다.
+- 원격을 바꾸거나 브랜치를 바꾸는 동작(`gh pr create`, `gh pr checkout`)은 항상 `y` 확인을 받습니다.
+- 토큰은 gito가 읽거나 저장하지 않고 `gh`에 맡깁니다.
+- 병합, 리뷰 제출, 코멘트는 아직 범위 밖입니다.
+
+이유: 현재 브랜치의 PR을 보고, 리뷰할 PR로 옮기고, push한 브랜치의 PR을 여는 일은 gito를 떠나게 만드는 흔한 단계입니다. 인증과 API를 `gh`에 맡기면 토큰을 다루지 않고도 이 단계들을 넣을 수 있고, 확인 절차로 "기본값은 안전하게" 원칙을 지킬 수 있습니다.
 
 ### D. 사용자 정의
 
@@ -108,7 +118,7 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 
 - [ ] **G1. diff 전송 전 비밀 값 가리기와 크기 제한 (S 또는 M)**: 비밀 값처럼 보이는 문자열을 가리고 diff 크기를 제한하며 보낼 내용을 미리 보여 줍니다. 안전 문제라 가장 먼저 다룹니다. 완료 기준: 가린 결과가 테스트로 고정됩니다. (가리기와 크기 제한은 완료, 보낼 내용 미리 보기 화면은 후속 작업)
 - [ ] **G2. 로컬 모델 문서 (S)** `[GFI]`: `docs/ai-commit.md`에 Ollama와 LM Studio 예시가 이미 있으므로 Ollama 전용 절, 모델 선택, 문제 해결 안내로 확장합니다. 코드 변경 없음. 완료 기준: 예시대로 설정해 동작하고 문제 해결 절이 있습니다.
-- [ ] **G3. `gito changelog` 또는 PR 설명 초안 (M)**: Conventional Commits 범위에서 초안을 만듭니다(AI는 선택). "현재 상태"의 CHANGELOG 수동 동기화 문제도 줄입니다. 완료 기준: 범위를 주면 초안이 출력됩니다.
+- [ ] **G3. `gito changelog` 또는 PR 설명 초안 (M)**: Conventional Commits 범위에서 초안을 만듭니다(AI는 선택). "현재 상태"의 CHANGELOG 수동 동기화 문제도 줄입니다. 완료 기준: 범위를 주면 초안이 출력됩니다. (PR 설명 초안은 `gito pr` 양식의 `ctrl+g`로 완료, `gito changelog`는 남음)
 
 ### H. 플러그인과 훅
 
@@ -125,7 +135,7 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 
 1. 키 설정이 메뉴 화면에만 있음: D1로 화면별 키 표를 둡니다 (L, 화면별로 쪼갬).
 2. stash push가 untracked 파일을 다루지 못함: `internal/git/stashpush.go`에 `-u` 처리와 확인 추가 (S) (완료).
-3. 메뉴 항목 17개, 숫자 단축키 10개: 두 자리 입력, 문자 단축키, `/` 필터 중 선택 (S 또는 M).
+3. 메뉴 항목 18개, 숫자 단축키 10개: 두 자리 입력, 문자 단축키, `/` 필터 중 선택 (S 또는 M).
 4. 마지막 커밋 유형을 설정에서 지울 수 없음: 지우기를 허용하고 비면 기본값으로 대체 (S, `[GFI]`). (완료)
 5. 설정 화면에서 `ctrl+c`가 저장 확인 없이 종료함: esc/q의 확인 재사용 (S, `[GFI]`). (완료)
 6. `gito hooks trust` 하위 명령 없음: H1.
@@ -141,7 +151,7 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 6. D1과 한계 3: 가장 큰 L 항목이라 화면별로 나눕니다.
 7. A3, A4: amend, fixup, rebase 빈틈.
 8. B1, B3, F1, D2: 백업 ref, doctor, 접근성, 테마.
-9. C1, C2: 호스팅 연동.
+9. C1(완료), C2, C3: 호스팅 연동.
 10. A5, A6, A7, E1, G3.
 11. I1: 외부 계정이 필요해 코드와 별개로 추적합니다.
 
@@ -149,7 +159,7 @@ A7, I2는 작아서 순서와 별개로 v1.7에 묶었습니다. 자세한 이�
 
 ### 하지 않을 일
 
-- gh-dash 같은 이슈/PR 대시보드 (C1은 읽기 전용 상태만)
+- gh-dash 같은 이슈/PR 대시보드. `gito pr`은 보기, 체크아웃, 생성만 하며 PR 병합, 리뷰 제출, 코멘트, 이슈 관리는 지금 범위 밖입니다 (2026-12-31 결정 변경 참고)
 - 원격 측정이나 사용 통계
 - 동적 플러그인 로딩 (외부 명령 훅으로 충분)
 - go-git이나 libgit2로 git 실행 교체
@@ -170,7 +180,7 @@ v1.6.1이 최신 릴리스이며 다음 버전은 v1.7부터입니다. 아래 �
 | v1.6 | 채택 확대와 알려진 한계 | 데모 갱신(완료), 알려진 한계 2, 4, 5 수정(완료), G1 가리기(완료, 미리 보기 제외), `gito config`(완료), A1 sync(완료, 강제 push 제외) |
 | v1.7 | 안전과 훅 | B2(완료), B4(완료), A1 강제 push, H1과 신뢰 해시 결정, A7(완료), I2, 남은 P1(패키지 채널 최소 2개 추가, v1.6에서 옮김) |
 | v1.8 | 워크플로 확장 | A2 merge, A3, A4, B1, B3, C2 |
-| v2.0 | 확장성과 완성도 | D1 모든 화면 키, 한계 3 메뉴, F1과 D2, C1, A5, E1. 모든 명령의 UI 테스트(완료). 설정 파일이나 명령 동작이 호환되지 않게 바뀔 때(예: 신뢰 해시 범위)만 메이저 버전을 올립니다 |
+| v2.0 | 확장성과 완성도 | D1 모든 화면 키, 한계 3 메뉴, F1과 D2, C1(완료), A5, E1. 모든 명령의 UI 테스트(완료). 설정 파일이나 명령 동작이 호환되지 않게 바뀔 때(예: 신뢰 해시 범위)만 메이저 버전을 올립니다 |
 
 ## 기여 방법
 
