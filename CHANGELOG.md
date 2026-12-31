@@ -12,10 +12,27 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-31
+
 ### Added
 
-- Scoop manifest (`packaging/scoop/gito.json`) for installing on Windows from its raw URL, and winget manifests and an AUR `PKGBUILD` (`gito-tui-bin`) ready to submit. `packaging/update-manifests.sh` regenerates them from a release's `checksums.txt`, and `go test` checks the committed copies. (#43, #44, #46)
-- `gito doctor` checks the git version (2.23 or newer), git identity, config files, hooks and AI provider settings, and exits 1 when something is broken. It reports API keys only as set or not set and strips credentials from base URLs. It works outside a repository and makes no network requests.
+- `gito doctor` checks the git version (2.23 or newer), git identity, config files, hooks and AI provider settings, and exits 1 when something is broken. It reports API keys only as set or not set and strips credentials from base URLs. It works outside a repository and makes no network requests. `gito help` and shell completion list it. (#80)
+- Release archives get signed build provenance (GitHub artifact attestations). Check a download with `gh attestation verify gito_<version>_<os>_<arch>.tar.gz --repo mrkayhyun/gito`. (#82)
+- Scoop manifest (`packaging/scoop/gito.json`) for installing on Windows from its raw URL. winget manifests and an AUR `PKGBUILD` (`gito-tui-bin`) are kept in `packaging/` but not published yet. `packaging/update-manifests.sh` regenerates them from a release's `checksums.txt`, and `go test` checks the committed copies. (#43, #44, #46)
+
+### Changed
+
+- **Behavior change:** `gito branch`: switching to a remote branch of any remote now checks out the local branch of the same name, or creates it to track the remote branch. Before, only `origin/` entries did this, and a branch of another remote left HEAD detached. Remote names that contain `/` are handled. (#81)
+
+### Fixed
+
+- `gito status`: `Space` on a staged rename unstages both paths. Before, only the new path was unstaged and the old path's deletion stayed staged, so the next commit deleted that file. (#81)
+- `gito status`: unstaging works in a repository with no commits yet. Before, it failed with `fatal: could not resolve HEAD`. (#81)
+- `gito status`: an error message is cleared by the next key press instead of staying on screen. (#81)
+- `gito branch`: branches checked out in another linked worktree are listed by name, so switch, rename, delete and the protected-branch check work on them. Before, they kept git's `+ ` prefix. The symbolic `remotes/origin/HEAD -> origin/main` entry is no longer listed as a branch. (#81)
+- `gito tag`: annotated tags show the hash of the commit they point to. Before, the commit hash and the tag object hash were shown joined together. (#81)
+- `gito blame`: the file picker opens files with non-ASCII names, such as Korean names. Before, git returned them C-quoted and they could not be opened. (#81)
+- The branch create and rename, tag create, reflog branch and worktree add forms clear the error from an earlier failed attempt once an attempt succeeds. (#81)
 
 ## [1.6.0] - 2026-12-30
 
@@ -142,7 +159,8 @@ The `v0.2.0` tag sits on a side branch of the history that was never merged
 into the `v1.1.x` line. Its `rebase`, `cherry-pick`, `undo` and `worktree`
 commands first shipped in 1.2.0.
 
-[Unreleased]: https://github.com/mrkayhyun/gito/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/mrkayhyun/gito/compare/v1.6.1...HEAD
+[1.6.1]: https://github.com/mrkayhyun/gito/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/mrkayhyun/gito/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/mrkayhyun/gito/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/mrkayhyun/gito/compare/v1.3.0...v1.4.0

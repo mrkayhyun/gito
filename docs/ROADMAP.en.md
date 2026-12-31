@@ -2,7 +2,7 @@
 
 > This is a summary of the Korean [ROADMAP.md](ROADMAP.md), which is the full and authoritative version. If they differ, the Korean file wins. Please keep both in sync.
 
-The latest release is v1.6.0. Every item can be discussed and changed through issues and pull requests. Sizes are rough effort: S (within a day), M (a few days), L (a week or more).
+The latest release is v1.6.1. Every item can be discussed and changed through issues and pull requests. Sizes are rough effort: S (within a day), M (a few days), L (a week or more).
 
 ## Vision and principles
 
@@ -18,7 +18,7 @@ gito handles common git tasks quickly and safely in a keyboard-driven TUI.
 - Messages in en, ko, ja, zh.
 - AI commit messages: OrcaRouter by default, OpenAI-compatible providers selectable (see [ai-commit.md](ai-commit.md)).
 - Config file (`./gito.json` or `~/.config/gito/config.json`): `lang`, `theme`, `commit_types`, `protected_branches`, `keys`, `hooks`, `hooks_policy`.
-- Releases: tag-based GoReleaser for linux/darwin/windows on amd64/arm64, plus a Homebrew tap. Latest tag is v1.6.0.
+- Releases: tag-based GoReleaser for linux/darwin/windows on amd64/arm64, plus a Homebrew tap. Latest tag is v1.6.1.
 - CI: gofmt, build, vet, `go test -race` with a coverage summary, gosec, install smoke test, shellcheck. Windows runs build and test (without `-race`). Build and test also run on ubuntu and macos with Go 1.24 and the latest stable. Dependabot updates dependencies weekly.
 - Test coverage: `internal/git` about 84%, `internal/ai` about 80%, `internal/i18n` about 93%, `internal/config` about 89%, `internal/hooks` about 87%. All subcommand screens and the menu have UI tests.
 - Changes are recorded in `CHANGELOG.md` and the GitHub release notes. Release cadence is 4 to 6 weeks (see [CONTRIBUTING.md](../CONTRIBUTING.md)).
@@ -142,7 +142,7 @@ A7 and I2 are small and are bundled into v1.7 regardless of order.
 
 ## Milestones
 
-v1.6.0 is the latest release; the next version is v1.7. These targets are proposals and will be adjusted.
+v1.6.1 is the latest release; the next version is v1.7. These targets are proposals and will be adjusted.
 
 | Version | Goal | Done when |
 | --- | --- | --- |
