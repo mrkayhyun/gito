@@ -188,6 +188,36 @@ In the fetch output view, `q` or `esc` goes back.
 
 Pull never creates a merge commit, and gito never adds a force option to push. If the two sides have diverged, merge or rebase with git first. The first push of a branch sets its upstream. git cannot ask for a password here, so use a credential helper or an SSH agent.
 
+## pr
+
+`gito pr` shows GitHub pull requests through your own [GitHub CLI](https://cli.github.com) (`gh`). gito runs `gh` for every request and never reads or stores a token. If `gh` is not installed or not logged in, the screen says so and does nothing else; run `gh auth login` and open it again. Every `gh` call runs in the background, so the screen keeps responding while GitHub answers.
+
+The screen has three views:
+
+1. **Current branch**: number, title, state (`OPEN`, `DRAFT`, `MERGED`, `CLOSED`), review decision, a check summary (`✓` passed, `✗` failed, `●` pending, `–` skipped), the branches, the author, the URL and the start of the description.
+2. **My PRs**: your open pull requests in this repository.
+3. **Review requested**: open pull requests that ask for your review.
+
+| Key | Action |
+|-----|--------|
+| `tab` / `shift+tab`, `1`–`3` | Change view |
+| `↑`/`k`, `↓`/`j`, `g` / `G` | Move in a list |
+| `enter`, `c` | Check out the selected pull request with `gh pr checkout` (asks `y` to confirm) |
+| `n` | New pull request from the current branch |
+| `r` | Reload the current view |
+| `q`, `esc` | Quit |
+
+`n` opens a form with the title, the base branch (the repository's default branch) and the body. With one commit since the base, the title is its subject; otherwise it is the branch name. The body lists the commit subjects. In the form:
+
+| Key | Action |
+|-----|--------|
+| `tab` / `shift+tab` | Next / previous field (`enter` also moves on from the title and base; in the body it starts a new line) |
+| `ctrl+g` | Rewrite the draft. With an [AI provider](ai-commit.md) set up, it writes the title and body from the commit subjects and the diff against the base, which are masked like the commit message diff before they are sent. Without one, it rebuilds the body from the commit list |
+| `ctrl+s` | Create the pull request with `gh pr create` (asks `y` to confirm) |
+| `esc` | Leave the form |
+
+The branch must be pushed first (`gito sync`, then `p`); `ctrl+s` refuses until it has an upstream, and the confirmation warns about local commits that are not pushed yet. gito refuses a second pull request when one is already open for the branch. Titles, descriptions, branch names and error messages from GitHub have terminal control sequences removed before they are shown.
+
 ## diff
 
 `gito diff` compares two refs (branches or tags).
