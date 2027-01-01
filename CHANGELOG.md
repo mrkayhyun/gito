@@ -14,6 +14,7 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 
 ### Added
 
+- `gito graph` shows the commit history with branches and merges drawn as lanes, labeled with branches, tags and HEAD. The lanes are computed from each commit's parents and loaded 500 commits at a time as you scroll. A narrow terminal draws fewer lanes, Hangul and other wide characters are measured as two columns, and `enter` opens the same commit detail as `gito log`. `a` adds remote branches.
 - `gito pr` shows the current branch's GitHub pull request (number, title, state, review decision and a check summary), lists your open pull requests and those waiting for your review, checks one out with `gh pr checkout`, and opens a new one with `gh pr create`. It runs your own `gh` in the background and never handles a token; without `gh` or a login it only explains what is missing. The new pull request form fills the title and body from the commits since the base branch, and `ctrl+g` asks the configured AI provider for a draft, with the same secret masking as AI commit messages. Checkout and create ask first.
 
 ### Security

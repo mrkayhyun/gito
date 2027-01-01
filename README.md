@@ -62,7 +62,7 @@ When a rebase or cherry-pick stops on a conflict, gito opens the [conflict scree
 
 ## Commands
 
-The launcher lists 18 built-in commands. Use `↑` and `↓` to move or `1`–`9` and `0` to open the first ten directly. Run `gito hooks` and `gito run <name>` from the shell.
+The launcher lists 19 built-in commands. Use `↑` and `↓` to move or `1`–`9` and `0` to open the first ten directly. Run `gito hooks` and `gito run <name>` from the shell.
 
 | Command | Task | Key bindings |
 | --- | --- | --- |
@@ -76,6 +76,7 @@ The launcher lists 18 built-in commands. Use `↑` and `↓` to move or `1`–`9
 | [`remote`](docs/commands.md#remote) | Fetch and inspect ahead/behind counts | `f` fetch · `F` fetch all · `r` refresh |
 | [`reflog`](docs/commands.md#reflog) | Recover a commit on a new branch | `b` create branch here |
 | [`blame [file]`](docs/commands.md#blame) | Trace the last change to each line | `Enter` open file |
+| [`graph`](docs/commands.md#graph) | See branches and merges as lanes, with branch, tag and HEAD labels | `Enter` detail · `a` remote branches |
 | [`sync`](docs/commands.md#sync) | Fetch, fast-forward pull and push the current branch | `f` fetch · `l` pull · `p` push |
 | [`pr`](docs/commands.md#pr) | See the current branch's GitHub pull request, list yours and those waiting for your review, check one out or open a new one (uses `gh`) | `tab` view · `c` checkout · `n` new PR |
 | [`rebase`](docs/commands.md#rebase) | Reorder, combine, reword or drop commits | `K` / `J` move · `Enter` review · `y` run |
