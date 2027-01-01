@@ -1,6 +1,6 @@
 pkgbase = gito-tui-bin
 	pkgdesc = A fast, subcommand-based Git TUI for people who live in the terminal
-	pkgver = 1.6.1
+	pkgver = 1.7.0
 	pkgrel = 1
 	url = https://github.com/mrkayhyun/gito
 	arch = x86_64
@@ -10,9 +10,9 @@ pkgbase = gito-tui-bin
 	conflicts = gito-bin
 	options = !debug
 	options = !strip
-	source_x86_64 = gito-tui-bin-1.6.1-x86_64.tar.gz::https://github.com/mrkayhyun/gito/releases/download/v1.6.1/gito_1.6.1_linux_amd64.tar.gz
-	sha256sums_x86_64 = 693dd4a7f0accf4399db75728adc1380255cd1e176cad8fce4c18a87b86ca235
-	source_aarch64 = gito-tui-bin-1.6.1-aarch64.tar.gz::https://github.com/mrkayhyun/gito/releases/download/v1.6.1/gito_1.6.1_linux_arm64.tar.gz
-	sha256sums_aarch64 = e8877f38268918e69b62a79179aa59e55e2c2a8f88da2c4506b177292b16ad0d
+	source_x86_64 = gito-tui-bin-1.7.0-x86_64.tar.gz::https://github.com/mrkayhyun/gito/releases/download/v1.7.0/gito_1.7.0_linux_amd64.tar.gz
+	sha256sums_x86_64 = e5183ae0ad07610b46f5d1738c027b67d27fe610c612f437d1da108310f39f49
+	source_aarch64 = gito-tui-bin-1.7.0-aarch64.tar.gz::https://github.com/mrkayhyun/gito/releases/download/v1.7.0/gito_1.7.0_linux_arm64.tar.gz
+	sha256sums_aarch64 = f07ea3499cff0e879ae7367be13fe33082485eb48553ec59185ee343304fa20a
 
 pkgname = gito-tui-bin

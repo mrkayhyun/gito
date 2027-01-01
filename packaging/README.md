@@ -61,13 +61,13 @@ The `.SRCINFO` written by the script matches `makepkg --printsrcinfo` for v1.6.0
 
 ## nix
 
-`nix/package.nix` is a nixpkgs-style `buildGoModule` derivation that builds v1.6.1 from the tagged source. `nix/default.nix` wraps it so `nix-build packaging/nix` works without a flake. It uses `buildGoModule (finalAttrs: ...)` and `fetchFromGitHub { tag = ...; }`, so it needs nixpkgs 25.05 or newer. Whether to submit it to nixpkgs or ship a `flake.nix` in this repository is still open (#45).
+`nix/package.nix` is a nixpkgs-style `buildGoModule` derivation that builds v1.7.0 from the tagged source. `nix/default.nix` wraps it so `nix-build packaging/nix` works without a flake. It uses `buildGoModule (finalAttrs: ...)` and `fetchFromGitHub { tag = ...; }`, so it needs nixpkgs 25.05 or newer. Whether to submit it to nixpkgs or ship a `flake.nix` in this repository is still open (#45).
 
 What was checked and what was not:
 
 | Item | Status |
 | --- | --- |
-| `src.hash` | Computed with `nix hash path` (Nix 2.36.1, in the `nixos/nix` container) over the v1.6.1 GitHub tarball unpacked without its top directory, which is what `fetchFromGitHub` hashes. |
+| `src.hash` | Computed with `nix hash path` (Nix 2.36.1, in the `nixos/nix` container) over the v1.7.0 GitHub tarball unpacked without its top directory, which is what `fetchFromGitHub` hashes. |
 | `vendorHash` | Computed the same way over the `vendor/` directory from `go mod vendor` (Go 1.27.5) in that source. nixpkgs runs `go mod vendor` with its own Go, so the hash matches only if the output is identical. **Unverified.** |
 | Build and `checkPhase` | **Not run.** The container had no network access to `cache.nixos.org`, so nix could not fetch Go. The v1.5.0 tests do pass with `-mod=vendor`, `GOPROXY=off` and `HOME=/homeless-shelter` on macOS, which approximates the sandbox. The git tests need `git`, hence `nativeCheckInputs`. |
 | `meta.platforms` | Unix and Windows, as GoReleaser builds. Only `x86_64-linux`, `aarch64-linux` and Darwin matter for nixpkgs in practice. |
@@ -76,7 +76,7 @@ To confirm on a machine with nix:
 
 ```bash
 nix-build packaging/nix          # a wrong hash fails with "hash mismatch ... got: sha256-..."
-./result/bin/gito version        # gito 1.6.1
+./result/bin/gito version        # gito 1.7.0
 ```
 
 If either hash is wrong, replace it with the `got:` value. For a new version, set `version`, set both hashes to `lib.fakeHash`, build twice and copy each `got:` value. `go test .` checks that the version matches the Scoop manifest and that both hashes are real SRI hashes, but it cannot tell a stale hash from a correct one.
