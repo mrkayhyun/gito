@@ -28,6 +28,7 @@ var en = map[string]string{
 	"menu.status":        "Stage / diff / discard changed files",
 	"menu.commit":        "Interactive commit wizard (5 steps)",
 	"menu.log":           "Browse commit log + detailed diff",
+	"menu.graph":         "Commit graph: branches and merges drawn as lanes",
 	"menu.branch":        "Switch / create / rename / delete branches",
 	"menu.diff":          "Compare two refs (branches/tags)",
 	"menu.stash":         "Stash pop / apply / diff / drop",
@@ -311,10 +312,15 @@ var en = map[string]string{
 	"log.err_s_and_g":       "-S and -G cannot be used together",
 	"log.searching_history": "searching full history…",
 	"log.full_history":      "found in full history",
-	"err.no_args":           "gito %s does not take arguments.",
-	"help.log_args":         "-S text, -G regex, --author, --since, --until, paths",
-	"help.blame_args":       "Open blame for a file directly",
-	"help.completion":       "Print a shell completion script",
+
+	// ── graph (internal/ui/graph.go) ──
+	"graph.hint":      "↑/↓ j/k: move   PgUp/PgDn: page   g/G: top/bottom   enter: detail   a: remote branches   q/esc: quit",
+	"graph.count":     "%s commits",
+	"graph.remotes":   "with remote branches",
+	"err.no_args":     "gito %s does not take arguments.",
+	"help.log_args":   "-S text, -G regex, --author, --since, --until, paths",
+	"help.blame_args": "Open blame for a file directly",
+	"help.completion": "Print a shell completion script",
 
 	// ── doctor (doctor.go) ─────────────────────────────────────────────────
 	"help.doctor":                  "Check git, config, hooks and AI settings (prints no secrets)",
@@ -455,6 +461,7 @@ var ko = map[string]string{
 	"menu.status":        "변경 파일 스테이징 / diff / discard",
 	"menu.commit":        "대화형 커밋 마법사 (5단계)",
 	"menu.log":           "커밋 로그 탐색 + 상세 diff",
+	"menu.graph":         "커밋 그래프: 브랜치·병합을 선으로 표시",
 	"menu.branch":        "브랜치 전환 / 생성 / 이름변경 / 삭제",
 	"menu.diff":          "두 ref(브랜치·태그) 비교",
 	"menu.stash":         "스태시 pop / apply / diff / drop",
@@ -727,10 +734,15 @@ var ko = map[string]string{
 	"log.err_s_and_g":       "-S와 -G는 함께 쓸 수 없습니다",
 	"log.searching_history": "전체 히스토리 검색 중…",
 	"log.full_history":      "건 (전체 히스토리)",
-	"err.no_args":           "gito %s 은(는) 인자를 받지 않습니다.",
-	"help.log_args":         "-S 텍스트, -G 정규식, --author, --since, --until, 경로",
-	"help.blame_args":       "파일의 blame을 바로 열기",
-	"help.completion":       "셸 자동완성 스크립트 출력",
+
+	// ── graph (internal/ui/graph.go) ──
+	"graph.hint":      "↑/↓ j/k: 이동   PgUp/PgDn: 페이지   g/G: 처음/끝   enter: 상세   a: 원격 브랜치   q/esc: 종료",
+	"graph.count":     "커밋 %s개",
+	"graph.remotes":   "원격 브랜치 포함",
+	"err.no_args":     "gito %s 은(는) 인자를 받지 않습니다.",
+	"help.log_args":   "-S 텍스트, -G 정규식, --author, --since, --until, 경로",
+	"help.blame_args": "파일의 blame을 바로 열기",
+	"help.completion": "셸 자동완성 스크립트 출력",
 
 	// ── doctor (doctor.go) ─────────────────────────────────────────────────
 	"help.doctor":                  "git, 설정, 훅, AI 설정 점검 (비밀값은 출력하지 않음)",
@@ -870,6 +882,7 @@ var ja = map[string]string{
 	"menu.status":        "変更ファイルのステージング / diff / discard",
 	"menu.commit":        "対話式コミットウィザード (5ステップ)",
 	"menu.log":           "コミットログ閲覧 + 詳細 diff",
+	"menu.graph":         "コミットグラフ: ブランチとマージを線で表示",
 	"menu.branch":        "ブランチの切替 / 作成 / 名前変更 / 削除",
 	"menu.diff":          "2つの ref (ブランチ・タグ) を比較",
 	"menu.stash":         "スタッシュ pop / apply / diff / drop",
@@ -1142,10 +1155,15 @@ var ja = map[string]string{
 	"log.err_s_and_g":       "-S と -G は同時に使えません",
 	"log.searching_history": "全履歴を検索中…",
 	"log.full_history":      "件 (全履歴)",
-	"err.no_args":           "gito %s は引数を取りません。",
-	"help.log_args":         "-S テキスト、-G 正規表現、--author、--since、--until、パス",
-	"help.blame_args":       "ファイルの blame を直接開く",
-	"help.completion":       "シェル補完スクリプトを出力",
+
+	// ── graph (internal/ui/graph.go) ──
+	"graph.hint":      "↑/↓ j/k: 移動   PgUp/PgDn: ページ   g/G: 先頭/末尾   enter: 詳細   a: リモートブランチ   q/esc: 終了",
+	"graph.count":     "%s 件のコミット",
+	"graph.remotes":   "リモートブランチを含む",
+	"err.no_args":     "gito %s は引数を取りません。",
+	"help.log_args":   "-S テキスト、-G 正規表現、--author、--since、--until、パス",
+	"help.blame_args": "ファイルの blame を直接開く",
+	"help.completion": "シェル補完スクリプトを出力",
 
 	// ── doctor (doctor.go) ─────────────────────────────────────────────────
 	"help.doctor":                  "git・設定・フック・AI 設定を点検 (秘密情報は表示しない)",
@@ -1285,6 +1303,7 @@ var zh = map[string]string{
 	"menu.status":        "暂存 / 差异 / 丢弃更改的文件",
 	"menu.commit":        "交互式提交向导（5 步）",
 	"menu.log":           "浏览提交日志 + 详细差异",
+	"menu.graph":         "提交图：用线条显示分支与合并",
 	"menu.branch":        "切换 / 创建 / 重命名 / 删除分支",
 	"menu.diff":          "比较两个 ref（分支/标签）",
 	"menu.stash":         "贮藏 pop / apply / diff / drop",
@@ -1557,10 +1576,15 @@ var zh = map[string]string{
 	"log.err_s_and_g":       "-S 和 -G 不能同时使用",
 	"log.searching_history": "正在搜索完整历史…",
 	"log.full_history":      "条 (完整历史)",
-	"err.no_args":           "gito %s 不接受参数。",
-	"help.log_args":         "-S 文本、-G 正则、--author、--since、--until、路径",
-	"help.blame_args":       "直接打开文件的 blame",
-	"help.completion":       "输出 shell 补全脚本",
+
+	// ── graph (internal/ui/graph.go) ──
+	"graph.hint":      "↑/↓ j/k: 移动   PgUp/PgDn: 翻页   g/G: 首/尾   enter: 详情   a: 远程分支   q/esc: 退出",
+	"graph.count":     "%s 个提交",
+	"graph.remotes":   "包含远程分支",
+	"err.no_args":     "gito %s 不接受参数。",
+	"help.log_args":   "-S 文本、-G 正则、--author、--since、--until、路径",
+	"help.blame_args": "直接打开文件的 blame",
+	"help.completion": "输出 shell 补全脚本",
 
 	// ── doctor (doctor.go) ─────────────────────────────────────────────────
 	"help.doctor":                  "检查 git、配置、钩子和 AI 设置 (不输出机密值)",

@@ -62,7 +62,7 @@ gito blame main.go
 
 ## 명령어
 
-런처에는 기본 명령 18개가 표시됩니다. `gito hooks`와 `gito run <name>`은 셸에서 직접 실행하세요. 메뉴에서 이동하려면 `↑`와 `↓`를, 처음 10개 항목을 바로 실행하려면 `1`~`9`와 `0`을 사용합니다.
+런처에는 기본 명령 19개가 표시됩니다. `gito hooks`와 `gito run <name>`은 셸에서 직접 실행하세요. 메뉴에서 이동하려면 `↑`와 `↓`를, 처음 10개 항목을 바로 실행하려면 `1`~`9`와 `0`을 사용합니다.
 
 | 명령 | 기능 | 주요 키 |
 | --- | --- | --- |
@@ -76,6 +76,7 @@ gito blame main.go
 | [`remote`](docs/commands.md#remote) | 원격 변경 사항을 가져오고 커밋 차이 확인 | `f` 선택한 원격에서 가져오기 · `F` 전체 · `r` 새로고침 |
 | [`reflog`](docs/commands.md#reflog) | 이전 커밋을 새 브랜치로 복구 | `b` 선택한 지점에서 브랜치 생성 |
 | [`blame [file]`](docs/commands.md#blame) | 각 줄을 마지막으로 변경한 커밋 확인 | `Enter` 파일 선택 |
+| [`graph`](docs/commands.md#graph) | 브랜치와 병합을 선으로 그린 커밋 그래프, 브랜치·태그·HEAD 표시 | `Enter` 상세 · `a` 원격 브랜치 |
 | [`sync`](docs/commands.md#sync) | 현재 브랜치 fetch, fast-forward pull, push | `f` fetch · `l` pull · `p` push |
 | [`pr`](docs/commands.md#pr) | 현재 브랜치의 GitHub PR 상태 보기, 내 PR과 리뷰 요청 받은 PR 목록, PR 체크아웃, 새 PR 만들기 (`gh` 사용) | `tab` 보기 전환 · `c` 체크아웃 · `n` 새 PR |
 | [`rebase`](docs/commands.md#rebase) | 커밋 순서 변경·합치기·메시지 수정·제외 | `K` / `J` 이동 · `Enter` 검토 · `y` 실행 |

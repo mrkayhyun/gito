@@ -12,6 +12,10 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 
 ## [Unreleased]
 
+### Added
+
+- `gito graph` shows the commit history with branches and merges drawn as lanes, labeled with branches, tags and HEAD. The lanes are computed from each commit's parents and loaded 500 commits at a time as you scroll. A narrow terminal draws fewer lanes, Hangul and other wide characters are measured as two columns, and `enter` opens the same commit detail as `gito log`. `a` adds remote branches.
+
 ## [1.7.0] - 2027-01-01
 
 ### Added
