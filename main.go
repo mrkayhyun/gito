@@ -99,6 +99,8 @@ func dispatch(cmd string, args []string) {
 		ui.RunCommit()
 	case "log":
 		ui.RunLog(args)
+	case "graph":
+		ui.RunGraph()
 	case "branch":
 		ui.RunBranch()
 	case "status":

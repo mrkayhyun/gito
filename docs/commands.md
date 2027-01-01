@@ -256,6 +256,21 @@ In the branch name prompt, `enter` creates the branch and `esc` cancels.
 | File picker | `esc` | Quit |
 | Blame view | `q`, `esc` | Back to the picker (quits when opened with a file argument) |
 
+## graph
+
+`gito graph`. Shows the history of HEAD, every local branch and every tag, with branches and merges drawn as lanes. The lanes are computed from each commit's parents (`git log --topo-order`), not read from `git log --graph`. Each row shows the commit's branches, tags and HEAD (`HEAD → main` for the checked-out branch, `◉` for the HEAD commit), then the subject and, on terminals 60 columns or wider, the author and date.
+
+The graph loads 500 commits and reads the next 500 as you move near the end. On a narrow terminal fewer lanes are drawn; `…` marks hidden lanes, and a commit in a hidden lane is drawn in the last visible one. Hangul and other wide characters count as two columns when subjects are cut to fit.
+
+| Key | Action |
+|-----|--------|
+| `↑`/`k`, `↓`/`j` | Move |
+| `PgUp` / `PgDn` | Page up / down |
+| `g` / `G` | Top / last loaded commit |
+| `enter` | Open the commit detail (the same view as `gito log`) |
+| `a` | Show or hide remote branches (reloads the graph) |
+| `q`, `esc` | Quit (in the detail view, go back) |
+
 ## rebase
 
 `gito rebase` is a safe interactive rebase. A backup ref is created before it runs. If the rebase stops on a conflict it is not aborted: gito opens the conflict screen (`gito conflict`) so you can resolve and continue, or abort from there.
