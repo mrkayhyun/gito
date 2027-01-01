@@ -2,7 +2,7 @@
 
 > This is a summary of the Korean [ROADMAP.md](ROADMAP.md), which is the full and authoritative version. If they differ, the Korean file wins. Please keep both in sync.
 
-The latest release is v1.6.1. Every item can be discussed and changed through issues and pull requests. Sizes are rough effort: S (within a day), M (a few days), L (a week or more).
+The latest release is v1.7.0. Every item can be discussed and changed through issues and pull requests. Sizes are rough effort: S (within a day), M (a few days), L (a week or more).
 
 ## Vision and principles
 
@@ -18,7 +18,7 @@ gito handles common git tasks quickly and safely in a keyboard-driven TUI.
 - Messages in en, ko, ja, zh.
 - AI commit messages: OrcaRouter by default, OpenAI-compatible providers selectable (see [ai-commit.md](ai-commit.md)).
 - Config file (`./gito.json` or `~/.config/gito/config.json`): `lang`, `theme`, `commit_types`, `protected_branches`, `keys`, `hooks`, `hooks_policy`.
-- Releases: tag-based GoReleaser for linux/darwin/windows on amd64/arm64, plus a Homebrew tap. Latest tag is v1.6.1.
+- Releases: tag-based GoReleaser for linux/darwin/windows on amd64/arm64, plus a Homebrew tap. Latest tag is v1.7.0.
 - CI: gofmt, build, vet, `go test -race` with a coverage summary, gosec, install smoke test, shellcheck. Windows runs build and test (without `-race`). Build and test also run on ubuntu and macos with Go 1.25 and Go 1.26. Dependabot updates dependencies weekly.
 - Test coverage: `internal/git` about 84%, `internal/ai` about 80%, `internal/i18n` about 93%, `internal/config` about 89%, `internal/hooks` about 87%. All subcommand screens and the menu have UI tests.
 - Changes are recorded in `CHANGELOG.md` and the GitHub release notes. Release cadence is 4 to 6 weeks (see [CONTRIBUTING.md](../CONTRIBUTING.md)).
@@ -65,7 +65,7 @@ Make gito easy to find, install, and contribute to.
 Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-next-research.md) (Korean), which hold the problem statements, risks, and dependent files. All items are proposals and depend on the maintainer questions in section 9 of those notes. `[GFI]` marks good first issue candidates. This English section is intentionally condensed and omits the per-item completion criteria; ROADMAP.md (Korean) is authoritative and complete.
 
 - **A. Daily workflow**
-  - [x] **A1. `gito sync` (M)**: fetch, `pull --ff-only`, push with ahead/behind shown; no force push in v1.6; force push is added in v1.7 with B2 and B4, only as `--force-with-lease` with typed confirmation. (done except the v1.7 force push)
+  - [x] **A1. `gito sync` (M)**: fetch, `pull --ff-only`, push with ahead/behind shown; no force push in v1.6; force push is added in v1.8, only as `--force-with-lease` with typed confirmation (B2 and B4 are done). (done except the force push, moved from v1.7 to v1.8 on 2027-01-01)
   - [ ] **A2. `gito merge` (M)**: `--no-ff`, abort, continue; conflicts go to the conflict helper.
   - [ ] **A3. Amend and fixup from the log (M)**
   - [ ] **A4. Rebase screen gaps (M)**: reorder, reword, drop, squash and fixup already exist; only `edit` is missing. Decide whether to add it (overlaps with A2 continue flow).
@@ -126,7 +126,7 @@ Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-n
 
 1. Limits 4, 5, 2 and G1 (small, visible, G1 is a safety issue).
 2. A1 sync (every comparable tool has it).
-3. B2 and B4 (A1 force push ships with them in v1.7).
+3. B2 and B4 (done) and the A1 force push, which ships in v1.8.
 4. H1 and limits 6, 7.
 5. A2 merge.
 6. D1 and limit 3 (largest item, split per screen).
@@ -136,7 +136,7 @@ Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-n
 10. A5, A6, A7, E1, G3.
 11. I1 (needs external accounts, tracked separately).
 
-A7 and I2 are small and are bundled into v1.7 regardless of order.
+A7 and I2 are small and are bundled into a milestone regardless of order. A7 shipped in v1.6; I2 moved to v1.8.
 
 ### Not doing
 
@@ -153,15 +153,17 @@ A7 and I2 are small and are bundled into v1.7 regardless of order.
 
 ## Milestones
 
-v1.6.1 is the latest release; the next version is v1.7. These targets are proposals and will be adjusted.
+v1.7.0 is the latest release; the next version is v1.8. These targets are proposals and will be adjusted.
 
 | Version | Goal | Done when |
 | --- | --- | --- |
 | v1.5 | Quality foundation | At least half of the P0 UI test expansion, CI coverage report, Windows CI, CHANGELOG |
 | v1.6 | Wider adoption and known limits | Demo refresh (done), known limits 2, 4, 5 (done), G1 redaction (done, except preview), `gito config` (done), A1 sync (done, no force push) |
-| v1.7 | Safety and hooks | B2 (done), B4 (done), A1 force push, H1 and the trust hash decision, A7 (done), I2, rest of P1 (at least 2 new package channels, moved from v1.6) |
-| v1.8 | Workflow expansion | A2 merge, A3, A4, B1, B3, C2 |
+| v1.7 | Safety and hooks | B2 (done), B4 (done), A7 (done). Released as v1.7.0 on 2027-01-01 together with C1 `gito pr` and the dependency security fixes. The rest moved to v1.8 (see below) |
+| v1.8 | Safety and hooks (moved from v1.7), workflow expansion | A1 force push, H1 and the trust hash decision, I2, rest of P1 (at least 2 new package channels, moved from v1.6 through v1.7), A2 merge, A3, A4, B1, B3, C2 |
 | v2.0 | Extensibility and polish | D1 keys on every screen, limit 3 menu, F1 and D2, C1 (done), A5, E1. UI tests for all commands (done). The major version is bumped only for incompatible config or behavior changes (for example the trust hash scope) |
+
+**v1.7 scope change (2027-01-01)**: the maintainer chose to release v1.7.0 right away and moved the remaining v1.7 items (A1 force push, H1 and the trust hash decision, I2, new package channels) to v1.8. Reason: the golang.org/x/text security fix (GHSA-jpjm-c3r5-q96r) and `gito pr` were ready, and the security fix should not wait for the remaining items.
 
 ## How to contribute
 
