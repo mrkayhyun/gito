@@ -67,7 +67,7 @@ The launcher lists 19 built-in commands. Use `↑` and `↓` to move or `1`–`9
 | --- | --- | --- |
 | [`status`](docs/commands.md#status) | Stage a file or just one hunk | `d` diff · `n` / `p` hunk · `Space` toggle |
 | [`commit`](docs/commands.md#commit) | Compose a commit in five steps | `y` commit · `e` edit · `a` amend at confirmation |
-| [`log [option] [path...]`](docs/commands.md#log) | Search commits by subject, author, hash, changed text or date | `/` search · `Enter` confirm, then open |
+| [`log [option] [path...]`](docs/commands.md#log) | Search commits by subject, author, hash, changed text or date | `/` search · `m` merges · `t` graph · `Enter` open |
 | [`branch`](docs/commands.md#branch) | Filter, switch, create, rename or delete branches | `Enter` switch · `Ctrl+B` create · `Ctrl+R` rename |
 | [`diff`](docs/commands.md#diff) | Compare branches or tags | `Enter` select base, then target |
 | [`stash`](docs/commands.md#stash) | Stash tracked changes or restore a stash | `s` select files · `h` hunks in selection · `p` pop |

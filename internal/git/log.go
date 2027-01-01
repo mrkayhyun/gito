@@ -9,9 +9,14 @@ import (
 	"strings"
 )
 
-// logFormat emits one commit per line as NUL-separated fields; %s (subject)
-// never contains a newline, so lines map 1:1 to commits.
-const logFormat = "--pretty=format:%H%x00%h%x00%ad%x00%s%x00%an"
+// MergeFilter selects commits by their number of parents.
+type MergeFilter int
+
+const (
+	AllCommits MergeFilter = iota
+	OnlyMerges             // --merges: commits with two or more parents
+	NoMerges               // --no-merges: commits with at most one parent
+)
 
 // LogFilter narrows `git log`. The zero value selects every commit.
 type LogFilter struct {
@@ -20,7 +25,14 @@ type LogFilter struct {
 	Author string // --author: regex on "Name <email>"
 	Since  string // --since: any date git understands, e.g. "2 weeks ago"
 	Until  string // --until
+	Merges MergeFilter
 	Paths  []string
+
+	// Graph orders the commits for drawing lanes: children before parents
+	// (--topo-order) and, with paths, the parents of the simplified history
+	// (--parents) so every line ends at a listed commit. It selects the
+	// same commits.
+	Graph bool
 }
 
 // args returns the options and, after "--", the pathspecs. Each value is glued
@@ -39,6 +51,12 @@ func (f LogFilter) args() []string {
 			args = append(args, o.flag+o.value)
 		}
 	}
+	switch f.Merges {
+	case OnlyMerges:
+		args = append(args, "--merges")
+	case NoMerges:
+		args = append(args, "--no-merges")
+	}
 	if len(f.Paths) > 0 {
 		args = append(args, "--")
 		args = append(args, f.Paths...)
@@ -46,9 +64,17 @@ func (f LogFilter) args() []string {
 	return args
 }
 
-// logArgs builds a `git log` invocation for f with extra options.
+// logArgs builds a `git log` invocation for f with extra options. Entries use
+// the graph's format, so they carry parents and decorations.
 func logArgs(extra []string, f LogFilter) []string {
-	args := append([]string{"log", logFormat, "--date=short"}, extra...)
+	args := []string{"log", graphFormat, "--date=short", "--decorate=full"}
+	if f.Graph {
+		args = append(args, "--topo-order")
+		if len(f.Paths) > 0 {
+			args = append(args, "--parents")
+		}
+	}
+	args = append(args, extra...)
 	return append(args, f.args()...)
 }
 
@@ -60,18 +86,57 @@ func logError(err error, stderr string) error {
 	return fmt.Errorf("git log: %w", err)
 }
 
-func parseLogLine(line string) (CommitEntry, bool) {
-	parts := strings.SplitN(line, "\x00", 5)
-	if len(parts) < 5 {
-		return CommitEntry{}, false
+// IsMerge reports whether c has more than one parent.
+func (c CommitEntry) IsMerge() bool { return len(c.Parents) > 1 }
+
+// MergedBranch reads the merged branch from a merge commit subject written by
+// git or a hosting service, for example "Merge branch 'x' into main",
+// "Merge remote-tracking branch 'origin/x'" or "Merge pull request #1 from
+// owner/x". Several branches are joined with ", ". It returns "" for any
+// other subject, including merges of a tag or a commit.
+func MergedBranch(subject string) string {
+	if rest, ok := strings.CutPrefix(subject, "Merge pull request #"); ok {
+		_, from, ok := strings.Cut(rest, " from ")
+		if !ok {
+			return ""
+		}
+		from, _, _ = strings.Cut(from, " ")
+		_, branch, ok := strings.Cut(from, "/") // drop the fork owner
+		if !ok {
+			return ""
+		}
+		return branch
 	}
-	return CommitEntry{
-		Hash:    parts[0],
-		Short:   parts[1],
-		Date:    parts[2],
-		Subject: parts[3],
-		Author:  parts[4],
-	}, true
+	var rest string
+	for _, prefix := range []string{"Merge branch ", "Merge branches ", "Merge remote-tracking branch ", "Merge remote-tracking branches "} {
+		if r, ok := strings.CutPrefix(subject, prefix); ok {
+			rest = r
+			break
+		}
+	}
+	// rest is "'a'", "'a' into b" or "'a', 'b' and 'c' of url": read the
+	// quoted names up to the first word that is not a separator.
+	var names []string
+	for rest != "" {
+		if !strings.HasPrefix(rest, "'") {
+			break
+		}
+		end := strings.Index(rest[1:], "'")
+		if end <= 0 {
+			return ""
+		}
+		names = append(names, rest[1:1+end])
+		rest = rest[end+2:]
+		switch {
+		case strings.HasPrefix(rest, ", "):
+			rest = rest[2:]
+		case strings.HasPrefix(rest, " and "):
+			rest = rest[5:]
+		default:
+			rest = ""
+		}
+	}
+	return strings.Join(names, ", ")
 }
 
 // GetLogEntries returns the n most recent commits reachable from HEAD,
@@ -96,8 +161,8 @@ func GetLogPage(skip, n int, f LogFilter) ([]CommitEntry, error) {
 		return nil, logError(err, stderr.String())
 	}
 	var entries []CommitEntry
-	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
-		if e, ok := parseLogLine(line); ok {
+	for _, line := range strings.Split(string(out), "\n") {
+		if e, ok := parseGraphLine(line); ok {
 			entries = append(entries, e)
 		}
 	}
@@ -130,7 +195,7 @@ func SearchLog(ctx context.Context, match func(CommitEntry) bool, limit int, f L
 	sc := bufio.NewScanner(stdout)
 	sc.Buffer(make([]byte, 64*1024), 4*1024*1024)
 	for sc.Scan() {
-		e, ok := parseLogLine(sc.Text())
+		e, ok := parseGraphLine(sc.Text())
 		if !ok || !match(e) {
 			continue
 		}
@@ -156,6 +221,36 @@ func SearchLog(ctx context.Context, match func(CommitEntry) bool, limit int, f L
 		return found, logError(waitErr, stderr.String())
 	}
 	return found, nil
+}
+
+// GetParents returns the parents of the commit named by rev, first parent
+// first, as recorded in the commit rather than simplified for a path.
+func GetParents(rev string) ([]string, error) {
+	out, err := exec.Command("git", "show", "-s", "--no-show-signature", "--format=%P", "--end-of-options", rev, "--").Output()
+	if err != nil {
+		return nil, fmt.Errorf("git show: %w", err)
+	}
+	return strings.Fields(string(out)), nil
+}
+
+// parentDiffArgs compares a commit with one of its parents. Both hashes come
+// after --end-of-options so neither can be read as an option.
+func parentDiffArgs(parent, hash string) []string {
+	return []string{"diff", "--color=always", "--stat", "-p", "--end-of-options", parent, hash}
+}
+
+// GetParentDiff shows hash's message followed by its changes against parent,
+// the view of a merge commit from one side instead of the combined diff.
+func GetParentDiff(hash, parent string) (string, error) {
+	head, err := exec.Command("git", "show", "-s", "--color=always", "--end-of-options", hash, "--").Output()
+	if err != nil {
+		return "", fmt.Errorf("git show: %w", err)
+	}
+	diff, err := exec.Command("git", parentDiffArgs(parent, hash)...).Output()
+	if err != nil {
+		return "", fmt.Errorf("git diff: %w", err)
+	}
+	return string(head) + "\n\n" + string(diff), nil
 }
 
 // IsTrackedFile reports whether path (relative to the working directory) is a

@@ -97,8 +97,68 @@ func TestLogPathFilterSearch(t *testing.T) {
 	if msg.err != nil || len(msg.results) != 1 || msg.results[0].Subject != "touch b" {
 		t.Errorf("search with path filter = %+v, err %v", msg.results, msg.err)
 	}
-	page := loadPage(0, f)().(logPageMsg)
+	page := loadPage(0, 0, f)().(logPageMsg)
 	if page.err != nil || len(page.entries) != 1 {
 		t.Errorf("page with path filter = %+v, err %v", page.entries, page.err)
+	}
+}
+
+// Against a real repository with a merged branch: the merge row carries its
+// badge and decorations, m filters merges through git, t draws the lanes
+// from a --topo-order reload, and the merge detail diffs against a parent.
+func TestLogMergesGraphAndParentDiffOnRealRepository(t *testing.T) {
+	flowRepo(t)
+	runGit(t, ".", "branch", "-M", "main")
+	runGit(t, ".", "checkout", "-q", "-b", "feature")
+	commitFlow(t, "f.txt", "기능 추가")
+	runGit(t, ".", "checkout", "-q", "main")
+	commitFlow(t, "m.txt", "main change")
+	runGit(t, ".", "merge", "-q", "--no-ff", "-m", "Merge branch 'feature'", "feature")
+	runGit(t, ".", "tag", "v1")
+
+	entries, err := git.GetLogPage(0, logLimit, git.LogFilter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var res tea.Model = sizedLog(newLogModel(entries), 120, 30)
+	rows := plainLines(res.View())[3:]
+	if !strings.Contains(rows[0], "["+i18n.Tf("log.merge_badge", 2)+" ← feature] (HEAD → main, tag: v1) Merge branch 'feature'") {
+		t.Errorf("merge row = %q", rows[0])
+	}
+
+	res, cmd := feed(t, res, keyMsg("m"))
+	res, _ = res.Update(cmd())
+	if got := res.(logModel).commits; len(got) != 1 || !got[0].IsMerge() {
+		t.Errorf("--merges = %+v", got)
+	}
+	res, cmd = feed(t, res, keyMsg("m"))
+	res, _ = res.Update(cmd())
+	for _, c := range res.(logModel).commits {
+		if c.IsMerge() {
+			t.Errorf("--no-merges kept %q", c.Subject)
+		}
+	}
+	res, cmd = feed(t, res, keyMsg("m"), keyMsg("t"))
+	res, _ = res.Update(cmd())
+	rows = plainLines(res.View())[3:]
+	if !strings.HasPrefix(rows[0], "▶ ◉─┐ ") || !strings.HasPrefix(rows[3], "  ●─┘ ") {
+		t.Errorf("graph rows:\n%s", strings.Join(rows, "\n"))
+	}
+
+	res, cmd = feed(t, res, enterKey())
+	res, _ = res.Update(cmd())
+	lm := res.(logModel)
+	if len(lm.detailParents) != 2 {
+		t.Fatalf("merge parents = %v", lm.detailParents)
+	}
+	res, cmd = feed(t, lm, keyMsg("p"))
+	res, _ = res.Update(cmd())
+	if v := stripANSI(res.View()); !strings.Contains(v, "f.txt") || strings.Contains(v, "m.txt") {
+		t.Errorf("diff against the first parent should show only the feature's file:\n%s", v)
+	}
+	res, cmd = feed(t, res, keyMsg("p"))
+	res, _ = res.Update(cmd())
+	if v := stripANSI(res.View()); !strings.Contains(v, "m.txt") || strings.Contains(v, "f.txt") {
+		t.Errorf("diff against the second parent should show only main's file:\n%s", v)
 	}
 }

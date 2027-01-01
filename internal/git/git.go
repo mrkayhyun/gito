@@ -37,6 +37,11 @@ type CommitEntry struct {
 	Date    string // YYYY-MM-DD
 	Subject string // first line of commit message
 	Author  string // author name
+	// Parents lists the parent hashes, first parent first. With a path
+	// filter and LogFilter.Graph they are the parents git simplified the
+	// history to, so they always point at listed commits.
+	Parents []string
+	Refs    []Ref // branches, tags and HEAD pointing at the commit
 }
 
 func GetCommitDetail(hash string) (string, error) {

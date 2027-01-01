@@ -12,14 +12,11 @@ import (
 )
 
 // gc builds a graph commit with a short hash equal to its hash.
-func gc(hash, subject string, parents ...string) git.GraphCommit {
-	return git.GraphCommit{
-		CommitEntry: git.CommitEntry{Hash: hash, Short: hash, Date: "2026-01-02", Subject: subject, Author: "Kim"},
-		Parents:     parents,
-	}
+func gc(hash, subject string, parents ...string) git.CommitEntry {
+	return git.CommitEntry{Hash: hash, Short: hash, Date: "2026-01-02", Subject: subject, Author: "Kim", Parents: parents}
 }
 
-func sizedGraph(commits []git.GraphCommit, w, h int) graphModel {
+func sizedGraph(commits []git.CommitEntry, w, h int) graphModel {
 	m := newGraphModel(false)
 	m = m.addPage(0, commits)
 	next, _ := m.Update(tea.WindowSizeMsg{Width: w, Height: h})
@@ -47,12 +44,12 @@ func stripANSI(s string) string {
 	return b.String()
 }
 
-func mergeHistory() []git.GraphCommit {
+func mergeHistory() []git.CommitEntry {
 	m := gc("m0", "merge feature", "b0", "f0")
 	m.Refs = []git.Ref{{Name: "main", Kind: git.RefBranch, Head: true}, {Name: "v1", Kind: git.RefTag}, {Name: "origin/main", Kind: git.RefRemote}}
 	f := gc("f0", "feature work", "a0")
 	f.Refs = []git.Ref{{Name: "feature", Kind: git.RefBranch}}
-	return []git.GraphCommit{m, gc("b0", "main work", "a0"), f, gc("a0", "root")}
+	return []git.CommitEntry{m, gc("b0", "main work", "a0"), f, gc("a0", "root")}
 }
 
 func TestGraphViewDrawsLanesAndRefs(t *testing.T) {
@@ -90,7 +87,7 @@ func TestGraphLaneLimitFollowsWidth(t *testing.T) {
 
 func TestGraphNarrowTerminalClipsLanesAndFitsWidth(t *testing.T) {
 	// Eight branch tips off one root need eight lanes.
-	var commits []git.GraphCommit
+	var commits []git.CommitEntry
 	for i := 0; i < 8; i++ {
 		commits = append(commits, gc(fmt.Sprintf("t%d", i), "브랜치 작업 한글 제목이 아주 깁니다", "r0"))
 	}
@@ -142,7 +139,7 @@ func TestGraphKoreanRowsFitTheTerminal(t *testing.T) {
 	c.Author = "김개발"
 	c.Refs = []git.Ref{{Name: "기능/브랜치", Kind: git.RefBranch, Head: true}}
 	for _, w := range []int{40, 61, 80, 100} {
-		m := sizedGraph([]git.GraphCommit{c}, w, 10)
+		m := sizedGraph([]git.CommitEntry{c}, w, 10)
 		row := plainLines(m.View())[3]
 		if got := lipgloss.Width(row); got > w || got < w-1 {
 			t.Errorf("width %d: row is %d columns: %q", w, got, row)
@@ -156,7 +153,7 @@ func TestGraphStripsControlSequencesFromRepositoryText(t *testing.T) {
 	c.Parents = nil
 	c.Author = "bad" + esc + "[31mauthor"
 	c.Refs = []git.Ref{{Name: "br" + esc + "]0;title\x07anch", Kind: git.RefBranch}}
-	m := sizedGraph([]git.GraphCommit{c}, 120, 10)
+	m := sizedGraph([]git.CommitEntry{c}, 120, 10)
 	got := m.commits[0]
 	for _, s := range []string{got.Subject, got.Author, got.Refs[0].Name} {
 		if strings.ContainsAny(s, esc+"\x07\t") {
@@ -213,7 +210,7 @@ func TestGraphNavigationAndDetail(t *testing.T) {
 }
 
 func TestGraphLoadsNextPageNearTheEnd(t *testing.T) {
-	var first []git.GraphCommit
+	var first []git.CommitEntry
 	for i := 0; i < graphPage; i++ {
 		first = append(first, gc(fmt.Sprintf("c%d", i), "work", fmt.Sprintf("c%d", i+1)))
 	}
@@ -237,12 +234,12 @@ func TestGraphLoadsNextPageNearTheEnd(t *testing.T) {
 	}
 
 	// A stale page (from before a reload) is ignored.
-	next, _ = m.Update(graphPageMsg{gen: m.gen + 1, skip: graphPage, commits: []git.GraphCommit{gc("x", "stale")}})
+	next, _ = m.Update(graphPageMsg{gen: m.gen + 1, skip: graphPage, commits: []git.CommitEntry{gc("x", "stale")}})
 	if len(next.(graphModel).commits) != graphPage {
 		t.Error("stale page applied")
 	}
 
-	page := []git.GraphCommit{gc(fmt.Sprintf("c%d", graphPage), "last")}
+	page := []git.CommitEntry{gc(fmt.Sprintf("c%d", graphPage), "last")}
 	next, _ = m.Update(graphPageMsg{gen: m.gen, skip: graphPage, commits: page})
 	m = next.(graphModel)
 	if len(m.commits) != graphPage+1 || len(m.rows) != graphPage+1 || m.more || m.loading {

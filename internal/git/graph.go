@@ -23,31 +23,21 @@ type Ref struct {
 	Head bool // HEAD points here: the checked-out branch, or a detached HEAD
 }
 
-// GraphCommit is a commit with what the graph view needs on top of the log
-// fields: its parents, for the lane layout, and the refs pointing at it.
-type GraphCommit struct {
-	CommitEntry
-	Parents []string
-	Refs    []Ref
-}
-
 // graphFormat puts the subject last so that nothing in it can shift the
-// fields before it.
+// fields before it. `gito log` reads the same fields (see logArgs).
 const graphFormat = "--pretty=format:%H%x00%h%x00%P%x00%ad%x00%an%x00%D%x00%s"
 
-func parseGraphLine(line string) (GraphCommit, bool) {
+func parseGraphLine(line string) (CommitEntry, bool) {
 	parts := strings.SplitN(line, "\x00", 7)
 	if len(parts) < 7 || parts[0] == "" {
-		return GraphCommit{}, false
+		return CommitEntry{}, false
 	}
-	return GraphCommit{
-		CommitEntry: CommitEntry{
-			Hash:    parts[0],
-			Short:   parts[1],
-			Date:    parts[3],
-			Author:  parts[4],
-			Subject: parts[6],
-		},
+	return CommitEntry{
+		Hash:    parts[0],
+		Short:   parts[1],
+		Date:    parts[3],
+		Author:  parts[4],
+		Subject: parts[6],
 		Parents: strings.Fields(parts[2]),
 		Refs:    parseDecorations(parts[5]),
 	}, true
@@ -105,7 +95,7 @@ func graphArgs(skip, n int, remotes bool) []string {
 // skip, children before parents (--topo-order). Each call walks the history
 // again but reads only n commits, so a viewer can load a large history a
 // page at a time and keep the lane layout of earlier pages.
-func GetGraphPage(skip, n int, remotes bool) ([]GraphCommit, error) {
+func GetGraphPage(skip, n int, remotes bool) ([]CommitEntry, error) {
 	cmd := exec.Command("git", graphArgs(skip, n, remotes)...)
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
@@ -116,7 +106,7 @@ func GetGraphPage(skip, n int, remotes bool) ([]GraphCommit, error) {
 		}
 		return nil, logError(err, stderr.String())
 	}
-	var commits []GraphCommit
+	var commits []CommitEntry
 	for _, line := range strings.Split(string(out), "\n") {
 		if c, ok := parseGraphLine(line); ok {
 			commits = append(commits, c)

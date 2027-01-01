@@ -68,20 +68,30 @@ Set `"commit_lint": true` in `gito.json` (or `~/.config/gito/config.json`) to ch
 | `-G <regex>` | whose changed lines match the regex (not together with `-S`) |
 | `--author <regex>` | whose author name or email matches |
 | `--since <date>`, `--until <date>` | in a date range, in any form git accepts (`2026-01-31`, `"2 weeks ago"`) |
+| `--merges` | that are merges (two or more parents) |
+| `--no-merges` | that are not merges (not together with `--merges`) |
 | `--` | treats everything after it as a path |
 
 For example, `gito log -S retryLimit --since "3 months ago" internal/`. Options combine, and `/` searches within the result. The list loads 500 commits and reads more when you reach the end.
+
+Each row shows the commit's branches, tags and HEAD (`HEAD → main` for the checked-out branch), as in `gito graph`. A merge commit starts with a badge that gives its number of parents and, when the subject names it, the merged branch: `[merge ×2 ← feature]`. The branch is read from the subjects git and GitHub write (`Merge branch 'feature'`, `Merge remote-tracking branch 'origin/x'`, `Merge pull request #12 from owner/feature`); any other subject leaves it out.
+
+`t` draws the graph lanes to the left of the hashes. It is off by default, and turning it on reloads the list children before parents (`git log --topo-order`). The lanes use the same layout as `gito graph`, but only for the commits this list selects (HEAD, with the options above); `gito graph` shows every branch. With a path the lanes follow the history git simplifies for that path (`--parents`), so every line ends at a listed commit. With `-S`, `-G`, `--author`, dates or `--merges`, lines can lead to commits the filter hides, as with `git log --graph`. The lanes are hidden while a `/` search narrows the list. A narrow terminal draws fewer lanes, and Hangul and other wide characters count as two columns.
 
 | Key | Action |
 |-----|--------|
 | `↑`/`k`, `↓`/`j` | Move |
 | `g` / `G` | Top / bottom |
 | `/` | Search by subject, author or hash |
+| `m` | Switch between all commits, merges only (`--merges`) and no merges (`--no-merges`); reloads the list |
+| `t` | Show or hide the graph lanes (reloads the list) |
 | `enter` | Open the commit detail |
 | `esc` | Clear an active filter, otherwise quit |
 | `q` | Quit |
 
 In the search box, `enter` keeps the filter and returns to navigation (on a truncated history it also searches the full history), `esc` clears the filter, and `↑`/`↓` move through results. In the detail view, `q` or `esc` goes back.
+
+The detail of a merge commit opens on git's combined diff (`git show`, the same as `--cc`). `p` steps to the diff against the first parent, then the second and any further parent (`git diff <parent> <commit>`), and then back to the combined diff. The line under the subject says which one is shown. `gito graph` opens the same detail.
 
 ## branch
 
@@ -267,7 +277,7 @@ The graph loads 500 commits and reads the next 500 as you move near the end. On 
 | `↑`/`k`, `↓`/`j` | Move |
 | `PgUp` / `PgDn` | Page up / down |
 | `g` / `G` | Top / last loaded commit |
-| `enter` | Open the commit detail (the same view as `gito log`) |
+| `enter` | Open the commit detail (the same view as `gito log`, with `p` for a merge's parents) |
 | `a` | Show or hide remote branches (reloads the graph) |
 | `q`, `esc` | Quit (in the detail view, go back) |
 

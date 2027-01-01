@@ -99,6 +99,10 @@ func TestEndOfOptionsNeutralisesInjection(t *testing.T) {
 		{"StashShow", func(n string) error { _, e := StashShow(n); return e }},
 		// Ref-pair diff endpoints.
 		{"GetDiffBetween(base)", func(n string) error { _, e := GetDiffBetween(n, "HEAD"); return e }},
+		// Merge commit detail: parents and a diff against one parent.
+		{"GetParents", func(n string) error { _, e := GetParents(n); return e }},
+		{"GetParentDiff(commit)", func(n string) error { _, e := GetParentDiff(n, "HEAD"); return e }},
+		{"GetParentDiff(parent)", func(n string) error { _, e := GetParentDiff("HEAD", n); return e }},
 	}
 
 	for _, c := range cases {
