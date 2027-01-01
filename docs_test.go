@@ -165,11 +165,11 @@ func TestDocsGoVersionMatchesGoMod(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := regexp.MustCompile(`(?m)^go (\d+\.\d+)(\.\d+)?$`).FindStringSubmatch(string(data))
-	if m == nil {
+	minor, ok := goModMinor(string(data))
+	if !ok {
 		t.Fatal("go.mod has no go directive")
 	}
-	want := "Go " + m[1]
+	want := "Go " + minor
 
 	_, sections := readChangelog(t)
 	if len(sections) < 2 {
@@ -194,5 +194,32 @@ func TestDocsGoVersionMatchesGoMod(t *testing.T) {
 				t.Errorf("%s: mentions %s, but go.mod requires %s", file, got[0], want)
 			}
 		}
+	}
+}
+
+var goDirectiveRe = regexp.MustCompile(`(?m)^go (\d+\.\d+)(\.\d+)?\r?$`)
+
+// goModMinor returns the major.minor of the go directive in a go.mod file,
+// which has CRLF line endings in Windows checkouts.
+func goModMinor(gomod string) (string, bool) {
+	m := goDirectiveRe.FindStringSubmatch(gomod)
+	if m == nil {
+		return "", false
+	}
+	return m[1], true
+}
+
+func TestGoModMinor(t *testing.T) {
+	for _, tc := range []struct{ in, want string }{
+		{"module x\n\ngo 1.25.0\n", "1.25"},
+		{"module x\r\n\r\ngo 1.25.0\r\n", "1.25"},
+		{"module x\ngo 1.26\n", "1.26"},
+	} {
+		if got, ok := goModMinor(tc.in); !ok || got != tc.want {
+			t.Errorf("goModMinor(%q) = %q, %v; want %q", tc.in, got, ok, tc.want)
+		}
+	}
+	if _, ok := goModMinor("module x\n"); ok {
+		t.Error("goModMinor found a go directive in a go.mod without one")
 	}
 }
