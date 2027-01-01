@@ -16,6 +16,10 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 
 - `gito graph` shows the commit history with branches and merges drawn as lanes, labeled with branches, tags and HEAD. The lanes are computed from each commit's parents and loaded 500 commits at a time as you scroll. A narrow terminal draws fewer lanes, Hangul and other wide characters are measured as two columns, and `enter` opens the same commit detail as `gito log`. `a` adds remote branches.
 
+### Removed
+
+- Scoop is no longer a supported install method, and the READMEs no longer list it. The `mrkayhyun/scoop-bucket` repository is archived. On Windows, use the release archive or `go install`. `packaging/scoop/gito.json` is still generated but not maintained as an install channel.
+
 ## [1.7.0] - 2027-01-01
 
 ### Added

@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 PackageIdentifier: mrkayhyun.gito
-PackageVersion: 1.6.1
+PackageVersion: 1.7.0
 PackageLocale: en-US
 Publisher: mrkayhyun
 PublisherUrl: https://github.com/mrkayhyun
@@ -15,6 +15,6 @@ Tags:
   - tui
   - terminal
   - cli
-ReleaseNotesUrl: https://github.com/mrkayhyun/gito/releases/tag/v1.6.1
+ReleaseNotesUrl: https://github.com/mrkayhyun/gito/releases/tag/v1.7.0
 ManifestType: defaultLocale
 ManifestVersion: 1.28.0

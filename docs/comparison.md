@@ -29,7 +29,7 @@ The lazygit and gitui columns come from their READMEs and lazygit's `docs/Config
 | Mouse | No | Yes (`gui.mouseEvents`, on by default) | No ("keyboard only control") |
 | Key rebinding | Launcher only | All keys | All keys |
 | UI languages | English, Korean, Japanese, Chinese | 10, including Korean, Japanese and Chinese | Not listed |
-| Packages | Homebrew tap, Scoop, `go install`, release archives | Most package managers | Most package managers |
+| Packages | Homebrew tap, `go install`, release archives | Most package managers | Most package managers |
 
 "Not listed" means the README does not mention the feature. It does not mean the tool lacks it.
 
