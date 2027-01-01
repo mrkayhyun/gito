@@ -156,3 +156,43 @@ func TestOnboardingDocsLinkedFromReadme(t *testing.T) {
 		}
 	}
 }
+
+// TestDocsGoVersionMatchesGoMod keeps the "Go 1.x" that the install docs and
+// the newest release notes give for building from source in step with the
+// go directive in go.mod.
+func TestDocsGoVersionMatchesGoMod(t *testing.T) {
+	data, err := os.ReadFile("go.mod")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`(?m)^go (\d+\.\d+)(\.\d+)?$`).FindStringSubmatch(string(data))
+	if m == nil {
+		t.Fatal("go.mod has no go directive")
+	}
+	want := "Go " + m[1]
+
+	_, sections := readChangelog(t)
+	if len(sections) < 2 {
+		t.Fatal("CHANGELOG.md has no release section")
+	}
+	files := []string{"README.md", "README.ko.md", "CONTRIBUTING.md", "docs/faq.md", "docs/release/v" + sections[1].label + ".md"}
+	goVersionRe := regexp.MustCompile(`Go (\d+\.\d+)(\.\d+)?\b`)
+	for _, file := range files {
+		data, err := os.ReadFile(file) // #nosec G304 -- fixed list of repository docs
+		if err != nil {
+			t.Fatalf("read %s: %v", file, err)
+		}
+		text := string(data)
+		if !strings.Contains(text, want) {
+			t.Errorf("%s: does not mention %s, the go.mod minimum", file, want)
+		}
+		if file == "docs/release/v"+sections[1].label+".md" {
+			continue // release notes may name the old minimum and the release toolchain
+		}
+		for _, got := range goVersionRe.FindAllStringSubmatch(text, -1) {
+			if "Go "+got[1] != want {
+				t.Errorf("%s: mentions %s, but go.mod requires %s", file, got[0], want)
+			}
+		}
+	}
+}

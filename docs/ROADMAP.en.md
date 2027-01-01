@@ -31,7 +31,7 @@ Make existing features dependable.
 - [x] **Expand UI tests (L)**: branch, stash, remote, diff, rebase, cherry-pick, undo, worktree.
 - [x] **CI coverage report (S)**: per-package coverage visible on every PR.
 - [x] **Windows CI (M)**: build and test on `windows-latest`.
-- [x] **macOS CI and Go version matrix (S)**: `macos-latest` with Go 1.24 and the latest stable.
+- [x] **macOS CI and Go version matrix (S)**: `macos-latest` with the minimum supported Go (now Go 1.25) and the latest stable (Go 1.26).
 - [x] **Error path review (M)**: no hangs or panics on git failures, conflicts, or empty repositories, pinned by tests.
 
 ## P1. Growth and adoption
