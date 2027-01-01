@@ -18,7 +18,7 @@ Git 2.23 or newer on your `PATH`. gito runs the `git` command for every operatio
 
 ### How do I install it?
 
-See [Install](../README.md#install): Homebrew, Scoop, `go install`, or a release archive. Run `gito version` afterwards.
+See [Install](../README.md#install): Homebrew, `go install`, or a release archive. Run `gito version` afterwards.
 
 ### Something does not work after installing. Where do I start?
 

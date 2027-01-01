@@ -26,7 +26,6 @@ You need Git on your `PATH`. Choose one installation method.
 | Platform | Install |
 | --- | --- |
 | macOS or Linux with Homebrew | `brew install mrkayhyun/tap/gito` |
-| Windows with [Scoop](https://scoop.sh) | `scoop install https://raw.githubusercontent.com/mrkayhyun/gito/main/packaging/scoop/gito.json` |
 | Go 1.25 or newer | `go install github.com/mrkayhyun/gito@latest` |
 | macOS, Linux or Windows | Download the [release archive](https://github.com/mrkayhyun/gito/releases/latest) for your OS and CPU, extract it and put the binary on your `PATH`. |
 
