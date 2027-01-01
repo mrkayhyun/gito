@@ -13,7 +13,10 @@ import (
 // the screen. Color from lipgloss must survive.
 func TestSafeModelStripsEscapesFromRepositoryContent(t *testing.T) {
 	evil := "fix\x1b]52;c;cm0gLXJmIH4=\x07 bug\x1b[2J\x1b]0;pwned\x07"
-	m := newLogModel([]git.CommitEntry{{Hash: strings.Repeat("a", 40), Short: "aaaaaaa", Date: "2026-01-01", Subject: evil, Author: "x\x1b[8m"}})
+	m := newLogModel([]git.CommitEntry{{Hash: strings.Repeat("a", 40), Short: "aaaaaaa", Date: "2026-01-01"}})
+	// The log also cleans what it loads; set the payload past that so this
+	// test still covers the output filter on its own.
+	m.commits[0].Subject, m.commits[0].Author = evil, "x\x1b[8m"
 	m.width, m.height = 120, 20
 	if raw := m.View(); !strings.Contains(raw, "\x1b]52") {
 		t.Fatalf("test setup: the raw view should contain the payload: %q", raw)

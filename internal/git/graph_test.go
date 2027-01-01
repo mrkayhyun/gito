@@ -51,7 +51,7 @@ func TestParseGraphLine(t *testing.T) {
 }
 
 // graphRows lays out commits and renders each row unclipped.
-func graphRows(commits []GraphCommit) []string {
+func graphRows(commits []CommitEntry) []string {
 	var b graph.Builder
 	var rows []string
 	for _, c := range commits {

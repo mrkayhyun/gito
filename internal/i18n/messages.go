@@ -250,7 +250,7 @@ var en = map[string]string{
 	"pr.created":          "Created %s",
 
 	// ── log (log.go) ───────────────────────────────────────────────────────
-	"log.hint_list":     "↑/↓ j/k: move   g/G: top/bottom   /: search   enter: detail   q/esc: quit",
+	"log.hint_list":     "↑/↓ j/k: move   g/G: top/bottom   /: search   m: merges   t: graph   enter: detail   q/esc: quit",
 	"log.loading_more":  "loading more…",
 	"log.hint_search":   "type to filter by subject, author or hash   enter: search full history   esc: clear",
 	"log.ph_search":     "subject, author or hash...",
@@ -310,6 +310,12 @@ var en = map[string]string{
 	"log.err_value":         "%s needs a value",
 	"log.err_option":        "unknown option: %s (put -- before a path that starts with -)",
 	"log.err_s_and_g":       "-S and -G cannot be used together",
+	"log.err_merges":        "--merges and --no-merges cannot be used together",
+	"log.merge_badge":       "merge ×%d",
+	"log.graph_on":          "graph",
+	"log.diff_combined":     "combined diff of all parents",
+	"log.diff_parent":       "diff against parent %d of %d (%s)",
+	"log.hint_detail_merge": "p: next parent",
 	"log.searching_history": "searching full history…",
 	"log.full_history":      "found in full history",
 
@@ -318,7 +324,7 @@ var en = map[string]string{
 	"graph.count":     "%s commits",
 	"graph.remotes":   "with remote branches",
 	"err.no_args":     "gito %s does not take arguments.",
-	"help.log_args":   "-S text, -G regex, --author, --since, --until, paths",
+	"help.log_args":   "-S text, -G regex, --author, --since, --until, --merges, --no-merges, paths",
 	"help.blame_args": "Open blame for a file directly",
 	"help.completion": "Print a shell completion script",
 
@@ -676,7 +682,7 @@ var ko = map[string]string{
 	"pr.exists":           "이 브랜치에는 이미 열린 PR #%d이 있습니다.",
 	"pr.created":          "만들었습니다: %s",
 
-	"log.hint_list":     "↑/↓ j/k: 이동   g/G: 처음/끝   /: 검색   enter: 상세   q/esc: 종료",
+	"log.hint_list":     "↑/↓ j/k: 이동   g/G: 처음/끝   /: 검색   m: 병합   t: 그래프   enter: 상세   q/esc: 종료",
 	"log.loading_more":  "더 불러오는 중…",
 	"log.hint_search":   "제목·작성자·해시로 필터   enter: 전체 히스토리 검색   esc: 지우기",
 	"log.ph_search":     "제목, 작성자 또는 해시...",
@@ -732,6 +738,12 @@ var ko = map[string]string{
 	"log.err_value":         "%s 옵션에 값이 필요합니다",
 	"log.err_option":        "알 수 없는 옵션: %s (-로 시작하는 경로는 앞에 --를 붙이세요)",
 	"log.err_s_and_g":       "-S와 -G는 함께 쓸 수 없습니다",
+	"log.err_merges":        "--merges와 --no-merges는 함께 쓸 수 없습니다",
+	"log.merge_badge":       "병합 ×%d",
+	"log.graph_on":          "그래프",
+	"log.diff_combined":     "모든 부모와의 결합 diff",
+	"log.diff_parent":       "부모 %d/%d(%s) 대비 diff",
+	"log.hint_detail_merge": "p: 다음 부모",
 	"log.searching_history": "전체 히스토리 검색 중…",
 	"log.full_history":      "건 (전체 히스토리)",
 
@@ -740,7 +752,7 @@ var ko = map[string]string{
 	"graph.count":     "커밋 %s개",
 	"graph.remotes":   "원격 브랜치 포함",
 	"err.no_args":     "gito %s 은(는) 인자를 받지 않습니다.",
-	"help.log_args":   "-S 텍스트, -G 정규식, --author, --since, --until, 경로",
+	"help.log_args":   "-S 텍스트, -G 정규식, --author, --since, --until, --merges, --no-merges, 경로",
 	"help.blame_args": "파일의 blame을 바로 열기",
 	"help.completion": "셸 자동완성 스크립트 출력",
 
@@ -1097,7 +1109,7 @@ var ja = map[string]string{
 	"pr.exists":           "このブランチにはオープンな PR #%d がすでにあります。",
 	"pr.created":          "作成しました: %s",
 
-	"log.hint_list":     "↑/↓ j/k: 移動   g/G: 先頭/末尾   /: 検索   enter: 詳細   q/esc: 終了",
+	"log.hint_list":     "↑/↓ j/k: 移動   g/G: 先頭/末尾   /: 検索   m: マージ   t: グラフ   enter: 詳細   q/esc: 終了",
 	"log.loading_more":  "さらに読み込み中…",
 	"log.hint_search":   "件名・作者・ハッシュで絞り込み   enter: 全履歴を検索   esc: クリア",
 	"log.ph_search":     "件名、作者、ハッシュ...",
@@ -1153,6 +1165,12 @@ var ja = map[string]string{
 	"log.err_value":         "%s には値が必要です",
 	"log.err_option":        "不明なオプション: %s (- で始まるパスの前には -- を付けてください)",
 	"log.err_s_and_g":       "-S と -G は同時に使えません",
+	"log.err_merges":        "--merges と --no-merges は同時に使えません",
+	"log.merge_badge":       "マージ ×%d",
+	"log.graph_on":          "グラフ",
+	"log.diff_combined":     "全親との結合 diff",
+	"log.diff_parent":       "親 %d/%d (%s) との diff",
+	"log.hint_detail_merge": "p: 次の親",
 	"log.searching_history": "全履歴を検索中…",
 	"log.full_history":      "件 (全履歴)",
 
@@ -1161,7 +1179,7 @@ var ja = map[string]string{
 	"graph.count":     "%s 件のコミット",
 	"graph.remotes":   "リモートブランチを含む",
 	"err.no_args":     "gito %s は引数を取りません。",
-	"help.log_args":   "-S テキスト、-G 正規表現、--author、--since、--until、パス",
+	"help.log_args":   "-S テキスト、-G 正規表現、--author、--since、--until、--merges、--no-merges、パス",
 	"help.blame_args": "ファイルの blame を直接開く",
 	"help.completion": "シェル補完スクリプトを出力",
 
@@ -1518,7 +1536,7 @@ var zh = map[string]string{
 	"pr.exists":           "此分支已有打开的 PR #%d。",
 	"pr.created":          "已创建 %s",
 
-	"log.hint_list":     "↑/↓ j/k: 移动   g/G: 首/尾   /: 搜索   enter: 详情   q/esc: 退出",
+	"log.hint_list":     "↑/↓ j/k: 移动   g/G: 首/尾   /: 搜索   m: 合并   t: 图   enter: 详情   q/esc: 退出",
 	"log.loading_more":  "正在加载更多…",
 	"log.hint_search":   "按标题、作者或哈希过滤   enter: 搜索完整历史   esc: 清除",
 	"log.ph_search":     "标题、作者或哈希...",
@@ -1574,6 +1592,12 @@ var zh = map[string]string{
 	"log.err_value":         "%s 需要一个值",
 	"log.err_option":        "未知选项: %s（以 - 开头的路径前请加 --）",
 	"log.err_s_and_g":       "-S 和 -G 不能同时使用",
+	"log.err_merges":        "--merges 和 --no-merges 不能同时使用",
+	"log.merge_badge":       "合并 ×%d",
+	"log.graph_on":          "图",
+	"log.diff_combined":     "与所有父提交的组合 diff",
+	"log.diff_parent":       "与父提交 %d/%d (%s) 的 diff",
+	"log.hint_detail_merge": "p: 下一个父提交",
 	"log.searching_history": "正在搜索完整历史…",
 	"log.full_history":      "条 (完整历史)",
 
@@ -1582,7 +1606,7 @@ var zh = map[string]string{
 	"graph.count":     "%s 个提交",
 	"graph.remotes":   "包含远程分支",
 	"err.no_args":     "gito %s 不接受参数。",
-	"help.log_args":   "-S 文本、-G 正则、--author、--since、--until、路径",
+	"help.log_args":   "-S 文本、-G 正则、--author、--since、--until、--merges、--no-merges、路径",
 	"help.blame_args": "直接打开文件的 blame",
 	"help.completion": "输出 shell 补全脚本",
 

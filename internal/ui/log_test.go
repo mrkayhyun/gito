@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/mrkayhyun/gito/internal/git"
 	"github.com/mrkayhyun/gito/internal/i18n"
 )
@@ -361,6 +362,9 @@ func TestParseLogArgs(t *testing.T) {
 		{[]string{"-G", "a.*b", "--author=kim", "x.go"}, git.LogFilter{Regex: "a.*b", Author: "kim", Paths: []string{"x.go"}}},
 		{[]string{"x.go", "--since", "2 weeks ago", "--until=yesterday"}, git.LogFilter{Since: "2 weeks ago", Until: "yesterday", Paths: []string{"x.go"}}},
 		{[]string{"--", "-S", "--author"}, git.LogFilter{Paths: []string{"-S", "--author"}}},
+		{[]string{"--merges"}, git.LogFilter{Merges: git.OnlyMerges}},
+		{[]string{"src/", "--no-merges", "--author=kim"}, git.LogFilter{Merges: git.NoMerges, Author: "kim", Paths: []string{"src/"}}},
+		{[]string{"--", "--merges"}, git.LogFilter{Paths: []string{"--merges"}}},
 	}
 	for _, tc := range cases {
 		got, err := parseLogArgs(tc.args)
@@ -368,7 +372,7 @@ func TestParseLogArgs(t *testing.T) {
 			t.Errorf("parseLogArgs(%q) = %+v, %v; want %+v", tc.args, got, err, tc.want)
 		}
 	}
-	for _, args := range [][]string{{"-S"}, {"--author="}, {"--authors=x"}, {"--all"}, {"-x"}, {"-S", "a", "-G", "b"}} {
+	for _, args := range [][]string{{"-S"}, {"--author="}, {"--authors=x"}, {"--all"}, {"-x"}, {"-S", "a", "-G", "b"}, {"--merges", "--no-merges"}, {"--merges=x"}, {"--mergesx"}} {
 		if got, err := parseLogArgs(args); err == nil {
 			t.Errorf("parseLogArgs(%q) = %+v, want an error", args, got)
 		}
@@ -380,5 +384,255 @@ func TestLogTitleShowsFilter(t *testing.T) {
 	m.filter = git.LogFilter{Text: "retry", Author: "kim", Paths: []string{"src/"}}
 	if v := m.View(); !strings.Contains(v, "-S retry --author=kim src/") {
 		t.Errorf("title should show the filter:\n%s", strings.SplitN(v, "\n", 2)[0])
+	}
+}
+
+func TestLogTitleShowsMergeFilter(t *testing.T) {
+	for f, want := range map[git.MergeFilter]string{git.OnlyMerges: "--merges", git.NoMerges: "--no-merges"} {
+		if got := describeFilter(git.LogFilter{Merges: f, Paths: []string{"a"}}); got != want+" a" {
+			t.Errorf("describeFilter = %q, want %q", got, want+" a")
+		}
+	}
+}
+
+// mergeLog is a merge of feature into main with decorations, as git log
+// returns it children first.
+func mergeLog() []git.CommitEntry {
+	return []git.CommitEntry{
+		{Hash: "m0", Short: "m0", Date: "2026-01-03", Subject: "Merge branch 'feature'", Author: "Kim", Parents: []string{"b0", "f0"},
+			Refs: []git.Ref{{Name: "main", Kind: git.RefBranch, Head: true}, {Name: "v1", Kind: git.RefTag}}},
+		{Hash: "f0", Short: "f0", Date: "2026-01-02", Subject: "feature work", Author: "Kim", Parents: []string{"a0"},
+			Refs: []git.Ref{{Name: "feature", Kind: git.RefBranch}}},
+		{Hash: "b0", Short: "b0", Date: "2026-01-02", Subject: "main work", Author: "Kim", Parents: []string{"a0"}},
+		{Hash: "a0", Short: "a0", Date: "2026-01-01", Subject: "root", Author: "Kim"},
+	}
+}
+
+func sizedLog(m logModel, w, h int) logModel {
+	next, _ := m.Update(tea.WindowSizeMsg{Width: w, Height: h})
+	return next.(logModel)
+}
+
+func TestLogRowsShowMergeBadgeAndDecorations(t *testing.T) {
+	m := sizedLog(newLogModel(mergeLog()), 120, 20)
+	rows := plainLines(m.View())[3:]
+	badge := "[" + i18n.Tf("log.merge_badge", 2) + " ← feature]"
+	if !strings.HasPrefix(rows[0], "▶ m0 2026-01-03 "+badge+" (HEAD → main, tag: v1) Merge branch 'feature'") {
+		t.Errorf("merge row = %q", rows[0])
+	}
+	if !strings.HasPrefix(rows[1], "  f0 2026-01-02 (feature) feature work") || !strings.Contains(rows[1], "(Kim)") {
+		t.Errorf("decorated row = %q", rows[1])
+	}
+	if strings.Contains(rows[2], "[") || strings.Contains(rows[3], "[") {
+		t.Errorf("only merges carry a badge:\n%s", strings.Join(rows, "\n"))
+	}
+
+	// A merge whose subject names no branch shows the count alone.
+	c := mergeLog()[0]
+	c.Subject = "custom merge message"
+	c.Parents = []string{"b0", "f0", "x0"}
+	row := plainLines(sizedLog(newLogModel([]git.CommitEntry{c}), 120, 10).View())[3]
+	if !strings.Contains(row, "["+i18n.Tf("log.merge_badge", 3)+"] ") || strings.Contains(row, "←") {
+		t.Errorf("octopus row without a branch name = %q", row)
+	}
+}
+
+func TestLogStripsControlSequencesFromBadgeAndRefs(t *testing.T) {
+	esc := "\x1b"
+	c := mergeLog()[0]
+	c.Subject = "Merge branch 'evil" + esc + "]52;c;Zm9v\x07name'"
+	c.Refs = []git.Ref{{Name: "br" + esc + "]0;title\x07x", Kind: git.RefBranch}}
+	c.Author = "a\tb"
+	m := sizedLog(newLogModel([]git.CommitEntry{c}), 200, 10)
+	got := m.commits[0]
+	for _, s := range []string{got.Subject, got.Author, got.Refs[0].Name} {
+		if strings.ContainsAny(s, esc+"\x07\t") {
+			t.Errorf("control characters kept: %q", s)
+		}
+	}
+	if v := m.View(); strings.Contains(v, "]52;") || strings.Contains(v, "]0;") || strings.Contains(v, "\x07") {
+		t.Errorf("view leaks control sequences: %q", v)
+	}
+}
+
+func TestLogNarrowAndKoreanRowsFit(t *testing.T) {
+	c := mergeLog()[0]
+	c.Subject = "Merge branch '기능/로그인' " + strings.Repeat("한글 병합 메시지 ", 10)
+	c.Author = "김개발"
+	for _, graphOn := range []bool{false, true} {
+		for _, w := range []int{30, 40, 61, 80, 100} {
+			m := newLogModel(nil)
+			m.filter.Graph = graphOn
+			m = sizedLog(m.appendCommits(append([]git.CommitEntry{c}, mergeLog()[1:]...)), w, 10)
+			for i, line := range plainLines(m.View()) {
+				if i == 0 || i == 2 {
+					continue // the title is not cut, as before; line 2 is blank
+				}
+				if lw := lipgloss.Width(line); lw > w {
+					t.Errorf("graph=%v width %d: line %d is %d columns: %q", graphOn, w, i, lw, line)
+				}
+			}
+		}
+	}
+}
+
+func TestLogMergeFilterKeyCyclesAndReloads(t *testing.T) {
+	m := newLogModel(mergeLog())
+	m.truncated = true
+	m.filter.Author = "kim"
+	want := []git.MergeFilter{git.OnlyMerges, git.NoMerges, git.AllCommits}
+	for _, w := range want {
+		gen := m.gen
+		next, cmd := m.Update(keyMsg("m"))
+		m = next.(logModel)
+		if m.filter.Merges != w || m.filter.Author != "kim" {
+			t.Fatalf("after m: filter = %+v, want merges %v and the author kept", m.filter, w)
+		}
+		if cmd == nil || m.gen == gen || len(m.commits) != 0 || !m.loadingMore {
+			t.Fatalf("m must reload from the first page: cmd %v gen %d→%d commits %d", cmd != nil, gen, m.gen, len(m.commits))
+		}
+		if v := m.View(); !strings.Contains(v, i18n.T("log.loading_more")) || strings.Contains(v, i18n.T("log.no_match")) {
+			t.Errorf("reloading view:\n%s", v)
+		}
+		// A page from the load before the switch is dropped.
+		next, _ = m.Update(logPageMsg{gen: gen, skip: 0, entries: sampleCommits()})
+		if len(next.(logModel).commits) != 0 {
+			t.Fatal("a page from the previous filter must be ignored")
+		}
+		next, _ = m.Update(logPageMsg{gen: m.gen, skip: 0, entries: mergeLog()[:1]})
+		m = next.(logModel)
+		if len(m.commits) != 1 || m.loadingMore || m.truncated {
+			t.Fatalf("after reload: %d commits, loading %v, truncated %v", len(m.commits), m.loadingMore, m.truncated)
+		}
+	}
+	// An empty result after a switch says so instead of loading forever.
+	next, _ := m.Update(keyMsg("m"))
+	next, _ = next.Update(logPageMsg{gen: next.(logModel).gen, skip: 0})
+	if v := next.View(); !strings.Contains(v, i18n.T("log.none_filter")) {
+		t.Errorf("empty result view:\n%s", v)
+	}
+}
+
+func TestLogMergeFilterKeyIsTextWhileSearching(t *testing.T) {
+	m := newLogModel(mergeLog())
+	m = typeInto(t, m, "/m")
+	if m.filter.Merges != git.AllCommits || m.search.Value() != "m" {
+		t.Errorf("m in the search input must be typed: filter %+v, query %q", m.filter, m.search.Value())
+	}
+}
+
+func TestLogGraphToggleDrawsLanes(t *testing.T) {
+	m := sizedLog(newLogModel(mergeLog()), 100, 20)
+	if strings.Contains(m.View(), "─┐") {
+		t.Fatal("the graph is off by default")
+	}
+	next, cmd := m.Update(keyMsg("t"))
+	m = next.(logModel)
+	if !m.filter.Graph || cmd == nil || len(m.commits) != 0 {
+		t.Fatalf("t must turn the graph on and reload: graph %v cmd %v", m.filter.Graph, cmd != nil)
+	}
+	next, _ = m.Update(logPageMsg{gen: m.gen, skip: 0, entries: mergeLog()})
+	m = next.(logModel)
+	rows := plainLines(m.View())[3:]
+	want := []string{
+		"▶ ◉─┐ m0 ",
+		"  │ ● f0 ",
+		"  ● │ b0 ",
+		"  ●─┘ a0 ",
+	}
+	for i, w := range want {
+		if !strings.HasPrefix(rows[i], w) {
+			t.Errorf("row %d = %q, want prefix %q", i, rows[i], w)
+		}
+	}
+	if !strings.Contains(rows[0], i18n.Tf("log.merge_badge", 2)) {
+		t.Errorf("the badge stays with the graph on: %q", rows[0])
+	}
+	if v := m.View(); !strings.Contains(strings.SplitN(v, "\n", 2)[0], i18n.T("log.graph_on")) {
+		t.Errorf("the title should say the graph is on:\n%s", v)
+	}
+
+	// Pages keep extending the same layout.
+	if len(m.rows) != len(m.commits) {
+		t.Fatalf("rows %d for %d commits", len(m.rows), len(m.commits))
+	}
+
+	// A search shows a subset, where lanes would be wrong, so they hide.
+	searched := typeInto(t, m, "/feature")
+	if v := stripANSI(searched.View()); strings.Contains(v, "●") || !strings.Contains(v, "feature work") {
+		t.Errorf("lanes should hide while searching:\n%s", v)
+	}
+
+	next, cmd = m.Update(keyMsg("t"))
+	m = next.(logModel)
+	if m.filter.Graph || cmd == nil || m.rows != nil {
+		t.Errorf("t again must turn the graph off and reload")
+	}
+}
+
+func TestLogGraphPagesContinueLanes(t *testing.T) {
+	m := newLogModel(nil)
+	m.filter.Graph = true
+	all := mergeLog()
+	m = m.appendCommits(all[:2])
+	next, _ := m.Update(logPageMsg{gen: m.gen, skip: 2, entries: all[2:]})
+	m = next.(logModel)
+	one := newLogModel(nil)
+	one.filter.Graph = true
+	one = one.appendCommits(all)
+	for i := range all {
+		if a, b := m.rows[i].Render(0, "*"), one.rows[i].Render(0, "*"); a != b {
+			t.Errorf("row %d paged %q, whole %q", i, a, b)
+		}
+	}
+}
+
+func TestLogDetailPicksParentOfMerge(t *testing.T) {
+	m := sizedLog(newLogModel(mergeLog()), 100, 20)
+	next, cmd := m.Update(enterKey())
+	m = next.(logModel)
+	if cmd == nil || m.pane != paneDetail {
+		t.Fatal("enter opens the detail")
+	}
+	next, _ = m.Update(detailReadyMsg{hash: "m0", content: "combined", parents: []string{"b0", "f0"}})
+	m = next.(logModel)
+	if v := stripANSI(m.View()); !strings.Contains(v, i18n.T("log.diff_combined")) || !strings.Contains(v, "combined") {
+		t.Errorf("a merge opens on the combined diff:\n%s", v)
+	}
+	for n := 1; n <= 2; n++ {
+		next, cmd = m.Update(keyMsg("p"))
+		m = next.(logModel)
+		if cmd == nil || m.detailParent != n || m.vpReady {
+			t.Fatalf("p #%d: parent %d, cmd %v", n, m.detailParent, cmd != nil)
+		}
+		// The diff of the previous choice arrives late and is dropped.
+		next, _ = m.Update(detailReadyMsg{hash: "m0", parent: n - 1, content: "stale"})
+		if next.(logModel).vpReady {
+			t.Fatal("a diff for another parent must be ignored")
+		}
+		next, _ = m.Update(detailReadyMsg{hash: "m0", parent: n, content: "against parent"})
+		m = next.(logModel)
+		v := stripANSI(m.View())
+		if !strings.Contains(v, i18n.Tf("log.diff_parent", n, 2, m.detailParents[n-1])) || !strings.Contains(v, "against parent") {
+			t.Errorf("parent %d view:\n%s", n, v)
+		}
+	}
+	next, cmd = m.Update(keyMsg("p"))
+	if m = next.(logModel); m.detailParent != 0 || cmd == nil {
+		t.Errorf("p after the last parent returns to the combined diff")
+	}
+
+	// q goes back; the next detail starts on the combined diff again.
+	next, _ = m.Update(keyMsg("q"))
+	next, _ = next.Update(keyMsg("j"))
+	next, _ = next.Update(enterKey())
+	m = next.(logModel)
+	if m.detailParent != 0 || m.detailParents != nil {
+		t.Errorf("a new detail must reset the parent choice: %d %v", m.detailParent, m.detailParents)
+	}
+	next, _ = m.Update(detailReadyMsg{hash: "f0", content: "plain", parents: []string{"a0"}})
+	next, cmd = next.Update(keyMsg("p"))
+	if m = next.(logModel); cmd != nil || m.detailParent != 0 || strings.Contains(stripANSI(m.View()), i18n.T("log.diff_combined")) {
+		t.Errorf("p does nothing on a commit with one parent")
 	}
 }

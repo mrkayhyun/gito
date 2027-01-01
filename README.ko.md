@@ -67,7 +67,7 @@ gito blame main.go
 | --- | --- | --- |
 | [`status`](docs/commands.md#status) | 파일 전체 또는 선택한 변경 구간만 스테이징 | `d` 차이 보기 · `n` / `p` 구간 이동 · `Space` 적용 |
 | [`commit`](docs/commands.md#commit) | 5단계로 커밋 메시지 작성 | `y` 커밋 · `e` 편집 · 확인 화면에서 `a` 이전 커밋 수정 |
-| [`log [option] [path...]`](docs/commands.md#log) | 제목·작성자·해시·변경 내용·날짜로 커밋 검색 | `/` 검색 · `Enter` 검색 확정 후 다시 눌러 상세 보기 |
+| [`log [option] [path...]`](docs/commands.md#log) | 제목·작성자·해시·변경 내용·날짜로 커밋 검색 | `/` 검색 · `m` 병합 필터 · `t` 그래프 · `Enter` 검색 확정 후 다시 눌러 상세 보기 |
 | [`branch`](docs/commands.md#branch) | 브랜치 검색·전환·생성·이름 변경·삭제 | `Enter` 전환 · `Ctrl+B` 생성 · `Ctrl+R` 이름 변경 |
 | [`diff`](docs/commands.md#diff) | 브랜치나 태그 두 개 비교 | `Enter`로 기준과 대상을 차례로 선택 |
 | [`stash`](docs/commands.md#stash) | 추적 중인 파일의 변경 사항을 임시 저장하거나 복원 | `s` 파일 선택 · 선택 화면에서 `h` 구간 보기 · `p` 복원 후 제거 |

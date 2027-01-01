@@ -33,7 +33,7 @@ var (
 // graphModel is the `gito graph` screen: the commit history with branches and
 // merges drawn as lanes. Enter opens the same detail screen as `gito log`.
 type graphModel struct {
-	commits []git.GraphCommit
+	commits []git.CommitEntry
 	rows    []graph.Row    // rows[i] is the layout of commits[i]
 	builder *graph.Builder // open lanes after the last loaded commit
 
@@ -51,7 +51,7 @@ type graphModel struct {
 
 type graphPageMsg struct {
 	gen, skip int
-	commits   []git.GraphCommit
+	commits   []git.CommitEntry
 	err       error
 }
 
@@ -73,7 +73,7 @@ func oneLine(s string) string {
 }
 
 // addPage lays out the commits that follow the loaded ones.
-func (m graphModel) addPage(skip int, commits []git.GraphCommit) graphModel {
+func (m graphModel) addPage(skip int, commits []git.CommitEntry) graphModel {
 	if skip != len(m.commits) {
 		return m
 	}
@@ -176,10 +176,9 @@ func (m graphModel) updateKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		d := newLogModel(nil)
 		d.width, d.height = m.width, m.height
-		d.pane = paneDetail
-		d.detail = m.commits[m.cursor].CommitEntry
+		d, cmd := d.openDetail(m.commits[m.cursor])
 		m.detail = &d
-		return m, fetchDetail(d.detail.Hash)
+		return m, cmd
 	default:
 		return m, nil
 	}
@@ -278,7 +277,7 @@ func refSegments(refs []git.Ref) []segment {
 	return append(segs, segment{") ", refPunctStyle})
 }
 
-func isHead(c git.GraphCommit) bool {
+func isHead(c git.CommitEntry) bool {
 	for _, r := range c.Refs {
 		if r.Head {
 			return true

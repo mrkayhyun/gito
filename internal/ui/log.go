@@ -12,6 +12,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/mrkayhyun/gito/internal/git"
+	"github.com/mrkayhyun/gito/internal/graph"
 	"github.com/mrkayhyun/gito/internal/i18n"
 	"github.com/mrkayhyun/gito/internal/style"
 )
@@ -30,6 +31,7 @@ var (
 	selMsg     = msgStyle.Bold(true).Background(style.SelBg)
 	selAuthor  = authorStyle.Background(style.SelBg)
 	cursorGlyp = lipgloss.NewStyle().Foreground(style.Accent).Bold(true)
+	mergeStyle = lipgloss.NewStyle().Foreground(style.Purple).Bold(true)
 )
 
 // ── model ────────────────────────────────────────────────────────────────────
@@ -74,8 +76,21 @@ type logModel struct {
 	// loadingMore is true while the next page of history is being read.
 	loadingMore bool
 	pageErr     error
+	// gen is bumped when m or t reloads the list, so pages read for the
+	// previous filter are dropped.
+	gen int
+
+	// With filter.Graph, rows[i] is the lane layout of commits[i] and builder
+	// holds the lanes open after the last loaded commit.
+	rows    []graph.Row
+	builder *graph.Builder
 
 	detail git.CommitEntry // commit shown in the detail pane
+	// detailParents are the recorded parents of the detail commit, read with
+	// the detail. For a merge, detailParent picks the diff: 0 is git's
+	// combined diff, n compares with parent n.
+	detailParents []string
+	detailParent  int
 
 	vp        viewport.Model
 	vpReady   bool
@@ -89,7 +104,57 @@ func newLogModel(commits []git.CommitEntry) logModel {
 	search := textinput.New()
 	search.Placeholder = i18n.T("log.ph_search")
 	search.CharLimit = 200
-	return logModel{commits: commits, search: search}
+	return logModel{search: search, builder: &graph.Builder{}}.appendCommits(commits)
+}
+
+// cleanCommit removes terminal control sequences from the repository text of
+// c and folds its whitespace, so each field fits on one line.
+func cleanCommit(c git.CommitEntry) git.CommitEntry {
+	c.Subject, c.Author = oneLine(c.Subject), oneLine(c.Author)
+	if c.Refs != nil {
+		refs := make([]git.Ref, len(c.Refs))
+		for i, r := range c.Refs {
+			r.Name = oneLine(r.Name)
+			refs[i] = r
+		}
+		c.Refs = refs
+	}
+	return c
+}
+
+// appendCommits adds the next loaded commits and, with the graph on, lays
+// out their lanes after the ones already placed.
+func (m logModel) appendCommits(entries []git.CommitEntry) logModel {
+	if m.builder == nil {
+		m.builder = &graph.Builder{}
+	}
+	for _, c := range entries {
+		c = cleanCommit(c)
+		m.commits = append(m.commits, c)
+		if m.filter.Graph {
+			m.rows = append(m.rows, m.builder.Next(graph.Commit{Hash: c.Hash, Parents: c.Parents}))
+		}
+	}
+	return m
+}
+
+// reload drops the loaded list and reads it again from the first page, after
+// m or t changed what git log returns. The search text stays.
+func (m logModel) reload() (logModel, tea.Cmd) {
+	m = m.cancelDeep()
+	m.deepQuery, m.deepDone, m.deepResults, m.deepErr = "", false, nil, nil
+	m.gen++
+	m.commits, m.rows, m.builder = nil, nil, &graph.Builder{}
+	m.cursor, m.offset = 0, 0
+	m.truncated, m.pageErr = false, nil
+	m.loadingMore = true
+	return m, loadPage(m.gen, 0, m.filter)
+}
+
+// graphShown reports whether the list draws lanes: the graph is on and the
+// whole loaded list is shown, since lanes of a search result would be wrong.
+func (m logModel) graphShown() bool {
+	return m.filter.Graph && strings.TrimSpace(m.search.Value()) == "" && len(m.rows) == len(m.commits)
 }
 
 // matchCommit reports whether c matches every whitespace-separated term of
@@ -149,7 +214,7 @@ func (m logModel) maybeLoadMore() (logModel, tea.Cmd) {
 		return m, nil
 	}
 	m.loadingMore = true
-	return m, loadPage(len(m.commits), m.filter)
+	return m, loadPage(m.gen, len(m.commits), m.filter)
 }
 
 // deepPending reports whether a full-history search for the current query is
@@ -160,7 +225,15 @@ func (m logModel) deepPending() bool {
 
 // ── tea messages ─────────────────────────────────────────────────────────────
 
-type detailReadyMsg struct{ content string }
+// detailReadyMsg carries a commit detail. parent is 0 for git show and n for
+// the diff against parent n; a message for another commit or choice is stale.
+// parents is set with the git show detail.
+type detailReadyMsg struct {
+	hash    string
+	parent  int
+	content string
+	parents []string
+}
 
 type deepSearchMsg struct {
 	query   string
@@ -169,15 +242,16 @@ type deepSearchMsg struct {
 }
 
 type logPageMsg struct {
+	gen     int
 	skip    int
 	entries []git.CommitEntry
 	err     error
 }
 
-func loadPage(skip int, f git.LogFilter) tea.Cmd {
+func loadPage(gen, skip int, f git.LogFilter) tea.Cmd {
 	return func() tea.Msg {
 		entries, err := git.GetLogPage(skip, logLimit, f)
-		return logPageMsg{skip: skip, entries: entries, err: err}
+		return logPageMsg{gen: gen, skip: skip, entries: entries, err: err}
 	}
 }
 
@@ -194,10 +268,31 @@ func fetchDetail(hash string) tea.Cmd {
 	return func() tea.Msg {
 		out, err := git.GetCommitDetail(hash)
 		if err != nil {
-			return detailReadyMsg{"Error loading detail: " + err.Error()}
+			return detailReadyMsg{hash: hash, content: "Error loading detail: " + err.Error()}
 		}
-		return detailReadyMsg{out}
+		parents, _ := git.GetParents(hash) // without them the parent choice is off
+		return detailReadyMsg{hash: hash, content: out, parents: parents}
 	}
+}
+
+// fetchParentDiff reads the diff of hash against parent, its parent number n.
+func fetchParentDiff(hash, parent string, n int) tea.Cmd {
+	return func() tea.Msg {
+		out, err := git.GetParentDiff(hash, parent)
+		if err != nil {
+			out = "Error loading detail: " + err.Error()
+		}
+		return detailReadyMsg{hash: hash, parent: n, content: out}
+	}
+}
+
+// openDetail shows c in the detail pane, starting on git show's output.
+func (m logModel) openDetail(c git.CommitEntry) (logModel, tea.Cmd) {
+	m.pane = paneDetail
+	m.vpReady = false
+	m.detail = c
+	m.detailParents, m.detailParent = nil, 0
+	return m, fetchDetail(c.Hash)
 }
 
 // ── Init ─────────────────────────────────────────────────────────────────────
@@ -222,6 +317,12 @@ func (m logModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	// ---- detail content loaded ----
 	case detailReadyMsg:
+		if msg.hash != "" && (msg.hash != m.detail.Hash || msg.parent != m.detailParent) {
+			return m, nil // for another commit or parent choice
+		}
+		if msg.hash != "" && msg.parent == 0 {
+			m.detailParents = msg.parents
+		}
 		m.vpContent = msg.content
 		m.vp = viewport.New(m.width, m.detailHeight())
 		m.vp.SetContent(msg.content)
@@ -235,14 +336,17 @@ func (m logModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.deepCancel = nil
 		m.deepDone = true
-		m.deepResults = msg.results
+		m.deepResults = nil
+		for _, c := range msg.results {
+			m.deepResults = append(m.deepResults, cleanCommit(c))
+		}
 		m.deepErr = msg.err
 		m.cursor, m.offset = 0, 0
 		return m, nil
 
 	// ---- next page of history ----
 	case logPageMsg:
-		if msg.skip != len(m.commits) {
+		if msg.gen != m.gen || msg.skip != len(m.commits) {
 			return m, nil // stale
 		}
 		m.loadingMore = false
@@ -251,7 +355,7 @@ func (m logModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.truncated = false // stop retrying on every keypress
 			return m, nil
 		}
-		m.commits = append(m.commits, msg.entries...)
+		m = m.appendCommits(msg.entries)
 		m.truncated = len(msg.entries) == logLimit
 		return m, nil
 
@@ -352,6 +456,12 @@ func (m logModel) updateList(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "/":
 		m.searching = true
 		return m, m.search.Focus()
+	case "m": // all → merges only → no merges
+		m.filter.Merges = (m.filter.Merges + 1) % 3
+		return m.reload()
+	case "t":
+		m.filter.Graph = !m.filter.Graph
+		return m.reload()
 	case "up", "k":
 		if m.cursor > 0 {
 			m.cursor--
@@ -383,10 +493,7 @@ func (m logModel) updateList(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if m.cursor >= len(commits) {
 			return m, nil
 		}
-		m.pane = paneDetail
-		m.vpReady = false
-		m.detail = commits[m.cursor]
-		return m, fetchDetail(m.detail.Hash)
+		return m.openDetail(commits[m.cursor])
 	}
 	return m, nil
 }
@@ -397,6 +504,17 @@ func (m logModel) updateDetail(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.pane = paneList
 		m.vpReady = false
 		return m, nil
+	case "p":
+		n := len(m.detailParents)
+		if n < 2 {
+			break
+		}
+		m.detailParent = (m.detailParent + 1) % (n + 1)
+		m.vpReady = false
+		if m.detailParent == 0 {
+			return m, fetchDetail(m.detail.Hash)
+		}
+		return m, fetchParentDiff(m.detail.Hash, m.detailParents[m.detailParent-1], m.detailParent)
 	}
 	if m.vpReady {
 		var cmd tea.Cmd
@@ -417,6 +535,10 @@ func (m logModel) View() string {
 
 func (m logModel) viewList() string {
 	var sb strings.Builder
+	width := m.width
+	if width <= 0 {
+		width = 80
+	}
 
 	// header
 	commits := m.filtered()
@@ -425,6 +547,9 @@ func (m logModel) viewList() string {
 		title += "  ›  " + d
 	}
 	sb.WriteString(style.Title.Render(title))
+	if m.filter.Graph {
+		sb.WriteString(style.Dimmed.Render("  · " + i18n.T("log.graph_on")))
+	}
 	total := fmt.Sprintf("%d", len(m.commits))
 	if m.truncated {
 		total += "+"
@@ -448,61 +573,50 @@ func (m logModel) viewList() string {
 		sb.WriteString(style.Failure.Render("  " + m.pageErr.Error()))
 	}
 	sb.WriteString("\n")
+	hint := i18n.T("log.hint_list")
 	if m.searching {
-		sb.WriteString(style.Dimmed.Render(i18n.T("log.hint_search")))
-	} else {
-		sb.WriteString(style.Dimmed.Render(i18n.T("log.hint_list")))
+		hint = i18n.T("log.hint_search")
 	}
+	sb.WriteString(style.Dimmed.Render(fitWidth(hint, width-2))) // Dimmed pads both sides
 	sb.WriteString("\n\n")
 	if m.searching || m.search.Value() != "" {
 		sb.WriteString(style.Label.Render(i18n.T("common.search")) + m.search.View() + "\n\n")
 	}
 
 	if len(commits) == 0 {
-		if m.deepPending() {
+		if m.deepPending() || m.loadingMore {
 			return sb.String()
 		}
 		key := "log.no_match"
-		if m.truncated && strings.TrimSpace(m.search.Value()) != m.deepQuery {
+		switch {
+		case len(m.commits) == 0:
+			key = "log.none_filter" // a reload after m found nothing
+		case m.truncated && strings.TrimSpace(m.search.Value()) != m.deepQuery:
 			key = "log.no_match_more" // local miss; history beyond the first page is unsearched
 		}
-		sb.WriteString(style.Dimmed.Render(i18n.T(key)) + "\n")
+		msg := i18n.T(key)
+		if key == "log.none_filter" {
+			msg = "  " + msg
+		}
+		sb.WriteString(style.Dimmed.Render(msg) + "\n")
 		return sb.String()
 	}
 
 	vis := m.visibleRows()
-	end := m.offset + vis
-	if end > len(commits) {
-		end = len(commits)
+	end := min(m.offset+vis, len(commits))
+	lanes, pad := 0, 0
+	if m.graphShown() {
+		lanes = graphLaneLimit(width)
+		for i := m.offset; i < end; i++ {
+			pad = max(pad, m.rows[i].Pad(lanes))
+		}
 	}
-
-	maxSubject := m.width - 30 // leave room for hash + date + author
-	if maxSubject < 20 {
-		maxSubject = 20
-	}
-
 	for i := m.offset; i < end; i++ {
-		c := commits[i]
-		subj := c.Subject
-		if len([]rune(subj)) > maxSubject {
-			subj = string([]rune(subj)[:maxSubject-1]) + "…"
+		cells := ""
+		if m.graphShown() {
+			cells = renderGraphCells(m.rows[i], lanes, pad, isHead(commits[i]))
 		}
-
-		if i == m.cursor {
-			sb.WriteString(cursorGlyp.Render("▶") + " ")
-			sb.WriteString(selHash.Render(c.Short) + " ")
-			sb.WriteString(selDate.Render(c.Date) + " ")
-			sb.WriteString(selMsg.Render(subj) + " ")
-			sb.WriteString(selAuthor.Render("(" + c.Author + ")"))
-			sb.WriteString(selBar.Render(""))
-		} else {
-			sb.WriteString("  ")
-			sb.WriteString(hashStyle.Render(c.Short) + " ")
-			sb.WriteString(dateStyle.Render(c.Date) + " ")
-			sb.WriteString(msgStyle.Render(subj) + " ")
-			sb.WriteString(authorStyle.Render("(" + c.Author + ")"))
-		}
-		sb.WriteString("\n")
+		sb.WriteString(renderLogRow(commits[i], i == m.cursor, cells, pad, width) + "\n")
 	}
 
 	// Header (3 lines) + visibleRows rows fill the screen exactly; a trailing
@@ -510,15 +624,85 @@ func (m logModel) viewList() string {
 	return strings.TrimSuffix(sb.String(), "\n")
 }
 
+// mergeSegments renders the badge of a merge commit: its number of parents
+// and, when the subject names it, the merged branch.
+func mergeSegments(c git.CommitEntry) []segment {
+	if !c.IsMerge() {
+		return nil
+	}
+	text := i18n.Tf("log.merge_badge", len(c.Parents))
+	if b := oneLine(git.MergedBranch(c.Subject)); b != "" {
+		text += " ← " + b
+	}
+	return []segment{{"[" + text + "] ", mergeStyle}}
+}
+
+// renderLogRow draws one commit in width columns: cursor, optional lanes
+// (cells, pad columns wide), hash, then on terminals 60 columns or wider the
+// date, then the merge badge, refs and subject, and the author when room is
+// left. Text is cut by display width, so Hangul counts as two columns.
+func renderLogRow(c git.CommitEntry, sel bool, cells string, pad, width int) string {
+	prefix := "  "
+	hs, ds, ms, as := hashStyle, dateStyle, msgStyle, authorStyle
+	if sel {
+		prefix = graphCursorMark
+		hs, ds, ms, as = selHash, selDate, selMsg, selAuthor
+	}
+	line := prefix
+	budget := width - 2
+	if cells != "" {
+		line += cells + " "
+		budget -= pad + 1
+	}
+	line += hs.Render(c.Short) + " "
+	budget -= lipgloss.Width(c.Short) + 1
+
+	var segs, tail []segment
+	tailWidth := 0
+	if width >= 60 {
+		segs = append(segs, segment{c.Date + " ", ds})
+		author := fitWidth(c.Author, 16)
+		tail = []segment{{" (" + author + ")", as}}
+		tailWidth = lipgloss.Width(author) + 3
+		if budget-lipgloss.Width(c.Date)-1-tailWidth < 10 {
+			tail, tailWidth = nil, 0
+		}
+	}
+	segs = append(segs, mergeSegments(c)...)
+	segs = append(segs, refSegments(c.Refs)...)
+	segs = append(segs, segment{c.Subject, ms})
+	line += fitSegments(segs, budget-tailWidth)
+	if tail != nil {
+		line += fitSegments(tail, tailWidth)
+	}
+	return line
+}
+
 func (m logModel) viewDetail() string {
 	c := m.detail
 
+	width := m.width
+	if width <= 0 {
+		width = 80
+	}
+	hint := i18n.T("log.hint_detail")
+	if n := len(m.detailParents); n > 1 {
+		mode := i18n.T("log.diff_combined")
+		if m.detailParent > 0 {
+			p := m.detailParents[m.detailParent-1]
+			if len(p) > 7 {
+				p = p[:7]
+			}
+			mode = i18n.Tf("log.diff_parent", m.detailParent, n, p)
+		}
+		hint = mode + "   " + i18n.T("log.hint_detail_merge") + "   " + hint
+	}
 	header := style.Title.Render("gito log  ›  detail") + "\n" +
 		hashStyle.Render(c.Short) + "  " +
 		dateStyle.Render(c.Date) + "  " +
 		msgStyle.Render(c.Subject) + "  " +
 		authorStyle.Render("("+c.Author+")") + "\n" +
-		style.Dimmed.Render(i18n.T("log.hint_detail")) + "\n\n"
+		style.Dimmed.Render(fitWidth(hint, width-2)) + "\n\n"
 
 	if !m.vpReady {
 		return header + style.Dimmed.Render("  "+i18n.T("common.loading"))
@@ -552,6 +736,13 @@ next:
 		}
 		if !strings.HasPrefix(arg, "-") {
 			f.Paths = append(f.Paths, arg)
+			continue
+		}
+		if mf, ok := map[string]git.MergeFilter{"--merges": git.OnlyMerges, "--no-merges": git.NoMerges}[arg]; ok {
+			if f.Merges != git.AllCommits && f.Merges != mf {
+				return f, errors.New(i18n.T("log.err_merges"))
+			}
+			f.Merges = mf
 			continue
 		}
 		for _, o := range options {
@@ -596,6 +787,12 @@ func describeFilter(f git.LogFilter) string {
 			parts = append(parts, o.name+o.value)
 		}
 	}
+	switch f.Merges {
+	case git.OnlyMerges:
+		parts = append(parts, "--merges")
+	case git.NoMerges:
+		parts = append(parts, "--no-merges")
+	}
 	return strings.Join(append(parts, f.Paths...), " ")
 }
 
@@ -624,7 +821,7 @@ func RunLog(args []string) {
 	}
 
 	m := newLogModel(entries)
-	m.filter = filter
+	m.filter = filter // the graph starts off, so no lanes are laid out yet
 	m.truncated = len(entries) == logLimit
 	p := newProgram(m, tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {
