@@ -12,14 +12,20 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 
 ## [Unreleased]
 
+## [1.7.0] - 2027-01-01
+
 ### Added
 
-- `gito pr` shows the current branch's GitHub pull request (number, title, state, review decision and a check summary), lists your open pull requests and those waiting for your review, checks one out with `gh pr checkout`, and opens a new one with `gh pr create`. It runs your own `gh` in the background and never handles a token; without `gh` or a login it only explains what is missing. The new pull request form fills the title and body from the commits since the base branch, and `ctrl+g` asks the configured AI provider for a draft, with the same secret masking as AI commit messages. Checkout and create ask first.
+- `gito pr` shows the current branch's GitHub pull request (number, title, state, review decision and a check summary), lists your open pull requests and those waiting for your review, checks one out with `gh pr checkout`, and opens a new one with `gh pr create`. It runs your own `gh` in the background and never handles a token; without `gh` or a login it only explains what is missing. The new pull request form fills the title and body from the commits since the base branch, and `ctrl+g` asks the configured AI provider for a draft, with the same secret masking as AI commit messages. Checkout and create ask first. `gito help`, the menu and shell completion list it. (#86)
+
+### Changed
+
+- **Behavior change:** building from source (`go install github.com/mrkayhyun/gito@latest`) now needs Go 1.25 or newer instead of 1.24.7, because golang.org/x/text 0.39.0 and later require it. With an older Go, `go install` downloads a Go 1.25 toolchain when `GOTOOLCHAIN` is `auto` (the default), and stops with a `requires go >= 1.25.0` error when it is `local`, as in the official `golang` Docker images. Release binaries, Homebrew and Scoop are not affected; release binaries are now built with Go 1.26. (#87)
 
 ### Security
 
-- Update golang.org/x/text from 0.3.8 to 0.39.0, which fixes an infinite loop on invalid input. x/text 0.39.0 needs Go 1.25, so building from source (`go install`) now needs Go 1.25 or newer instead of 1.24.7. Release binaries are built with Go 1.26.
-- Update golang.org/x/text to 0.41.0 (panic in `secure/precis` on crafted input) and golang.org/x/sys to 0.47.0 (integer overflow in `windows.NewNTUnicodeString`). gito calls neither function. The minimum Go version stays 1.25.
+- Update golang.org/x/text from 0.3.8 to 0.41.0. 0.39.0 fixes an infinite loop in `unicode/norm` on invalid UTF-8 ([GHSA-jpjm-c3r5-q96r](https://github.com/advisories/GHSA-jpjm-c3r5-q96r), CVE-2026-56852, GO-2026-5970), and 0.41.0 fixes a panic in `secure/precis` on crafted input (CVE-2026-56851, GO-2026-6629). The gito binary links only `x/text/transform` (on Windows, through Bubble Tea) and never called either affected package, but dependency scanners reported the old version. (#87, #88)
+- Update golang.org/x/sys to 0.47.0, which fixes an integer overflow in `windows.NewNTUnicodeString` (GO-2026-5024). gito does not call it. (#88)
 
 ## [1.6.1] - 2026-12-31
 
@@ -168,7 +174,8 @@ The `v0.2.0` tag sits on a side branch of the history that was never merged
 into the `v1.1.x` line. Its `rebase`, `cherry-pick`, `undo` and `worktree`
 commands first shipped in 1.2.0.
 
-[Unreleased]: https://github.com/mrkayhyun/gito/compare/v1.6.1...HEAD
+[Unreleased]: https://github.com/mrkayhyun/gito/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/mrkayhyun/gito/compare/v1.6.1...v1.7.0
 [1.6.1]: https://github.com/mrkayhyun/gito/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/mrkayhyun/gito/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/mrkayhyun/gito/compare/v1.4.0...v1.5.0
