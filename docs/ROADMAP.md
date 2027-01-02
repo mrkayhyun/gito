@@ -2,7 +2,7 @@
 
 > English summary: [ROADMAP.en.md](ROADMAP.en.md)
 
-이 문서는 gito를 앞으로 어떻게 발전시킬지 정리한 계획입니다. 최신 릴리스는 v1.7.0이며, 모든 항목은 이슈와 PR로 논의하고 바꿀 수 있습니다. 항목 크기는 대략적인 작업량입니다: S(하루 이내), M(며칠), L(1주 이상).
+이 문서는 gito를 앞으로 어떻게 발전시킬지 정리한 계획입니다. 최신 릴리스는 v1.8.0이며, 모든 항목은 이슈와 PR로 논의하고 바꿀 수 있습니다. 항목 크기는 대략적인 작업량입니다: S(하루 이내), M(며칠), L(1주 이상).
 
 ## 비전과 원칙
 
@@ -20,11 +20,11 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 - 다국어 메시지: en, ko, ja, zh (`internal/i18n/messages.go`).
 - AI 커밋 메시지: OrcaRouter 기본, OpenAI 호환 제공자 선택 가능 (`internal/ai`, `docs/ai-commit.md`).
 - 설정 파일: `./gito.json` 또는 `~/.config/gito/config.json`에서 `lang`, `theme`, `commit_types`, `protected_branches`, `keys`, `hooks`, `hooks_policy`를 읽습니다 (`internal/config`).
-- 릴리스: 태그 기반 GoReleaser, linux/darwin/windows 및 amd64/arm64 빌드, Homebrew tap 배포 (`.goreleaser.yaml`, `.github/workflows/release.yml`). 최신 태그는 v1.7.0입니다.
+- 릴리스: 태그 기반 GoReleaser, linux/darwin/windows 및 amd64/arm64 빌드, Homebrew tap 배포 (`.goreleaser.yaml`, `.github/workflows/release.yml`). 최신 태그는 v1.8.0입니다.
 - CI(`.github/workflows/ci.yml`): gofmt, build, vet, `go test -race`(커버리지 요약 포함), gosec, 설치 스모크 테스트, shellcheck. windows-latest 러너는 Go 1.25로 build와 test(-race 제외)만 실행합니다. build-test는 ubuntu-latest와 macos-latest, Go 1.25와 Go 1.26의 조합 4개로 실행하고, gofmt, gosec, 커버리지 요약은 ubuntu-latest와 Go 1.25 조합에서만 실행합니다. Dependabot이 주간 단위로 의존성을 갱신합니다.
 - 테스트 커버리지: `internal/git` 약 84%, `internal/ai` 약 80%, `internal/i18n` 약 93%, `internal/config` 약 89%, `internal/hooks` 약 87%.
 - `internal/ui` 테스트가 있는 명령: 서브커맨드 화면 모두(blame, branch, cherry-pick, commit, config, conflict, diff, hooks(run 포함), log, pr, rebase, reflog, remote, stash(push 포함), status(hunk 단위 스테이징), tag, undo, worktree)와 메뉴.
-- 변경 내역: `CHANGELOG.md`(Keep a Changelog 형식, v1.7.0까지 작성)와 GitHub 릴리스 노트(GoReleaser 생성)를 함께 씁니다. 릴리스 주기는 4~6주이며 `CONTRIBUTING.md`에 적혀 있습니다.
+- 변경 내역: `CHANGELOG.md`(Keep a Changelog 형식, v1.8.0까지 작성)와 GitHub 릴리스 노트(GoReleaser 생성)를 함께 씁니다. 릴리스 주기는 4~6주이며 `CONTRIBUTING.md`에 적혀 있습니다.
 - 아직 없는 것: 릴리스 노트와 `CHANGELOG.md`를 자동으로 맞추는 도구. 지금은 릴리스 PR에서 손으로 옮깁니다.
 
 ## P0. 안정성과 품질
@@ -69,7 +69,7 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 
 ### A. 일상 작업 흐름
 
-- [x] **A1. `gito sync` (M)**: fetch, `pull --ff-only`, push를 한 화면에서 처리하고 ahead/behind를 보여 줍니다. v1.6에는 강제 push를 넣지 않았고, v1.8에서 `--force-with-lease`와 직접 입력 확인으로만 추가합니다(B2, B4는 완료). 완료 기준: 자동 merge 없이 세 동작이 동작하고 테스트가 있습니다. (강제 push는 v1.8 후속 작업, 2027-01-01에 v1.7에서 옮김)
+- [x] **A1. `gito sync` (M)**: fetch, `pull --ff-only`, push를 한 화면에서 처리하고 ahead/behind를 보여 줍니다. v1.6에는 강제 push를 넣지 않았고, v1.9에서 `--force-with-lease`와 직접 입력 확인으로만 추가합니다(B2, B4는 완료). 완료 기준: 자동 merge 없이 세 동작이 동작하고 테스트가 있습니다. (강제 push는 v1.9 후속 작업, 2027-01-01에 v1.7에서 v1.8로, 2027-01-02에 v1.9로 옮김)
 - [ ] **A2. `gito merge` (M)**: 브랜치를 골라 merge하고 `--no-ff`, abort, continue를 지원하며 충돌은 기존 충돌 도우미로 넘깁니다. 완료 기준: 충돌 있는 merge를 TUI 안에서 끝낼 수 있습니다.
 - [ ] **A3. 로그에서 amend와 fixup (M)**: 선택한 커밋에 `commit --fixup`을 만들고 HEAD를 reword합니다. 완료 기준: 로그 화면에서 fixup 커밋을 만들고 rebase 화면에서 autosquash할 수 있습니다.
 - [ ] **A4. rebase 화면의 빈틈 (M)**: 순서 변경(K/J)과 reword, drop, squash, fixup은 이미 지원하며, 빠진 것은 `edit`뿐입니다. `edit`를 넣을지 먼저 정하고(A2의 continue 흐름과 겹침), 넣으면 테스트와 함께 추가합니다. 완료 기준: `edit` 지원 여부가 결정되고 필요하면 구현됩니다.
@@ -152,7 +152,7 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 
 1. 한계 4, 5, 2와 G1: 작고 바로 느끼는 문제이며 G1은 안전 문제입니다.
 2. A1 sync: 비교 대상 도구가 모두 제공하는 흔한 동작이 없습니다.
-3. B2, B4(완료)와 A1의 강제 push: 강제 push는 v1.8에 나갑니다.
+3. B2, B4(완료)와 A1의 강제 push: 강제 push는 v1.9에 나갑니다.
 4. H1과 한계 6, 7: 훅 신뢰 CLI와 해시.
 5. A2 merge와 A9 log 병합 표시: 병합을 만드는 일과 보는 일을 함께 다룹니다. A9는 1, 2단계(S)를 먼저 하고, 3단계는 #90 병합 뒤에 합니다.
 6. D1과 한계 3: 가장 큰 L 항목이라 화면별로 나눕니다.
@@ -162,7 +162,7 @@ gito는 자주 쓰는 git 작업을 키보드 중심 TUI로 빠르고 안전하�
 10. A5, A6, A7, E1, G3.
 11. I1: 외부 계정이 필요해 코드와 별개로 추적합니다.
 
-A7, I2는 작아서 순서와 별개로 마일스톤에 묶었습니다. A7은 v1.6에 나갔고 I2는 v1.8로 옮겼습니다. 자세한 이유는 조사 문서 8절에 있습니다.
+A7, I2는 작아서 순서와 별개로 마일스톤에 묶었습니다. A7은 v1.6에 나갔고 I2는 v1.8을 거쳐 v1.9로 옮겼습니다. 자세한 이유는 조사 문서 8절에 있습니다.
 
 ### 하지 않을 일
 
@@ -179,19 +179,22 @@ A7, I2는 작아서 순서와 별개로 마일스톤에 묶었습니다. A7은 v
 
 ## 마일스톤
 
-v1.7.0이 최신 릴리스이며 다음 버전은 v1.8부터입니다. 아래 기준은 제안이며 진행하면서 조정합니다.
+v1.8.0이 최신 릴리스이며 다음 버전은 v1.9부터입니다. 아래 기준은 제안이며 진행하면서 조정합니다.
 
 | 버전 | 목표 | 완료 기준 |
 | --- | --- | --- |
 | v1.5 | 품질 기반 | P0의 UI 테스트 확대 중 절반 이상, CI 커버리지 리포트, Windows CI, CHANGELOG 도입 |
 | v1.6 | 채택 확대와 알려진 한계 | 데모 갱신(완료), 알려진 한계 2, 4, 5 수정(완료), G1 가리기(완료, 미리 보기 제외), `gito config`(완료), A1 sync(완료, 강제 push 제외) |
 | v1.7 | 안전과 훅 | B2(완료), B4(완료), A7(완료). 2027-01-01에 v1.7.0으로 출시했고 C1 `gito pr`과 의존성 보안 수정이 함께 나갔습니다. 남은 항목은 v1.8로 옮겼습니다(아래 참고) |
-| v1.8 | 안전과 훅(v1.7에서 옮김), 워크플로 확장 | A1 강제 push, H1과 신뢰 해시 결정, I2, 남은 P1(패키지 채널 최소 2개 추가, v1.6에서 v1.7을 거쳐 옮김), A2 merge, A3, A4, B1, B3, C2, A9 log 병합 표시(오너 요청, 완료) |
+| v1.8 | 이력 구조 보기 | `gito graph`(#90, 완료), A9 log 병합 표시(오너 요청, 완료). 2027-01-02에 v1.8.0으로 출시했습니다. 남은 항목은 v1.9로 옮겼습니다(아래 참고) |
+| v1.9 | 안전과 훅(v1.7에서 v1.8을 거쳐 옮김), 워크플로 확장 | A1 강제 push, H1과 신뢰 해시 결정, I2, 남은 P1(패키지 채널 최소 2개 추가, v1.6부터 옮겨 옴), A2 merge, A3, A4, B1, B3, C2 |
 | v2.0 | 확장성과 완성도 | D1 모든 화면 키, 한계 3 메뉴, F1과 D2, C1(완료), A5, E1. 모든 명령의 UI 테스트(완료). 설정 파일이나 명령 동작이 호환되지 않게 바뀔 때(예: 신뢰 해시 범위)만 메이저 버전을 올립니다 |
 
 **v1.7 범위 변경 (2027-01-01)**: 메인테이너가 v1.7.0을 바로 출시하기로 하면서, v1.7에 남아 있던 A1 강제 push, H1과 신뢰 해시 결정, I2, 패키지 채널 추가를 v1.8로 옮겼습니다. 이유: golang.org/x/text 보안 수정(GHSA-jpjm-c3r5-q96r)과 `gito pr`이 준비됐고, 남은 항목이 끝날 때까지 보안 수정의 배포를 미루지 않기 위해서입니다.
 
 **v1.8 항목 추가 (2027-01-01, 오너 요청)**: 오너 요청으로 A9(`gito log`에 병합과 구조 정보 표시)를 v1.8에 넣었습니다. 지금 log에서는 병합 커밋을 알아볼 수 없고, #90의 `internal/graph`로 레인 계산을 다시 쓸 수 있게 되기 때문입니다. 전체 구조는 `gito graph`, 필터와 검색은 `gito log`라는 역할 구분은 유지합니다.
+
+**v1.8 범위 변경 (2027-01-02)**: 오너가 v1.8.0을 바로 출시하기로 하면서, v1.8에 남아 있던 A1 강제 push, H1과 신뢰 해시 결정, I2, 패키지 채널 추가, A2, A3, A4, B1, B3, C2를 v1.9로 옮겼습니다. v1.8.0에는 완료된 `gito graph`(#90)와 A9(#93)만 나갑니다. 이유: 두 기능이 준비됐고, 남은 항목이 끝날 때까지 배포를 미루지 않기 위해서입니다.
 
 ## 기여 방법
 
