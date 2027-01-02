@@ -587,6 +587,24 @@ func TestLogGraphPagesContinueLanes(t *testing.T) {
 	}
 }
 
+// TestLogGraphSkipsHiddenParents lists only the merge, as m does: its
+// parents are hidden, so no lane leads down from it, while the badge still
+// counts both parents.
+func TestLogGraphSkipsHiddenParents(t *testing.T) {
+	merge := mergeLog()[0]
+	merge.HiddenParents = merge.Parents
+	m := newLogModel(nil)
+	m.filter.Graph = true
+	m = sizedLog(m.appendCommits([]git.CommitEntry{merge}), 120, 10)
+	if m.builder.Width() != 0 {
+		t.Errorf("%d lanes open after a merge whose parents are hidden", m.builder.Width())
+	}
+	row := plainLines(m.View())[3]
+	if !strings.Contains(row, "["+i18n.Tf("log.merge_badge", 2)) || strings.ContainsAny(row, "┐│") {
+		t.Errorf("row = %q, want the badge and no lane to the parents", row)
+	}
+}
+
 func TestLogDetailPicksParentOfMerge(t *testing.T) {
 	m := sizedLog(newLogModel(mergeLog()), 100, 20)
 	next, cmd := m.Update(enterKey())

@@ -213,6 +213,9 @@ func TestMergedBranch(t *testing.T) {
 		"Merge branches 'a', 'b' and 'c' into main":        "a, b, c",
 		"Merge pull request #12 from owner/feat/login":     "feat/login",
 		"Merge pull request #7 from owner/fix-1 [skip ci]": "fix-1",
+		"Merge pull request #44322 from owner:fix_cache":   "fix_cache",
+		"Merge remote branch 'origin/x' into y":            "origin/x",
+		"Merge pull request #6 from owner:":                "",
 		"Merge tag 'v1.0'":                                 "",
 		"Merge commit 'abc123'":                            "",
 		"merge feature":                                    "",
@@ -440,6 +443,69 @@ func TestLogGraphWithPathUsesSimplifiedParents(t *testing.T) {
 		}
 	}
 	assertGraph(t, graphRows(simplified), []string{"* feature 2", "* feature 1"})
+}
+
+// TestLogGraphLeavesOutParentsTheFilterHides checks that with the lanes on,
+// a filter that hides commits reports the parents it hides, so no lane waits
+// for a commit that never comes, as git log --graph does. Parents keeps the
+// recorded parents for the merge badge.
+func TestLogGraphLeavesOutParentsTheFilterHides(t *testing.T) {
+	defer mergeRepo(t)()
+	all, err := GetLogPage(0, 100, LogFilter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	hash := map[string]string{}
+	for _, c := range all {
+		hash[c.Subject] = c.Hash
+	}
+
+	merges, err := GetLogPage(0, 100, LogFilter{Graph: true, Merges: OnlyMerges})
+	if err != nil || len(merges) != 1 {
+		t.Fatalf("--merges = %s, %v", subjects(merges), err)
+	}
+	if m := merges[0]; len(m.Parents) != 2 || !m.IsMerge() || len(m.ListedParents()) != 0 {
+		t.Errorf("merge parents %v, listed %v; want both recorded and none listed", m.Parents, m.ListedParents())
+	}
+	assertGraph(t, graphRows(merges), []string{"* Merge branch 'feature'"})
+
+	// -S "feature 1" lists feature 2 (removes it) and feature 1 (adds it).
+	text, err := GetLogPage(0, 100, LogFilter{Graph: true, Text: "feature 1"})
+	if err != nil || subjects(text) != "feature 2,feature 1" {
+		t.Fatalf("-S = %s, %v", subjects(text), err)
+	}
+	if got := text[0].ListedParents(); len(got) != 1 || got[0] != hash["feature 1"] {
+		t.Errorf("feature 2 listed parents = %v, want feature 1", got)
+	}
+	if got := text[1].HiddenParents; len(got) != 1 || got[0] != hash["main 1"] {
+		t.Errorf("feature 1 hidden parents = %v, want main 1", got)
+	}
+
+	none, err := GetLogPage(0, 100, LogFilter{Graph: true, Merges: NoMerges})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertGraph(t, graphRows(none), []string{
+		"* feature 2",
+		"* feature 1",
+		"│ * main 2",
+		"*─┘ main 1",
+		"* initial commit",
+	})
+
+	// Without the lanes nothing is checked, and a path alone needs no check:
+	// --parents already points at listed commits.
+	for _, f := range []LogFilter{{Merges: OnlyMerges}, {Graph: true, Paths: []string{"f.txt"}}} {
+		page, err := GetLogPage(0, 100, f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range page {
+			if c.HiddenParents != nil {
+				t.Errorf("%+v: %q has hidden parents %v", f, c.Subject, c.HiddenParents)
+			}
+		}
+	}
 }
 
 func TestParentDiffOfMerge(t *testing.T) {

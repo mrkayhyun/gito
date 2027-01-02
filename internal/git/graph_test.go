@@ -55,7 +55,7 @@ func graphRows(commits []CommitEntry) []string {
 	var b graph.Builder
 	var rows []string
 	for _, c := range commits {
-		r := b.Next(graph.Commit{Hash: c.Hash, Parents: c.Parents})
+		r := b.Next(graph.Commit{Hash: c.Hash, Parents: c.ListedParents()})
 		rows = append(rows, strings.TrimRight(r.Render(0, "*"), " ")+" "+c.Subject)
 	}
 	return rows
