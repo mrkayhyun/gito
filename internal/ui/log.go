@@ -132,7 +132,7 @@ func (m logModel) appendCommits(entries []git.CommitEntry) logModel {
 		c = cleanCommit(c)
 		m.commits = append(m.commits, c)
 		if m.filter.Graph {
-			m.rows = append(m.rows, m.builder.Next(graph.Commit{Hash: c.Hash, Parents: c.Parents}))
+			m.rows = append(m.rows, m.builder.Next(graph.Commit{Hash: c.Hash, Parents: c.ListedParents()}))
 		}
 	}
 	return m

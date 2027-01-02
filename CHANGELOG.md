@@ -16,6 +16,11 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 
 - `gito sync` can force push when the branch and its upstream have diverged. After a rejected push it suggests a fetch, and `P` then lists the remote commits that would be dropped and the remote commit it expects. It pushes only after you type the branch name, with `git push --force-with-lease=<ref>:<hash>` using the hash shown on screen, so git refuses if the remote moved in the meantime. `main`, `master` and the default branch ask once more, and branches in `protected_branches` are refused. gito never uses `--force` or a lease without a hash.
 
+### Fixed
+
+- `gito log` with the lanes on (`t`) and a filter that hides commits (`m`, `--merges`, `--no-merges`, `--author`, dates, `-S`, `-G`) no longer opens a lane for each parent the filter hides. Those lanes stayed open to the bottom of the list, so the graph filled with vertical lines after a screen of merges and the rows grew wider with every page. On git.git with `--merges`, all 21,625 merges left 20,639 lanes open and the layout held 468 MB; on rails/rails with `--no-merges` it held 2.9 GB. Lines to hidden parents are now left out, as in `git log --graph`.
+- The merge badge in `gito log` also names the branch in `Merge pull request #1 from owner:branch` and in the `Merge remote branch 'origin/x'` subjects of older git versions.
+
 ## [1.8.0] - 2027-01-02
 
 ### Added

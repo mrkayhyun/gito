@@ -39,6 +39,17 @@ type LogFilter struct {
 // to its option in a single argument, so a value that starts with "-" is never
 // parsed as an option, and neither is a path.
 func (f LogFilter) args() []string {
+	args := f.commitArgs()
+	if len(f.Paths) > 0 {
+		args = append(args, "--")
+		args = append(args, f.Paths...)
+	}
+	return args
+}
+
+// commitArgs returns the options that decide from the commit alone whether
+// it is listed: every option except the paths.
+func (f LogFilter) commitArgs() []string {
 	var args []string
 	for _, o := range []struct{ flag, value string }{
 		{"-S", f.Text},
@@ -56,10 +67,6 @@ func (f LogFilter) args() []string {
 		args = append(args, "--merges")
 	case NoMerges:
 		args = append(args, "--no-merges")
-	}
-	if len(f.Paths) > 0 {
-		args = append(args, "--")
-		args = append(args, f.Paths...)
 	}
 	return args
 }
@@ -92,7 +99,7 @@ func (c CommitEntry) IsMerge() bool { return len(c.Parents) > 1 }
 // MergedBranch reads the merged branch from a merge commit subject written by
 // git or a hosting service, for example "Merge branch 'x' into main",
 // "Merge remote-tracking branch 'origin/x'" or "Merge pull request #1 from
-// owner/x". Several branches are joined with ", ". It returns "" for any
+// owner/x" (or owner:x). Several branches are joined with ", ". It returns "" for any
 // other subject, including merges of a tag or a commit.
 func MergedBranch(subject string) string {
 	if rest, ok := strings.CutPrefix(subject, "Merge pull request #"); ok {
@@ -101,14 +108,19 @@ func MergedBranch(subject string) string {
 			return ""
 		}
 		from, _, _ = strings.Cut(from, " ")
-		_, branch, ok := strings.Cut(from, "/") // drop the fork owner
-		if !ok {
+		// Drop the fork owner: GitHub writes "owner/branch", and in some
+		// merges "owner:branch". Neither an owner nor a branch name can
+		// contain ':'.
+		i := strings.IndexAny(from, "/:")
+		if i < 0 {
 			return ""
 		}
-		return branch
+		return from[i+1:]
 	}
 	var rest string
-	for _, prefix := range []string{"Merge branch ", "Merge branches ", "Merge remote-tracking branch ", "Merge remote-tracking branches "} {
+	// "Merge remote branch" is what older versions of git wrote for
+	// remote-tracking branches.
+	for _, prefix := range []string{"Merge branch ", "Merge branches ", "Merge remote-tracking branch ", "Merge remote-tracking branches ", "Merge remote branch "} {
 		if r, ok := strings.CutPrefix(subject, prefix); ok {
 			rest = r
 			break
@@ -166,7 +178,58 @@ func GetLogPage(skip, n int, f LogFilter) ([]CommitEntry, error) {
 			entries = append(entries, e)
 		}
 	}
+	if f.Graph && len(f.commitArgs()) > 0 {
+		if err := markHiddenParents(entries, f); err != nil {
+			return nil, err
+		}
+	}
 	return entries, nil
+}
+
+// markHiddenParents sets HiddenParents on entries: the parents that f's
+// options other than the paths leave out of the list. git log --graph draws
+// no line to them either. Without this, each lane to such a parent stayed open
+// to the bottom of the list; on git.git with --merges that is one lane per
+// merge, over 20,000. With paths, --parents has already moved each parent to
+// a commit that touches them, so only the other options are checked.
+//
+// git evaluates the options on the parents alone (--no-walk), read from
+// stdin, so a page costs one more git call however many parents it has.
+func markHiddenParents(entries []CommitEntry, f LogFilter) error {
+	var parents []string
+	seen := map[string]bool{}
+	for _, e := range entries {
+		for _, p := range e.Parents {
+			if !seen[p] {
+				seen[p] = true
+				parents = append(parents, p)
+			}
+		}
+	}
+	if len(parents) == 0 {
+		return nil
+	}
+	args := append([]string{"log", "--no-walk=unsorted", "--stdin", "--format=%H", "--no-show-signature"}, f.commitArgs()...)
+	cmd := exec.Command("git", args...)
+	cmd.Stdin = strings.NewReader(strings.Join(parents, "\n") + "\n")
+	var stderr strings.Builder
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		return logError(err, stderr.String())
+	}
+	listed := map[string]bool{}
+	for _, h := range strings.Fields(string(out)) {
+		listed[h] = true
+	}
+	for i, e := range entries {
+		for _, p := range e.Parents {
+			if !listed[p] {
+				entries[i].HiddenParents = append(entries[i].HiddenParents, p)
+			}
+		}
+	}
+	return nil
 }
 
 // SearchLog walks the whole history reachable from HEAD, limited by f,

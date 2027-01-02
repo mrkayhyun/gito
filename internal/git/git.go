@@ -3,6 +3,7 @@ package git
 import (
 	"fmt"
 	"os/exec"
+	"slices"
 	"strings"
 )
 
@@ -42,6 +43,25 @@ type CommitEntry struct {
 	// history to, so they always point at listed commits.
 	Parents []string
 	Refs    []Ref // branches, tags and HEAD pointing at the commit
+	// HiddenParents are the parents a filter of LogFilter.Graph leaves out
+	// of the list, such as the non-merge parents of a merge under --merges.
+	// The lanes draw no line to them. Nil when every parent is listed.
+	HiddenParents []string
+}
+
+// ListedParents returns Parents without HiddenParents: the parents the
+// graph lanes lead to.
+func (c CommitEntry) ListedParents() []string {
+	if len(c.HiddenParents) == 0 {
+		return c.Parents
+	}
+	var listed []string
+	for _, p := range c.Parents {
+		if !slices.Contains(c.HiddenParents, p) {
+			listed = append(listed, p)
+		}
+	}
+	return listed
 }
 
 func GetCommitDetail(hash string) (string, error) {

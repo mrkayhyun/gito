@@ -172,3 +172,39 @@ func BenchmarkGraphLayout(b *testing.B) {
 		}
 	}
 }
+
+// TestLogGraphFilteredTenThousandCommits turns on the lanes of `gito log`
+// with filters that hide commits (m and --author) on a 10,000-commit history.
+// A lane to a parent the filter hides would stay open to the bottom of the
+// list, one more per merge, so the rows would grow wider with every page.
+func TestLogGraphFilteredTenThousandCommits(t *testing.T) {
+	largeRepo(t, 10000)
+	for _, f := range []LogFilter{
+		{Graph: true, Merges: OnlyMerges},
+		{Graph: true, Merges: NoMerges},
+		{Graph: true, Author: "Synthetic", Since: "2000-01-01"},
+	} {
+		var b graph.Builder
+		total, widest := 0, 0
+		for {
+			commits, err := GetLogPage(total, 500, f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, c := range commits {
+				r := b.Next(graph.Commit{Hash: c.Hash, Parents: c.ListedParents()})
+				widest = max(widest, r.Lanes())
+			}
+			total += len(commits)
+			if len(commits) < 500 {
+				break
+			}
+		}
+		if total == 0 {
+			t.Fatalf("%+v listed nothing", f)
+		}
+		if b.Width() != 0 || widest > 40 {
+			t.Errorf("%+v: %d commits, widest row %d lanes, %d still open at the end; lanes to hidden commits must not open", f, total, widest, b.Width())
+		}
+	}
+}
