@@ -2,15 +2,16 @@
 
 ## Record the demo
 
-Install [VHS 2](https://github.com/charmbracelet/vhs), FFmpeg, Go, Git and Bash. From the repository root, build this checkout and put the resulting binary first on the recording's `PATH` so an older installed gito cannot appear in the GIF.
+Install [VHS 2](https://github.com/charmbracelet/vhs), FFmpeg, [Gifsicle](https://www.lcdf.org/gifsicle/), Go, Git and Bash. From the repository root, build this checkout and put the resulting binary first on the recording's `PATH` so an older installed gito cannot appear in the GIF.
 
 ```bash
 go build -o gito .
 vhs validate demo.tape
 PATH="$PWD:$PATH" vhs demo.tape
+gifsicle -O3 --batch docs/demo.gif
 ```
 
-[`demo.tape`](../demo.tape) runs [a disposable example](demo-setup.sh) in a temporary repository. Check that only the logging hunk is staged, that searching for `timeout` finds one of five commits, and that the patch opens. Commit [the GIF](demo.gif) with the tape whenever the UI changes.
+[`demo.tape`](../demo.tape) runs [a disposable example](demo-setup.sh) in a temporary repository. `gifsicle -O3` only merges identical frames and repacks them, without changing colors, and makes the GIF about a fifth smaller. Check that only the logging hunk is staged, that searching for `timeout` finds one of nine commits and its patch opens, that `gito graph` draws the two feature branches as lanes, and that in `gito log` both merges carry a `[merge ×2 ← feature/…]` badge, `t` adds the lanes, `m` leaves the two merges, and `p` steps from the combined diff to parent 1 and parent 2. Commit [the GIF](demo.gif) with the tape whenever the UI changes.
 
 ## Guides
 

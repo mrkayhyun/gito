@@ -15,7 +15,7 @@
 
 [설치](#설치) · [명령어 19개](#명령어) · [단축키](docs/commands.md) · [FAQ(영문)](docs/faq.md) · [lazygit·gitui 비교(영문)](docs/comparison.md) · [기여 방법](CONTRIBUTING.md)
 
-<img src="docs/demo.gif" alt="gito에서 server.toml의 두 번째 변경 구간만 스테이징한 뒤 timeout을 검색해 커밋을 여는 모습" width="920">
+<img src="docs/demo.gif" alt="gito에서 server.toml의 두 번째 변경 구간만 스테이징하고 timeout을 검색해 커밋을 연 뒤, gito graph에서 병합된 브랜치를, gito log에서 병합 배지와 그래프 레인, 병합 필터를 보고 병합 커밋의 부모별 변경 내용을 여는 모습" width="920">
 
 </div>
 
@@ -53,7 +53,11 @@ gito blame main.go
 
 ### 커밋 검색하기
 
-`gito log`에서 `/`를 누르고 커밋 제목, 작성자, 해시 중 하나를 입력하세요. 데모에서는 `timeout`으로 커밋 5개 중 1개를 찾습니다. `Enter`를 누르면 검색이 확정되고 필요한 경우 아직 불러오지 않은 이력까지 검색합니다. 다시 `Enter`를 누르면 해당 커밋의 변경 내용을 볼 수 있습니다.
+`gito log`에서 `/`를 누르고 커밋 제목, 작성자, 해시 중 하나를 입력하세요. 데모에서는 `timeout`으로 커밋 9개 중 1개를 찾습니다. `Enter`를 누르면 검색이 확정되고 필요한 경우 아직 불러오지 않은 이력까지 검색합니다. 다시 `Enter`를 누르면 해당 커밋의 변경 내용을 볼 수 있습니다.
+
+### 병합과 브랜치 구조 보기
+
+`gito graph`를 실행하면 브랜치와 병합이 레인으로 그려지고, 커밋마다 브랜치, 태그, HEAD가 표시됩니다. `gito log`에서는 병합 커밋 앞에 `[merge ×2 ← feature/metrics]` 같은 배지가 붙습니다. `t`를 누르면 목록 옆에 같은 레인을 그리고, `m`을 누르면 병합 커밋만 보거나 병합 커밋을 뺍니다. 병합 커밋의 상세 화면에서 `p`를 누르면 결합 diff에서 각 부모와의 diff로 차례로 바뀝니다. 데모에서는 기능 브랜치 두 개를 `main`에 병합했습니다.
 
 ### 충돌 해결하기
 
