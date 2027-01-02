@@ -15,7 +15,7 @@ English · [한국어](README.ko.md)
 
 [Install](#install) · [19 commands](#commands) · [Key bindings](docs/commands.md) · [FAQ](docs/faq.md) · [vs lazygit/gitui](docs/comparison.md) · [Contribute](CONTRIBUTING.md)
 
-<img src="docs/demo.gif" alt="Select the second hunk in server.toml, then search the log for timeout and open the matching commit" width="920">
+<img src="docs/demo.gif" alt="Stage the second hunk in server.toml, search the log for timeout and open the matching commit, then view the merged branches in gito graph, the merge badges, graph lanes and merge filter in gito log, and a merge diff against each parent" width="920">
 
 </div>
 
@@ -53,7 +53,11 @@ The working file stays intact. If the file or index changed after the preview, p
 
 ### Find a change
 
-In `gito log`, press `/` and type a subject, author or hash. In the demo, `timeout` narrows five commits to one. Press `Enter` to finish filtering and search beyond the loaded history if needed. Press `Enter` again to inspect the patch.
+In `gito log`, press `/` and type a subject, author or hash. In the demo, `timeout` narrows nine commits to one. Press `Enter` to finish filtering and search beyond the loaded history if needed. Press `Enter` again to inspect the patch.
+
+### See merges and branches
+
+Run `gito graph` to see branches and merges drawn as lanes, with branches, tags and HEAD on each commit. In `gito log`, a merge commit starts with a badge such as `[merge ×2 ← feature/metrics]`. Press `t` to draw the same lanes next to the list and `m` to show only merges or hide them. In the detail of a merge, `p` switches from the combined diff to the diff against each parent in turn. In the demo, two feature branches were merged into `main`.
 
 ### Resolve a conflict
 
