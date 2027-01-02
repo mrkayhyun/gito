@@ -22,7 +22,8 @@ The lazygit and gitui columns come from their READMEs and lazygit's `docs/Config
 | Cherry-pick | Pick from another branch's list | Copy and paste commits | Not listed |
 | Conflicts | Dedicated screen: ours, theirs or both per hunk, then continue or abort | Not listed | Not listed |
 | Undo | `gito undo` (reflog, soft by default) and `gito reflog` recovery | `z` undo and redo through the reflog | Not listed |
-| Bisect, commit graph | No | Yes | Branch graph on the road to 1.0; bisect not listed |
+| Commit graph | `gito graph` draws every branch and tag as lanes; `t` in `gito log` adds lanes to the list | Yes | Branch graph on the road to 1.0 |
+| Bisect | No | Yes | Not listed |
 | Worktrees | Yes | Yes | Not listed |
 | Custom commands | Hooks as argument lists, confirmation before each run, repository hooks off until trusted | Flexible custom command system | Not listed |
 | AI commit message | Optional, any OpenAI-compatible endpoint, secrets redacted before sending | No | No |
