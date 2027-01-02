@@ -59,6 +59,7 @@ func TestDestructiveActionsAskFirst(t *testing.T) {
 		{"conflict continue", finished, keyMsg("c")},
 		{"conflict abort", newConflictTestModel(), keyMsg("A")},
 		{"sync push", newSyncTestModel(syncState{branch: "main", hasUpstream: true, ahead: 1}), keyMsg("p")},
+		{"sync force push", newDivergedSyncModel("feature", 1, "theirs"), keyMsg("P")},
 		{"pr checkout", prList, enterKey()},
 		{"pr create", prForm, tea.KeyMsg{Type: tea.KeyCtrlS}},
 	}

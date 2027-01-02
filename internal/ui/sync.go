@@ -3,13 +3,32 @@ package ui
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 
+	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/mrkayhyun/gito/internal/config"
 	"github.com/mrkayhyun/gito/internal/git"
 	"github.com/mrkayhyun/gito/internal/i18n"
 	"github.com/mrkayhyun/gito/internal/style"
+	"github.com/mrkayhyun/gito/internal/termsafe"
+)
+
+// forceOp names the force push in the running and done messages.
+const forceOp = "push --force-with-lease"
+
+// forceListLimit is how many of the remote commits a force push would drop
+// the confirmation lists.
+const forceListLimit = 10
+
+type forceStage int
+
+const (
+	forceNone     forceStage = iota
+	forceTyping              // waiting for the branch name
+	forceMainline            // name typed; main or default branch, asks again
 )
 
 // syncState is what the screen knows about the current branch.
@@ -22,6 +41,12 @@ type syncState struct {
 	behind      int
 	hasUpstream bool
 	hasCommits  bool
+
+	// force is what a force push would replace, loaded only when the branch
+	// and its upstream have diverged; forceLoadErr says why it is missing.
+	force        *git.ForcePushTarget
+	forceLoadErr string
+	mainline     []string // branch names a force push warns about twice
 }
 
 type syncModel struct {
@@ -31,6 +56,18 @@ type syncModel struct {
 	running     string // "fetch", "pull" or "push" while git runs
 	loaded      bool   // false until the first state arrives
 	confirmPush bool
+
+	// Force push with lease. forceTarget is the state.force the prompt was
+	// opened with, so the lease is the hash the screen showed.
+	forceStage   forceStage
+	forceTarget  git.ForcePushTarget
+	forceInput   textinput.Model
+	forceErr     string // a mismatched name, shown inside the prompt
+	pushRejected bool   // the last push was rejected as non-fast-forward
+
+	// protectedBy reports the protected_branches entry covering a branch;
+	// nil means nothing is protected.
+	protectedBy func(branch string) (string, bool)
 
 	errMsg string
 	okMsg  string
@@ -65,6 +102,14 @@ func doSyncLoad() tea.Msg {
 	st.tracking = git.UpstreamRemote()
 	st.ahead, st.behind, st.hasUpstream = git.GetAheadBehind()
 	st.hasCommits = git.HasCommits()
+	if st.hasUpstream && st.ahead > 0 && st.behind > 0 {
+		if target, err := git.LoadForcePushTarget(forceListLimit); err != nil {
+			st.forceLoadErr = err.Error()
+		} else {
+			st.force = &target
+		}
+		st.mainline = git.MainlineBranches(st.tracking)
+	}
 	return syncStateMsg{state: st}
 }
 
@@ -118,6 +163,7 @@ func (m syncModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.running = ""
 		if msg.err != nil {
 			m.errMsg = msg.err.Error()
+			m.pushRejected = msg.op == "push" && git.IsPushRejected(msg.err)
 		} else {
 			m.okMsg = i18n.Tf("sync.done", msg.op)
 			m.output = msg.output
@@ -136,6 +182,9 @@ func (m syncModel) updateKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if key == "ctrl+c" {
 		return m, tea.Quit
 	}
+	if m.forceStage != forceNone {
+		return m.updateForce(msg)
+	}
 	if m.confirmPush {
 		m.confirmPush = false
 		if key == "y" || key == "Y" {
@@ -152,6 +201,7 @@ func (m syncModel) updateKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	}
 
 	m.errMsg, m.okMsg = "", ""
+	m.pushRejected = false
 	switch key {
 	case "f":
 		if len(m.state.remotes) == 0 {
@@ -167,6 +217,8 @@ func (m syncModel) updateKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.pull()
 	case "p":
 		return m.askPush(), nil
+	case "P":
+		return m.askForcePush(), nil
 	case "r":
 		m.output = ""
 		return m, doSyncLoad
@@ -214,6 +266,114 @@ func (m syncModel) askPush() syncModel {
 	return m
 }
 
+// askForcePush opens the typed confirmation for a force push with lease. It
+// is offered only when the branch and its upstream have diverged, so there is
+// a remote commit to name as the expected value.
+func (m syncModel) askForcePush() syncModel {
+	st := m.state
+	switch {
+	case st.branch == "":
+		m.errMsg = i18n.T("sync.detached")
+		return m
+	case !st.hasUpstream || !m.diverged():
+		m.errMsg = i18n.T("sync.force_not_diverged")
+		return m
+	case st.force == nil:
+		m.errMsg = i18n.Tf("sync.force_no_target", termsafe.Strip(st.forceLoadErr))
+		return m
+	}
+	t := *st.force
+	if m.protectedBy != nil {
+		for _, b := range []string{t.Branch, t.RemoteBranch()} {
+			if pattern, ok := m.protectedBy(b); ok {
+				m.errMsg = i18n.Tf("sync.force_protected", b, pattern)
+				return m
+			}
+		}
+	}
+	m.forceTarget = t
+	m.forceErr = ""
+	m.forceInput = textinput.New()
+	m.forceInput.Prompt = "> "
+	m.forceInput.CharLimit = 256
+	m.forceInput.Focus()
+	m.forceStage = forceTyping
+	return m
+}
+
+func (m syncModel) isMainline() bool {
+	t := m.forceTarget
+	return slices.Contains(m.state.mainline, t.Branch) || slices.Contains(m.state.mainline, t.RemoteBranch())
+}
+
+func (m syncModel) updateForce(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch key := msg.String(); {
+	case key == "ctrl+c":
+		return m, tea.Quit
+	case m.forceStage == forceMainline:
+		m.forceStage = forceNone
+		if key == "y" || key == "Y" {
+			return m.runForce()
+		}
+		return m, nil
+	case key == "esc":
+		m.forceStage, m.forceErr = forceNone, ""
+		return m, nil
+	case key == "enter":
+		if m.forceInput.Value() != m.forceTarget.RemoteBranch() {
+			m.forceErr = i18n.Tf("sync.force_mismatch", m.forceTarget.RemoteBranch())
+			m.forceInput.SetValue("")
+			return m, nil
+		}
+		if m.isMainline() {
+			m.forceStage = forceMainline
+			return m, nil
+		}
+		m.forceStage = forceNone
+		return m.runForce()
+	}
+	var cmd tea.Cmd
+	m.forceInput, cmd = m.forceInput.Update(msg)
+	return m, cmd
+}
+
+func (m syncModel) runForce() (tea.Model, tea.Cmd) {
+	m.forceErr = ""
+	target := m.forceTarget
+	return m.start(forceOp, func() (string, error) { return git.ForcePushWithLease(target) })
+}
+
+// viewForce renders the force push confirmation: what the remote loses, the
+// lease, and the name to type.
+func (m syncModel) viewForce() string {
+	t := m.forceTarget
+	upstream := termsafe.Strip(t.Remote + "/" + t.RemoteBranch())
+	var sb strings.Builder
+	sb.WriteString(m.wrap(style.Failure.Render(i18n.Tf("sync.force_title", termsafe.Strip(t.RemoteBranch()), termsafe.Strip(t.Remote), t.Count))) + "\n")
+	for _, c := range t.Commits {
+		line := "  " + termsafe.Strip(c.Short) + " " + termsafe.Strip(c.Subject)
+		if c.Author != "" {
+			line += style.Dimmed.Render("(" + termsafe.Strip(c.Author) + ")")
+		}
+		sb.WriteString(lipgloss.NewStyle().MaxWidth(m.width).Render(line) + "\n")
+	}
+	if more := t.Count - len(t.Commits); more > 0 {
+		sb.WriteString(style.Dimmed.Render("  "+i18n.Tf("sync.force_more", more)) + "\n")
+	}
+	sb.WriteString(m.wrap(style.Dimmed.Render(i18n.Tf("sync.force_lease", t.Expected, upstream))) + "\n\n")
+	if m.forceStage == forceMainline {
+		sb.WriteString(m.wrap(style.Failure.Render(i18n.Tf("sync.force_mainline", termsafe.Strip(t.RemoteBranch())))) + "\n")
+		sb.WriteString(style.Label.Render(i18n.T("common.confirm_yn")) + "\n\n")
+		return sb.String()
+	}
+	sb.WriteString(m.wrap(style.Label.Render(i18n.Tf("sync.force_type", termsafe.Strip(t.RemoteBranch())))) + "\n")
+	sb.WriteString(m.forceInput.View() + "\n")
+	if m.forceErr != "" {
+		sb.WriteString(m.wrap(style.Failure.Render("! "+m.forceErr)) + "\n")
+	}
+	return sb.String() + "\n"
+}
+
 func (m syncModel) View() string {
 	var sb strings.Builder
 	sb.WriteString(style.Title.Render("gito sync") + "\n")
@@ -244,6 +404,13 @@ func (m syncModel) View() string {
 		if hint := i18n.Tf("sync.diverged", st.ahead, st.behind); m.diverged() && m.errMsg != hint {
 			sb.WriteString(m.wrap(style.Dimmed.Render(hint)) + "\n\n")
 		}
+		if m.diverged() && st.force != nil && m.forceStage == forceNone {
+			offer := i18n.Tf("sync.force_offer", st.force.Expected[:12], termsafe.Strip(st.upstream))
+			sb.WriteString(m.wrap(style.Dimmed.Render(offer)) + "\n\n")
+		}
+		if m.pushRejected && !m.diverged() {
+			sb.WriteString(m.wrap(style.Dimmed.Render(i18n.T("sync.force_fetch_first"))) + "\n\n")
+		}
 	default:
 		sb.WriteString(style.Label.Render(i18n.T("sync.branch")) + remoteNameStyle.Render(st.branch) + "\n")
 		if len(st.remotes) == 0 {
@@ -264,6 +431,9 @@ func (m syncModel) View() string {
 		}
 		sb.WriteString(m.wrap(style.Failure.Render(q)) + "\n")
 		sb.WriteString(style.Label.Render(i18n.T("common.confirm_yn")) + "\n\n")
+	}
+	if m.forceStage != forceNone {
+		sb.WriteString(m.viewForce())
 	}
 	if m.running != "" {
 		sb.WriteString(style.Label.Render(i18n.Tf("sync.running", m.running)) + "\n\n")
@@ -308,7 +478,8 @@ func (m syncModel) outputTail(used int) string {
 
 // RunSync opens the fetch/pull/push screen for the current branch.
 func RunSync() {
-	if _, err := newProgram(syncModel{}, tea.WithAltScreen()).Run(); err != nil {
+	m := syncModel{protectedBy: config.Load().ProtectedBy}
+	if _, err := newProgram(m, tea.WithAltScreen()).Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
 	}

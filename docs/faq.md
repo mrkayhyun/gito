@@ -32,7 +32,7 @@ Every command except `gito config` and `gito doctor` works on the repository in 
 
 ### Can gito lose my work?
 
-The commands that can discard changes are listed in [destructive-actions.md](destructive-actions.md), together with what each one asks before it runs. Discarding a file, a hard undo, dropping a stash, deleting a branch or tag, and removing a worktree all ask for `y` first. gito never force-pushes, and `gito sync` pulls with `--ff-only`, so it never creates a merge commit behind your back.
+The commands that can discard changes are listed in [destructive-actions.md](destructive-actions.md), together with what each one asks before it runs. Discarding a file, a hard undo, dropping a stash, deleting a branch or tag, and removing a worktree all ask for `y` first. The only force push is `P` in `gito sync`: it uses `--force-with-lease` with the remote commit shown on screen and runs only after you type the branch name. Plain push never forces, and `gito sync` pulls with `--ff-only`, so it never creates a merge commit behind your back.
 
 ### I ran the wrong thing. How do I go back?
 
@@ -40,7 +40,7 @@ The commands that can discard changes are listed in [destructive-actions.md](des
 
 ### Can I stop gito from deleting `main`?
 
-Yes. Add `"protected_branches": ["main", "release/*"]` to your config. `gito branch` then refuses to delete matching branches. `*` does not cross a `/`.
+Yes. Add `"protected_branches": ["main", "release/*"]` to your config. `gito branch` then refuses to delete matching branches, and `gito sync` refuses to force push them. `*` does not cross a `/`.
 
 ## Configuration
 

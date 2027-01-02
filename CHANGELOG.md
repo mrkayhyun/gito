@@ -12,6 +12,10 @@ they affect users. Releases are planned every 4 to 6 weeks (see
 
 ## [Unreleased]
 
+### Added
+
+- `gito sync` can force push when the branch and its upstream have diverged. After a rejected push it suggests a fetch, and `P` then lists the remote commits that would be dropped and the remote commit it expects. It pushes only after you type the branch name, with `git push --force-with-lease=<ref>:<hash>` using the hash shown on screen, so git refuses if the remote moved in the meantime. `main`, `master` and the default branch ask once more, and branches in `protected_branches` are refused. gito never uses `--force` or a lease without a hash.
+
 ## [1.8.0] - 2027-01-02
 
 ### Added

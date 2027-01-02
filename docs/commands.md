@@ -192,11 +192,14 @@ In the fetch output view, `q` or `esc` goes back.
 | `f` | Fetch the tracked remote and prune deleted branches |
 | `l` | Pull, fast-forward only |
 | `p` | Push (asks `y` to confirm) |
+| `P` | Force push with lease, when the branch and its upstream have diverged (type the branch name to confirm) |
 | `tab` | Choose the remote to publish to, when the branch has no upstream and there are several remotes |
 | `r` | Refresh the counts without fetching |
 | `q`, `esc` | Quit |
 
-Pull never creates a merge commit, and gito never adds a force option to push. If the two sides have diverged, merge or rebase with git first. The first push of a branch sets its upstream. git cannot ask for a password here, so use a credential helper or an SSH agent.
+Pull never creates a merge commit, and `p` never forces. If the two sides have diverged, merge or rebase with git first, or replace the remote commits with `P`. The first push of a branch sets its upstream.
+
+When a push is rejected because the remote has commits you don't have, the screen suggests fetching (`f`). After the fetch the branch shows as diverged, and `P` offers a force push. The confirmation lists the remote commits the push drops (up to 10, then a count) and the remote commit it expects, and runs only after you type the remote branch name exactly and press `enter`. For `main`, `master`, git's `init.defaultBranch` and the remote's default branch (`refs/remotes/<remote>/HEAD`) it asks `y` once more. Branches in `protected_branches` cannot be force pushed. gito runs `git push --force-with-lease=<ref>:<hash> --end-of-options <remote> <branch>:<ref>` with the hash the screen showed, never `--force` or a lease without a hash, so git refuses if anyone pushed in the meantime. Fetch again to see their commits before trying again. git cannot ask for a password here, so use a credential helper or an SSH agent.
 
 ## pr
 

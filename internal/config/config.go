@@ -43,7 +43,8 @@ type Config struct {
 	// untouched.
 	CommitLint bool `json:"commit_lint,omitempty"`
 	// ProtectedBranches lists branch names or globs ("main", "release/*")
-	// that gito refuses to delete (see ProtectedBy). Save leaves it untouched.
+	// that gito refuses to delete or force push (see ProtectedBy). Save
+	// leaves it untouched.
 	ProtectedBranches []string `json:"protected_branches,omitempty"`
 	// Keys overrides key bindings per screen (see Keys). Save leaves this
 	// section untouched.

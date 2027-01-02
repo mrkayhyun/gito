@@ -65,7 +65,7 @@ Make gito easy to find, install, and contribute to.
 Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-next-research.md) (Korean), which hold the problem statements, risks, and dependent files. All items are proposals and depend on the maintainer questions in section 9 of those notes. `[GFI]` marks good first issue candidates. This English section is intentionally condensed and omits the per-item completion criteria; ROADMAP.md (Korean) is authoritative and complete.
 
 - **A. Daily workflow**
-  - [x] **A1. `gito sync` (M)**: fetch, `pull --ff-only`, push with ahead/behind shown; no force push in v1.6; force push is added in v1.9, only as `--force-with-lease` with typed confirmation (B2 and B4 are done). (done except the force push, moved from v1.7 to v1.8 on 2027-01-01 and to v1.9 on 2027-01-02)
+  - [x] **A1. `gito sync` (M)**: fetch, `pull --ff-only`, push with ahead/behind shown; no force push in v1.6; force push is added in v1.9, only as `--force-with-lease=<ref>:<expected hash>` with the branch name typed to confirm (B2 and B4 are done). (done, including the force push: `P` when diverged, lists the remote commits it drops, uses the remote hash shown on screen as the lease, asks once more for main, master and default branches, refuses `protected_branches`; moved from v1.7 to v1.8 on 2027-01-01 and to v1.9 on 2027-01-02)
   - [ ] **A2. `gito merge` (M)**: `--no-ff`, abort, continue; conflicts go to the conflict helper.
   - [ ] **A3. Amend and fixup from the log (M)**
   - [ ] **A4. Rebase screen gaps (M)**: reorder, reword, drop, squash and fixup already exist; only `edit` is missing. Decide whether to add it (overlaps with A2 continue flow).
@@ -82,7 +82,7 @@ Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-n
     Split with `gito graph`: `gito graph` draws HEAD, every local branch and every tag at once to show the structure of the whole repository. `gito log` stays a filter- and search-centered list and only adds structure: merge marks, decorations and an optional graph. So the log graph is off by default, and log gets no option to read every branch. Done when: merge commits show the marker, parent count and merged branch name, and decorations, merge filters, the graph toggle and per-parent diff each have tests in `internal/ui/log_test.go` and `internal/git/log_test.go`, with keys and options in the log section of `docs/commands.md`. (All four steps done: `--merges`/`--no-merges` and the `m` merge filter, the `t` graph toggle and `p` to pick a parent in a merge detail. [commands.md](commands.md#log))
 - **B. Safety and recovery**
   - [ ] **B1. Backup refs before destructive actions (M)**
-  - [x] **B2. Protected branches (S)** `[GFI]` (deletion; the later force push will use the same setting)
+  - [x] **B2. Protected branches (S)** `[GFI]` (deletion and the A1 force push, which uses the same setting)
   - [ ] **B3. `gito doctor` (S)** `[GFI]`
   - [x] **B4. Confirmation audit (S)** `[GFI]` (see [destructive-actions.md](destructive-actions.md))
 - **C. Hosting integration (no dashboard)**
@@ -133,7 +133,7 @@ Summarizes the proposals (IDs A1 to I3) in the [research notes](design/roadmap-n
 
 1. Limits 4, 5, 2 and G1 (small, visible, G1 is a safety issue).
 2. A1 sync (every comparable tool has it).
-3. B2 and B4 (done) and the A1 force push, which ships in v1.9.
+3. B2 and B4 (done) and the A1 force push (done), which ships in v1.9.
 4. H1 and limits 6, 7.
 5. A2 merge and A9 merges in `gito log`: making merges and reading them belong together. A9 steps 1 and 2 (S) come first; step 3 waits for #90.
 6. D1 and limit 3 (largest item, split per screen).
@@ -168,7 +168,7 @@ v1.8.0 is the latest release; the next version is v1.9. These targets are propos
 | v1.6 | Wider adoption and known limits | Demo refresh (done), known limits 2, 4, 5 (done), G1 redaction (done, except preview), `gito config` (done), A1 sync (done, no force push) |
 | v1.7 | Safety and hooks | B2 (done), B4 (done), A7 (done). Released as v1.7.0 on 2027-01-01 together with C1 `gito pr` and the dependency security fixes. The rest moved to v1.8 (see below) |
 | v1.8 | History structure | `gito graph` (#90, done), A9 merges in `gito log` (owner request, done). Released as v1.8.0 on 2027-01-02. The rest moved to v1.9 (see below) |
-| v1.9 | Safety and hooks (moved from v1.7 through v1.8), workflow expansion | A1 force push, H1 and the trust hash decision, I2, rest of P1 (at least 2 new package channels, carried over since v1.6), A2 merge, A3, A4, B1, B3, C2 |
+| v1.9 | Safety and hooks (moved from v1.7 through v1.8), workflow expansion | A1 force push (done), H1 and the trust hash decision, I2, rest of P1 (at least 2 new package channels, carried over since v1.6), A2 merge, A3, A4, B1, B3, C2 |
 | v2.0 | Extensibility and polish | D1 keys on every screen, limit 3 menu, F1 and D2, C1 (done), A5, E1. UI tests for all commands (done). The major version is bumped only for incompatible config or behavior changes (for example the trust hash scope) |
 
 **v1.7 scope change (2027-01-01)**: the maintainer chose to release v1.7.0 right away and moved the remaining v1.7 items (A1 force push, H1 and the trust hash decision, I2, new package channels) to v1.8. Reason: the golang.org/x/text security fix (GHSA-jpjm-c3r5-q96r) and `gito pr` were ready, and the security fix should not wait for the remaining items.
