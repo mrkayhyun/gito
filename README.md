@@ -80,7 +80,7 @@ The launcher lists 19 built-in commands. Use `↑` and `↓` to move or `1`–`9
 | [`reflog`](docs/commands.md#reflog) | Recover a commit on a new branch | `b` create branch here |
 | [`blame [file]`](docs/commands.md#blame) | Trace the last change to each line | `Enter` open file |
 | [`graph`](docs/commands.md#graph) | See branches and merges as lanes, with branch, tag and HEAD labels | `Enter` detail · `a` remote branches |
-| [`sync`](docs/commands.md#sync) | Fetch, fast-forward pull and push the current branch | `f` fetch · `l` pull · `p` push |
+| [`sync`](docs/commands.md#sync) | Fetch, fast-forward pull and push the current branch; force push with lease after typing the branch name | `f` fetch · `l` pull · `p` push · `P` force push |
 | [`pr`](docs/commands.md#pr) | See the current branch's GitHub pull request, list yours and those waiting for your review, check one out or open a new one (uses `gh`) | `tab` view · `c` checkout · `n` new PR |
 | [`rebase`](docs/commands.md#rebase) | Reorder, combine, reword or drop commits | `K` / `J` move · `Enter` review · `y` run |
 | [`cherry-pick`](docs/commands.md#cherry-pick) | Apply selected commits from another branch | `Space` select · `Enter` review · `y` run |
@@ -127,7 +127,7 @@ Define commit types to match your team's conventions. Config is resolved in this
 
 The launcher menu keys can be changed with a `keys` section, for example `"keys": {"menu": {"quit": ["q"]}}`. Conflicting keys are reported as an error. See [docs/commands.md](docs/commands.md#launcher-menu).
 
-`"protected_branches": ["main", "release/*"]` makes `gito branch` refuse to delete the branches it matches. `*` does not cross a `/`. Only one config file is read, so repeat the setting in `./gito.json` if a repository has one.
+`"protected_branches": ["main", "release/*"]` makes `gito branch` refuse to delete the branches it matches, and `gito sync` refuse to force push them. `*` does not cross a `/`. Only one config file is read, so repeat the setting in `./gito.json` if a repository has one.
 
 Run `gito config` to change `lang`, `theme` and `commit_types` from a TUI instead of editing the file by hand.
 It saves to the file above (creating `~/.config/gito/config.json` if none exists), keeps other keys, and the changes apply on the next run.

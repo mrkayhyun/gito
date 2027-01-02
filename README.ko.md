@@ -80,7 +80,7 @@ gito blame main.go
 | [`reflog`](docs/commands.md#reflog) | 이전 커밋을 새 브랜치로 복구 | `b` 선택한 지점에서 브랜치 생성 |
 | [`blame [file]`](docs/commands.md#blame) | 각 줄을 마지막으로 변경한 커밋 확인 | `Enter` 파일 선택 |
 | [`graph`](docs/commands.md#graph) | 브랜치와 병합을 선으로 그린 커밋 그래프, 브랜치·태그·HEAD 표시 | `Enter` 상세 · `a` 원격 브랜치 |
-| [`sync`](docs/commands.md#sync) | 현재 브랜치 fetch, fast-forward pull, push | `f` fetch · `l` pull · `p` push |
+| [`sync`](docs/commands.md#sync) | 현재 브랜치 fetch, fast-forward pull, push. 브랜치 이름을 입력하면 lease 조건으로 강제 push | `f` fetch · `l` pull · `p` push · `P` 강제 push |
 | [`pr`](docs/commands.md#pr) | 현재 브랜치의 GitHub PR 상태 보기, 내 PR과 리뷰 요청 받은 PR 목록, PR 체크아웃, 새 PR 만들기 (`gh` 사용) | `tab` 보기 전환 · `c` 체크아웃 · `n` 새 PR |
 | [`rebase`](docs/commands.md#rebase) | 커밋 순서 변경·합치기·메시지 수정·제외 | `K` / `J` 이동 · `Enter` 검토 · `y` 실행 |
 | [`cherry-pick`](docs/commands.md#cherry-pick) | 다른 브랜치에서 선택한 커밋 적용 | `Space` 선택 · `Enter` 검토 · `y` 실행 |
@@ -125,7 +125,7 @@ gito completion fish > ~/.config/fish/completions/gito.fish
 }
 ```
 
-`"protected_branches": ["main", "release/*"]`를 넣으면 일치하는 브랜치를 `gito branch`에서 삭제할 수 없습니다. `*`는 `/`를 넘어 일치하지 않습니다. 설정 파일은 하나만 읽으므로, 저장소에 `./gito.json`이 있으면 그 파일에도 넣으세요.
+`"protected_branches": ["main", "release/*"]`를 넣으면 일치하는 브랜치를 `gito branch`에서 삭제할 수 없고 `gito sync`에서 강제 push할 수 없습니다. `*`는 `/`를 넘어 일치하지 않습니다. 설정 파일은 하나만 읽으므로, 저장소에 `./gito.json`이 있으면 그 파일에도 넣으세요.
 
 설정 파일을 직접 편집하는 대신 `gito config`로 `lang`, `theme`, `commit_types`를 TUI에서 바꿀 수 있습니다.
 위 파일에 저장하며(없으면 `~/.config/gito/config.json`을 만듭니다) 다른 키는 그대로 두고, 변경 내용은 다음 실행부터 적용됩니다.

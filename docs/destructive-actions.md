@@ -18,7 +18,8 @@ Every gito action that can lose work, rewrite history or change a remote, and wh
 | `rebase` | `enter` | Rewrite commits | asks; creates a backup ref |
 | `cherry-pick` | `enter` | Add commits | asks |
 | `conflict` | `O`, `T`, `x`, `c`, `A` | Take one side, delete a file, continue, abort | asks; creates a backup ref of HEAD before the first change |
-| `sync` | `p` | Push the current branch | asks; gito adds no force option |
+| `sync` | `p` | Push the current branch | asks; never forces |
+| `sync` | `P` | Force push with `--force-with-lease=<ref>:<hash>`, replacing remote commits | only when diverged; lists the remote commits it drops; the branch name must be typed; main, master and default branches ask `y` once more; refused for protected branches; git refuses if the remote moved since the screen read it |
 | `pr` | `enter`, `c` | Check out a pull request with `gh pr checkout` (switches branch) | asks |
 | `pr` | `ctrl+s` | Open a pull request on GitHub with `gh pr create` | asks; refused until the branch is pushed |
 | `hooks`, `run` | `enter` | Run an external command | asks unless the hook sets `confirm: false` in the user config |
